@@ -44,11 +44,41 @@ use nvforever_codemod::export_codemod_v04;
 use nvforever_codemod::log::{self, Level};
 use nvforever_codemod::types::{Quat, Vec3};
 use nvforever_codemod::v04::{
-    anim_assets, motion_debug, motion_types, movement_control, physical_rig, pose_control, spatial_batch, ActionFlags, BodyMode, MotorTarget, Rgba,
+    anim_assets, motion_debug, motion_types, movement_control, physical_rig, pose_control, ActionFlags, BodyMode, MotorTarget, Rgba,
     ActorFrameIn, ActorPost, AnimEvent, BonePose, ClaimBones, ClaimSpec, CodeModV04, FrameFlags, MotionOut,
-    HolsterSpec, MovementClaim, SlingAnchor, PoseOut, QueryMask, Ray, CameraSpec, ShoulderButton, RootMotionMode, SkeletonInfo, SpeedClass, SprintMode, Stance as GameStance,
-    TurnMode, HitInfo, ViewOffset,
+    MovementClaim, PoseOut, RootMotionMode, SkeletonInfo, SpeedClass, Stance as GameStance,
+    HitInfo, ViewOffset,
 };
+
+/// A ray against statics and terrain, game units.
+#[derive(Clone, Copy)]
+struct Ray {
+    from: Vec3,
+    to: Vec3,
+}
+
+/// Where a [`Ray`] struck.
+#[derive(Clone, Copy)]
+struct RayHit {
+    point: Vec3,
+    normal: Vec3,
+    distance: f32,
+}
+
+/// Cast each ray with `spatial-query.raycast` (API 0.2, `game.read`), which passes
+/// characters, actor volumes and ragdolls (living rigs too): statics and terrain only. One
+/// call a ray until 0.3.1's batched `spatial-query-ext.raycast-batch` lands upstream (#7510).
+fn raycast_batch(rays: &[Ray]) -> Vec<Option<RayHit>> {
+    rays.iter()
+        .map(|r| {
+            spatial_query::raycast(r.from, r.to).ok().flatten().map(|h| RayHit {
+                point: h.point,
+                normal: h.normal,
+                distance: h.distance,
+            })
+        })
+        .collect()
+}
 
 /// The player's reference.
 const PLAYER: u32 = 0x14;
@@ -680,7 +710,6 @@ fn start_stumble(
     player: &mut Player,
     bank: &Bank,
     reacts: &HitReacts,
-    actor: u32,
     travel: [f32; 2],
     way: [f32; 2],
     share: f32,
@@ -707,13 +736,13 @@ fn start_stumble(
         let d = [way[0] / n, way[1] / n];
         let up = at.z + STUMBLE_PROBE_UP;
         let point = |t: f32, z: f32| Vec3 { x: at.x + d[0] * t, y: at.y + d[1] * t, z };
-        let ray = |from: Vec3, to: Vec3| Ray { from, to, mask: QueryMask::STATICS | QueryMask::TERRAIN, ignore_actor: actor };
+        let ray = |from: Vec3, to: Vec3| Ray { from, to };
         let mut rays = vec![ray(point(0.0, up), point(length + stumble::WALL_MARGIN, up))];
         for i in 0..STUMBLE_PROBE_POINTS {
             let t = (i as f32 + 1.0) / STUMBLE_PROBE_POINTS as f32 * length;
             rays.push(ray(point(t, up), point(t, at.z - stumble::LEDGE_DROP - 10.0)));
         }
-        let hits = spatial_batch::raycast_batch(&rays);
+        let hits = raycast_batch(&rays);
         let wall = hits.first().copied().flatten().map(|h| h.distance);
         let drops: Vec<Option<f32>> = hits.iter().skip(1).map(|h| h.map(|h| at.z - h.point.z)).collect();
         stumble::path(length, wall, &drops)
@@ -919,12 +948,7 @@ fn probe(
         y: o.y + (dir[1] * ahead - dir[0] * side) * scale,
         z: o.z + up * scale,
     };
-    let ray = |from: Vec3, to: Vec3| Ray {
-        from,
-        to,
-        mask: QueryMask::STATICS | QueryMask::TERRAIN,
-        ignore_actor: frame.actor,
-    };
+    let ray = |from: Vec3, to: Vec3| Ray { from, to };
     let ahead_of = |p: Vec3| ((p.x - o.x) * dir[0] + (p.y - o.y) * dir[1]) / scale;
     let height_of = |p: Vec3| (p.z - o.z) / scale;
     // The face, across a body's width, and a wall over a head.
@@ -937,7 +961,7 @@ fn probe(
     let faces = rays.len();
     let tall = traverse::TALL_AT;
     rays.push(ray(at(0.0, 0.0, tall), at(reach + 1.0, 0.0, tall)));
-    let hits = spatial_batch::raycast_batch(&rays);
+    let hits = raycast_batch(&rays);
     let mut sight = Sight::default();
     for hit in hits.iter().take(faces).flatten() {
         let d = ahead_of(hit.point);
@@ -974,7 +998,7 @@ fn probe(
         .map(|&(_, a, side)| ray(at(d + a, side, traverse::DOWN_FROM), at(d + a, side, -traverse::DOWN_TO)))
         .collect();
     let mut found: [Option<f32>; 4] = [None; 4];
-    for (&(group, _, _), hit) in downs.iter().zip(spatial_batch::raycast_batch(&rays)) {
+    for (&(group, _, _), hit) in downs.iter().zip(raycast_batch(&rays)) {
         if let Some(h) = hit.map(|h| height_of(h.point)) {
             let f = &mut found[group];
             *f = Some(f.map_or(h, |g| g.max(h)));
@@ -1014,7 +1038,7 @@ fn probe(
             ]
         }
     };
-    let room = spatial_batch::raycast_batch(&rays);
+    let room = raycast_batch(&rays);
     if let Some(i) = room.iter().position(Option::is_some) {
         return Err(Some(format!(
             "a {} over {top:.2} m, {d:.2} m ahead, has no room {}",
@@ -1777,10 +1801,6 @@ struct RigMap {
 
 static MOTION: Mutex<Option<Motion>> = Mutex::new(None);
 
-/// The player's movement claim, held by the instance that took it (`init`): the camera,
-/// the sprint and the holster are sent again on it when their settings change.
-static MOVEMENT: Mutex<Option<MovementClaim>> = Mutex::new(None);
-
 /// NPCs within this many units of the player are posed by the mod, nearest
 /// first, up to config `npc_count` (milestone D, anim-overhaul-mod.md §10);
 /// past [`NPC_LET_GO`] they go back to the game [design; values hypothesis:
@@ -2435,106 +2455,6 @@ fn look_for_npcs(dt: f32) {
             }
             Err(e) => warn(&format!("motion-overhaul: {actor:08X} not claimed: {}", e.message)),
         }
-    }
-}
-
-/// Sends the camera (config `camera_*`, the aiming zoom too), the controller's sprint (`pad_sprint_toggle`)
-/// and the holster (`holster_*`) on the player's movement claim.
-fn send_movement_settings(movement: MovementClaim) {
-    // The third-person camera: the shoulder switch (a press of the chosen button) and a
-    // spring arm's lag.
-    // Camera lag off: none; the turn's lag while aiming only if asked.
-    let lag_on = config::get_bool("camera_lag").unwrap_or(true);
-    let lag = |key: &str, default: f32| {
-        if lag_on { config::get_float(key).map_or(default, |v| v as f32).clamp(0.0, 1.0) } else { 0.0 }
-    };
-    let turn_lag = lag("camera_turn_lag", 0.06);
-    let (shoulder_button, button_name) = match config::get_text("camera_shoulder_button").as_deref() {
-        Some("D-pad right") => (ShoulderButton::DpadRight, "D-pad right"),
-        Some("D-pad up") => (ShoulderButton::DpadUp, "D-pad up"),
-        Some("D-pad down") => (ShoulderButton::DpadDown, "D-pad down"),
-        _ => (ShoulderButton::DpadLeft, "D-pad left"),
-    };
-    let camera = CameraSpec {
-        shoulder_switch: config::get_bool("camera_shoulder_switch").unwrap_or(true),
-        shoulder_button,
-        follow_lag: lag("camera_follow_lag", 0.12),
-        turn_lag,
-        aim_turn_lag: if config::get_bool("camera_lag_aiming").unwrap_or(false) { turn_lag } else { 0.0 },
-        aim_zoom: config::get_float("camera_aim_zoom").map_or(50.0, |v| v as f32).clamp(0.0, 50.0),
-        crosshair_dot: if config::get_bool("crosshair_dot").unwrap_or(true) {
-            config::get_float("crosshair_dot_size").map_or(3.0, |v| v as f32).clamp(2.0, 5.0)
-        } else {
-            0.0
-        },
-    };
-    match movement_control::set_camera(movement, camera) {
-        Ok(()) => info(&format!(
-            "motion-overhaul: the camera: shoulder switch {}, follow lag {:.2} s, turn lag {:.2} s ({:.2} s aiming), aim zoom {:.0}, crosshair dot {:.0}, shoulder button {}",
-            if camera.shoulder_switch { "on" } else { "off" },
-            camera.follow_lag,
-            camera.turn_lag,
-            camera.aim_turn_lag,
-            camera.aim_zoom,
-            camera.crosshair_dot,
-            button_name
-        )),
-        Err(e) => warn(&format!("motion-overhaul: the camera stays the engine's: {}", e.message)),
-    }
-    // The controller's Sprint button toggles.
-    let toggle = config::get_bool("pad_sprint_toggle").unwrap_or(true);
-    let mode = if toggle { SprintMode::PadToggle } else { SprintMode::Settings };
-    match movement_control::set_sprint(movement, mode) {
-        Ok(()) if toggle => info("motion-overhaul: the controller's Sprint button toggles a sprint"),
-        Ok(()) => info("motion-overhaul: the controller's Sprint button is held to sprint"),
-        Err(e) => warn(&format!("motion-overhaul: the controller's Sprint button stays held: {}", e.message)),
-    }
-    let holster = holster_spec();
-    match movement_control::set_holster(movement, holster) {
-        Ok(()) if holster.sling => info(&format!(
-            "motion-overhaul: weapons carried on the back hang in a sling at the left ribs, sway {:.2}",
-            holster.sway
-        )),
-        Ok(()) => info("motion-overhaul: weapons carried on the back stay on the back"),
-        Err(e) => warn(&format!("motion-overhaul: the holster stays the game's: {}", e.message)),
-    }
-}
-
-/// The sling (config `holster_*`), as Metal Gear Solid V carries a rifle [design: the
-/// owner's reference picture, 2026-12-10]: hung from the chest, the grip just below the
-/// left shoulder at the lower ribs, the barrel down and back past the hip and out from the
-/// body. The hip first tried looked wrong; a rough rifle sling from the ribs was asked for
-/// [observed: owner, 2026-12-10]. The angles and the pivot are measured from the owner's
-/// front and side views of a rifle slung so (2026-12-11): from the pivot, the muzzle 200
-/// down, 185 back and 105 out (43° below level, 30° out), the pivot about 11.5 units left
-/// of the body's middle, 1 forward of it and 8 below `Bip01 Spine2`; then 7° more down
-/// [observed: owner, 2026-12-11, "an extra 5-10 degrees"]. The engine hangs each weapon
-/// from its middle (its model's measured bounds).
-fn holster_spec() -> HolsterSpec {
-    let get = |key: &str, default: f32, least: f32, most: f32| {
-        config::get_float(key).map_or(default, |v| v as f32).clamp(least, most)
-    };
-    let down = get("holster_angle", 50.0, 0.0, 85.0).to_radians();
-    let out = get("holster_flare", 30.0, 0.0, 60.0).to_radians();
-    let level = down.cos();
-    HolsterSpec {
-        sling: config::get_bool("holster_sling").unwrap_or(true),
-        anchor: SlingAnchor::Chest,
-        // x right, y forward, z up, units from the chest bone (`Bip01 Spine2`): the left
-        // side, down at the lower ribs; the weapon's middle hangs here.
-        place: Vec3 {
-            x: -get("holster_out", 11.0, 0.0, 40.0),
-            y: -get("holster_back", -8.0, -20.0, 20.0),
-            z: -get("holster_down", 15.0, -20.0, 40.0),
-        },
-        barrel: Vec3 { x: -level * out.sin(), y: -level * out.cos(), z: -down.sin() },
-        // The top as near up as the barrel lets it (the engine squares it): the trigger
-        // toward the floor [design: owner 2026-12-11].
-        top: Vec3 { x: 0.0, y: 0.0, z: 1.0 },
-        sway: get("holster_sway", 1.0, 0.0, 1.0),
-        // A tenth of its length behind its middle, toward the stock [design: owner
-        // 2026-12-11, "10% more towards the stock/handle"].
-        pivot: -get("holster_pivot", 10.0, -50.0, 50.0) / 100.0,
     }
 }
 
@@ -3339,20 +3259,9 @@ impl CodeModV04 for MotionOverhaul {
             },
         )
         .map_err(|e| e.message)?;
-        let movement = movement_control::claim_movement(PLAYER, RootMotionMode::ModDisplacement)
+        movement_control::claim_movement(PLAYER, RootMotionMode::ModDisplacement)
             .map_err(|e| e.message)?;
         info("motion-overhaul: claimed the player's pose and movement");
-        // The camera turns freely about the body in third person, the weapon
-        // out too; the body faces where it looks only to aim (the aim then
-        // laid on by IK).
-        match movement_control::set_turn(movement, TurnMode::FreeAim) {
-            Ok(()) => info("motion-overhaul: the camera is free of the body's turn; aiming faces it"),
-            Err(e) => warn(&format!("motion-overhaul: the camera's turn stays the settings': {}", e.message)),
-        }
-        // The camera, the controller's sprint and the holster, sent again when their
-        // settings change in the menu (`on_config_changed`).
-        send_movement_settings(movement);
-        *MOVEMENT.lock().unwrap() = Some(movement);
         make_rig(NPCS.lock().unwrap().get_or_insert_with(Npcs::default), PLAYER);
         // People near the player: looked for each second.
         if let Err(e) = events::subscribe(events::Filter {
@@ -3371,12 +3280,6 @@ impl CodeModV04 for MotionOverhaul {
         }
     }
 
-    fn on_config_changed(key: &str) {
-        let settings = key.starts_with("camera_") || key.starts_with("crosshair_") || key.starts_with("holster_") || key == "pad_sprint_toggle";
-        if let Some(movement) = MOVEMENT.lock().unwrap().filter(|_| settings) {
-            send_movement_settings(movement);
-        }
-    }
 
     fn on_motion_prepare(dt: f32, frames: Vec<ActorFrameIn>) -> Vec<MotionOut> {
         let mut guard = MOTION.lock().unwrap();
@@ -4150,7 +4053,7 @@ impl CodeModV04 for MotionOverhaul {
                             // the hit fells the body the way it went.
                             let spent = again && motion.fall_on && motion.balances.get_mut(&frame.actor).is_some_and(balance::Watch::restep);
                             let tried = (frame.actor != PLAYER && !spent && (weight == 2 || again)).then(|| {
-                                start_stumble(player, bank, &motion.hit_reacts, frame.actor, travel, way, hit_share(hit.force), frame.root.pos, scale)
+                                start_stumble(player, bank, &motion.hit_reacts, travel, way, hit_share(hit.force), frame.root.pos, scale)
                             });
                             let what = if again { "a hit while it stumbles" } else { "a heavy hit" };
                             let side_name = HIT_SIDES[side].to_ascii_lowercase();
@@ -4253,7 +4156,7 @@ impl CodeModV04 for MotionOverhaul {
                                             // The step goes the way the body tips, mixed
                                             // between two sides; a ledge there falls.
                                             let travel = sim.to_body(way);
-                                            match start_stumble(player, bank, &motion.hit_reacts, frame.actor, travel, way, 1.0, frame.root.pos, scale) {
+                                            match start_stumble(player, bank, &motion.hit_reacts, travel, way, 1.0, frame.root.pos, scale) {
                                                 Stumbled::Steps(line) => {
                                                     motion.stumbling.insert(frame.actor);
                                                     motion.hit_playing.remove(&frame.actor);
@@ -4471,8 +4374,6 @@ impl CodeModV04 for MotionOverhaul {
                                         y,
                                         z: z - RAY_BELOW,
                                     },
-                                    mask: QueryMask::STATICS | QueryMask::TERRAIN,
-                                    ignore_actor: frame.actor,
                                 },
                             ));
                         }
@@ -4731,7 +4632,7 @@ impl CodeModV04 for MotionOverhaul {
         // Foot IK: each foot's offset follows the ground found under it.
         if !rays.is_empty() {
             let list: Vec<Ray> = rays.iter().map(|r| r.2).collect();
-            let hits = spatial_batch::raycast_batch(&list);
+            let hits = raycast_batch(&list);
             if !motion.said_feet {
                 motion.said_feet = true;
                 info(&format!(

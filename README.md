@@ -7,6 +7,21 @@ skeleton while the game runs. The design is in
 [docs/codemods/anim-overhaul-mod.md](https://github.com/HazelHS/NVForever/blob/feat/anim-overhaul-design/docs/codemods/anim-overhaul-mod.md);
 this is its milestone A (§14).
 
+**Needs** NVForever with code-mod API 0.4, its physical rigs and its tooling: the
+top of the stacked upstream pull requests LootJunkieAzza/NVForever#7968 (core),
+#7969 (rigs) and #7970 (tooling), branch `port/motion-tooling` of
+HazelHS/NVForever, until they merge. A stock build cannot load this mod.
+
+**Left out while the upstream API is reviewed.** The camera's shoulder switch,
+lags, aiming zoom and dot crosshair (`movement-control.set-camera`), the
+controller's sprint toggle (`set-sprint`), the sling holster (`set-holster`)
+and the free camera turn (`set-turn`) were taken out of the API in review; they
+are to come back as the engine's own settings. Until then use the engine's
+Settings › Gameplay › Camera rows (Detached third-person camera, 360 with the
+weapon out). Batched rays (`spatial-batch`) went too: the mod casts its rays one
+at a time with `spatial-query.raycast` until 0.3.1's `raycast-batch` (#7510)
+lands. Co-op motion waits for the co-op feature negotiation (#7719).
+
 **No animation ships with this folder.** You bake a clip bank from glTF clips
 on your own machine, and the bank stays on that machine. `.gitignore` keeps
 `source/`, `package/clips/` and all build outputs out of git. Use clips you are
@@ -165,13 +180,12 @@ allowed to use in a mod: see the doc's §3 for which sources are fine.
   6). Not aiming, the hands also turn with the body where it trails or leads
   the game's facing, so the weapon stays in front of the shoulder. The aim eases in and out over a quarter second.
 
-  The camera: the mod asks the engine for a free camera
-  (`movement-control.set-turn`). In third person the camera turns freely
-  about the player, the weapon drawn too, and the body turns to the way you
-  push. Aiming turns the body to face where the camera looks, and the spine
-  and arms aim there; sprinting stops while aiming. The settings page shows
-  the detached camera's rows as set by a code mod while the mod is on, and
-  the engine's own lean into starts, stops and turns is off (the clips lean).
+  The camera: with the engine's Detached third-person camera on (Settings ›
+  Gameplay › Camera, and 360 with the weapon out for a drawn weapon) the camera
+  turns freely about the player and the body turns to the way you push.
+  Aiming turns the body to face where the camera looks, and the spine and arms
+  aim there; sprinting stops while aiming. While the mod poses you the
+  engine's own lean into starts, stops and turns is off (the clips lean).
 - **Slides.** Crouching while moving at a sprint's pace (400 units/s and up)
   slides. The way in drops into the slide and the loop holds it while the
   capsule carries the speed, worn down by friction and steered a little by
@@ -192,25 +206,6 @@ allowed to use in a mod: see the doc's §3 for which sources are fine.
   `Traversal_Hurdle`, `Vault` and `Mantle`, standing, walking and running)
   are in `clips-matching.toml` with gait "air". A jump that crosses
   nothing logs why (`a jump crosses nothing: ...`).
-- **Controller sprint toggle** (`pad_sprint_toggle`, on by default). The
-  mod makes the controller's Sprint button a toggle
-  (`movement-control.set-sprint`): a press sprints until it is pressed
-  again or anything interrupts the sprint (an action, aiming, crouching,
-  running out of AP, a jump or a fall, walking, the stick let go); then a
-  new press is needed. Keys still hold it. Sprint has no controller button
-  by default: bind one on the Controls tab.
-- **The camera** (`movement-control.set-camera`). A press of D-pad left
-  (`camera_shoulder_button`: left, right, up or down) puts the third-person
-  camera behind the other shoulder (Controls › Actions › Camera Switch
-  Shoulder; the control on that button, Hotkey 4 on D-pad left, then acts on
-  a hold of it), and the camera follows a
-  little late, as a spring arm lags: `camera_follow_lag` (0.12 s) behind
-  your moves, `camera_turn_lag` (0.06 s, none while aiming) behind the
-  view's turns. `camera_shoulder_switch` turns the switch off. With the
-  game's Gameplay › Camera › Closer camera while aiming on, the camera
-  comes `camera_aim_zoom` (50) units nearer than the wheel's distance while
-  you aim a gun; the game's Aiming camera distance row then shows as set
-  by a code mod.
 - **People near you.** Up to `npc_count` (6) people within about 1500
   units are animated by the same motion matching, and move by it where
   the game's AI sends them, so a stumble or a get-up carries them
@@ -258,20 +253,6 @@ allowed to use in a mod: see the doc's §3 for which sources are fine.
   `look_at` turns it off. The turn follows GASP's authored look poses, the
   chest and spine joining in (only the neck and head while a weapon is
   out); `look_poses` (on) turns that off for the neck and head alone.
-- **The holster** (`movement-control.set-holster`). In third person a
-  weapon the game carries on the back hangs in a sling at the left side
-  instead, from just below the shoulder at the lower ribs, angled down and
-  back as in Metal Gear Solid V, the trigger toward the floor, and swings
-  freely about where it hangs, as a weight with inertia, as you move.
-  `holster_sling` turns it off (Settings › Code Mods);
-  `holster_sway` (1) sets how much of the swing shows, `holster_angle` (50°) and
-  `holster_flare` (30°) the barrel's angle down and out, and
-  `holster_out`, `holster_back` and `holster_down` the place of the
-  weapon's middle (where it pivots) from the chest (units; 11 left, 8 in
-  front, 15 below); `holster_pivot` (10) how far along the weapon it hangs,
-  in percent of its length back from its middle toward the stock. Drawing and putting away play none of the game's
-  clips (their reach to the back): the weapon goes straight between the
-  hand and the sling. Pistols stay on the right hip.
 
 ## Bake a bank
 
