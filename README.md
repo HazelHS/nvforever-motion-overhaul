@@ -4,7 +4,7 @@ An API 0.4 code mod that replaces how the player moves in third person. The
 player stands, walks, runs, sprints and sneaks with motion clips you provide,
 blended by speed and direction. The clips are retargeted onto the game's
 skeleton while the game runs. The design is in
-[docs/codemods/anim-overhaul-mod.md](../../../docs/codemods/anim-overhaul-mod.md);
+[docs/codemods/anim-overhaul-mod.md](https://github.com/HazelHS/NVForever/blob/feat/anim-overhaul-design/docs/codemods/anim-overhaul-mod.md);
 this is its milestone A (§14).
 
 **No animation ships with this folder.** You bake a clip bank from glTF clips

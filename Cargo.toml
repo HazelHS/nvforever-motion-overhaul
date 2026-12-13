@@ -10,7 +10,9 @@ crate-type = ["cdylib"]
 
 [dependencies]
 motion-core = { path = "core" }
-nvforever-codemod = { path = "../../../crates/nvforever-codemod" }
+# The code-mod SDK from the NVForever branch this mod is developed on (its
+# folder there: examples/codemods/motion-overhaul).
+nvforever-codemod = { git = "https://github.com/HazelHS/NVForever", branch = "feat/anim-overhaul-design" }
 
 [profile.release]
 codegen-units = 1
