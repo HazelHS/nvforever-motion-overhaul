@@ -119,7 +119,7 @@ dependencies = [
 [[package]]
 name = "nvforever-codemod"
 version = "0.1.0"
-source = "git+https://github.com/HazelHS/NVForever?branch=port%2Fmotion-tooling#9a2017114526d5dbab828aac5bdd18a87f19880b"
+source = "git+https://github.com/HazelHS/NVForever?branch=port%2Fmotion-tooling#1bc5418cb716c595203de14fb3b722afbe1543e3"
 dependencies = [
  "wit-bindgen",
 ]
