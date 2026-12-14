@@ -4,7 +4,7 @@ An API 0.4 code mod that replaces how the player moves in third person. The
 player stands, walks, runs, sprints and sneaks with motion clips you provide,
 blended by speed and direction. The clips are retargeted onto the game's
 skeleton while the game runs. The design is in
-[docs/codemods/anim-overhaul-mod.md](https://github.com/HazelHS/NVForever/blob/feat/anim-overhaul-design/docs/codemods/anim-overhaul-mod.md);
+[docs/anim-overhaul-mod.md](docs/anim-overhaul-mod.md);
 this is its milestone A (§14).
 
 **Needs** NVForever with code-mod API 0.4, its physical rigs and its tooling: the
@@ -16,9 +16,11 @@ HazelHS/NVForever, until they merge. A stock build cannot load this mod.
 lags, aiming zoom and dot crosshair (`movement-control.set-camera`), the
 controller's sprint toggle (`set-sprint`), the sling holster (`set-holster`)
 and the free camera turn (`set-turn`) were taken out of the API in review; they
-are to come back as the engine's own settings. Until then use the engine's
+are to come back as the engine's own settings
+([docs/engine-features-proposal.md](docs/engine-features-proposal.md)). Until then use the engine's
 Settings › Gameplay › Camera rows (Detached third-person camera, 360 with the
-weapon out). Batched rays (`spatial-batch`) went too: the mod casts its rays one
+weapon out), and for the sprint toggle the Sprint mode row upstream's #7807
+adds. Batched rays (`spatial-batch`) went too: the mod casts its rays one
 at a time with `spatial-query.raycast` until 0.3.1's `raycast-batch` (#7510)
 lands. Co-op motion waits for the co-op feature negotiation (#7719).
 
@@ -26,6 +28,21 @@ lands. Co-op motion waits for the co-op feature negotiation (#7719).
 on your own machine, and the bank stays on that machine. `.gitignore` keeps
 `source/`, `package/clips/` and all build outputs out of git. Use clips you are
 allowed to use in a mod: see the doc's §3 for which sources are fine.
+
+## Design docs
+
+- [docs/anim-overhaul-mod.md](docs/anim-overhaul-mod.md): the mod's design, its
+  milestones and what was built.
+- [docs/code-mods-0.4-animation.md](docs/code-mods-0.4-animation.md): the engine
+  fork's design of code-mod API 0.4's motion tier, which the upstream pull requests
+  port in part.
+- [docs/engine-features-proposal.md](docs/engine-features-proposal.md): the
+  features taken out of the API in review (free turn, sprint toggle, shoulder
+  switch, camera lag, aim zoom, dot crosshair, sling), how they worked, and how to
+  propose them upstream once the motion tier merges; batched rays and co-op motion.
+- [docs/smoke-tests.md](docs/smoke-tests.md): the 23 in-game smoke scenarios the
+  mod had on the fork ([docs/smoke-scenarios.toml](docs/smoke-scenarios.toml)), and
+  how to recreate them.
 
 ## Parts
 
