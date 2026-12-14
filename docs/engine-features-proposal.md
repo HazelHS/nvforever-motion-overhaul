@@ -24,8 +24,9 @@ how to propose each upstream as an ordinary engine feature **after #7968–#7970
 Nothing here should be opened before then: the reviewers asked for a smaller motion tier,
 and new requests on the same code while it is in review would cost them time.
 
-Two more items are pending upstream work, not engine features to propose: batched rays
-(§10) and co-op motion (§11).
+One more is a code-mod API feature the port left out: settings names and groups (§10).
+Two items are pending upstream work, not engine features to propose: batched rays
+(§11) and co-op motion (§12).
 
 The full design text of the old setters is in [code-mods-0.4-animation.md](code-mods-0.4-animation.md)
 §6.3 (the turn), §28 (sprint), §29 (camera) and §30 (sling). The mod's side is in
@@ -233,7 +234,7 @@ the other shoulder)"*.
 - Mirroring uses the existing `holstered-camera-x` and `aim-shoulder-camera-x` rows, so
   no new offsets are needed.
 - The side should be remembered for the session; whether it should be saved is a question
-  for the owner (§12).
+  for the owner (§13).
 - Done when: unit tests for the mirror and the press/hold split; a smoke test that presses
   the control and expects a log line naming the side (see `camera-lag` in
   [smoke-tests.md](smoke-tests.md)).
@@ -392,7 +393,38 @@ the hand's timing.
    a general weapon-attachment override, useful to more than this mod, and it must wait for
    the engine setting so there is something to override.
 
-## 10. Batched rays (spatial-query-ext)
+## 10. Settings names and groups (`config.toml` label, category, options)
+
+**What it did.** On the fork (commit 090759a10, 2026-12-12; `options` in c18e0699c,
+2026-12-13), a code mod's `config.toml` setting could give:
+- `label`: the name the settings page shows (at most 128 bytes), in place of the key;
+- `category`: a heading to group it under; the Code Mods tab showed the uncategorised
+  settings first, then each category where its first key stands, the categories opening
+  and closing as the page's own do;
+- `options`: for a `text` setting, the values it may take (at most 32), shown as a list
+  row rather than free text.
+
+The settings kept the file's order (`ConfigSchema::groups`). The row's note named the
+key `codemods.ini` stores, and the edit dialog used the label. The engine side was
+`crates/fnv-codemod/src/config.rs` (`MAX_CONFIG_LABEL_BYTES`, `MAX_CONFIG_OPTIONS`,
+`ConfigSchema::groups`, test `labels_and_categories_group_settings_in_the_order_config_toml_writes_them`)
+and `engine/nvf-play/src/pause/codemod_settings.rs`.
+
+**Now.** The port's parser reads only `type`, `default`, `min`, `max` and `description`
+and ignores other fields without an error. The mod still gives 34 settings a `label` and a
+`category` (Aiming, Controller, Head look, Hits and falls, Movement, People, Style, Tools), so
+nothing breaks, but the Code Mods tab shows them by key (`aim_spine`), in one list, until
+upstream reads them. No setting uses `options` now: the only one was the shoulder button.
+
+**Upstream plan.** Issue title: *"Code mods: names, groups and list choices for a mod's
+settings (config.toml label, category, options)"*. It is useful to every mod with more
+than a few settings, not only this one, and it needs no motion tier, so it can go first
+once the stack merges. Scope: the three optional fields, their limits, keeping the file's
+order, grouping on the Code Mods tab, and list rows for `options` (as the page's own lists:
+`docs/design/settings-page.md` §0). Done when: the parser tests, a settings-page test,
+and the API docs (`docs/design/code-mods.md`) say what each field does.
+
+## 11. Batched rays (spatial-query-ext)
 
 The mod casts many rays a frame: foot placement, traversal probes, the slide and wall
 checks. The fork had a `spatial-batch` interface (`raycast-batch` up to 1024 rays a call,
@@ -409,8 +441,15 @@ are the same; only the cost per ray is higher.
    use is collision-aware trajectory prediction: one sweep per predicted path segment
    ([code-mods-0.4-animation.md](code-mods-0.4-animation.md) §6.4). Open it as an issue
    on #7510's topic, with the numbers from step 1.
+3. Check that a batch works from motion instances on worker threads (#7970's motion
+   workers). On the fork, a worker's `raycast-batch` and `sweep-batch` were sent to the
+   calling thread and answered there, the worker waiting (`runtime/motion_workers.rs`:
+   `Query`, `Reply`, `brokered`, `with_broker`, `serve`; test
+   `workers_queries_are_answered_on_the_calling_thread`), because the host's physics is
+   only on that thread. The broker left with `spatial-batch`; if #7510's batch cannot be
+   called from a worker, propose the same broker with it.
 
-## 11. Co-op motion
+## 12. Co-op motion
 
 Co-op motion is blocked until jojokengly's #7719 (co-op feature negotiation) merges. Then
 it is a new pull request adding the motion channel as a **negotiated co-op feature**, so
@@ -435,23 +474,24 @@ What the fork had, to rebuild on top of #7719
 - **Done once.** A two-game run on one machine (2026-12-12): the guest followed the host's
   clips and mirrored a fallen rig 35 ms after the fall.
 
-## 12. Order and questions for the owner
+## 13. Order and questions for the owner
 
 After #7968–#7970 merge, open issues in this order, one at a time, each with its own pull
 request:
 
 | # | Issue | Size | Depends on |
 |---|---|---|---|
-| 1 | Shoulder switch control | small | — |
-| 2 | Camera follow and rotation lag | small | check `camera-motion` |
-| 3 | Dot crosshair style | small | search duplicates |
-| 4 | Sling holster (player and NPCs) | large | — |
-| 5 | Aiming distance relative to the wheel | small | ask first |
-| 6 | Camera spot glide (below) | small | — |
+| 1 | Settings names and groups (§10) | small | — |
+| 2 | Shoulder switch control | small | — |
+| 3 | Camera follow and rotation lag | small | check `camera-motion` |
+| 4 | Dot crosshair style | small | search duplicates |
+| 5 | Sling holster (player and NPCs) | large | — |
+| 6 | Aiming distance relative to the wheel | small | ask first |
+| 7 | Camera spot glide (below) | small | — |
 | — | Sprint toggle stops | follow-up on #6634 | #7807 |
 | — | Batched rays, sweep extension | mod change + issue | #7510 |
 | — | Co-op motion channel | pull request | #7719 |
-| later | Weapon-attachment override API | API | 4 |
+| later | Weapon-attachment override API | API | 5 |
 
 **The camera spot glide.** The fork also changed how the camera moves between its spots
 (drawn, holstered, aiming, and the shoulder sides): a critically damped spring,

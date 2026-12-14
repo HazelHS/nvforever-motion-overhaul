@@ -22,7 +22,9 @@ Settings › Gameplay › Camera rows (Detached third-person camera, 360 with th
 weapon out), and for the sprint toggle the Sprint mode row upstream's #7807
 adds. Batched rays (`spatial-batch`) went too: the mod casts its rays one
 at a time with `spatial-query.raycast` until 0.3.1's `raycast-batch` (#7510)
-lands. Co-op motion waits for the co-op feature negotiation (#7719).
+lands. Co-op motion waits for the co-op feature negotiation (#7719). The
+settings' names and groups (`label`, `category` in `config.toml`) are not read
+upstream yet: the Code Mods tab lists the settings by key until they are.
 
 **No animation ships with this folder.** You bake a clip bank from glTF clips
 on your own machine, and the bank stays on that machine. `.gitignore` keeps
@@ -38,8 +40,9 @@ allowed to use in a mod: see the doc's §3 for which sources are fine.
   port in part.
 - [docs/engine-features-proposal.md](docs/engine-features-proposal.md): the
   features taken out of the API in review (free turn, sprint toggle, shoulder
-  switch, camera lag, aim zoom, dot crosshair, sling), how they worked, and how to
-  propose them upstream once the motion tier merges; batched rays and co-op motion.
+  switch, camera lag, aim zoom, dot crosshair, sling, the settings' names and
+  groups), how they worked, and how to propose them upstream once the motion tier
+  merges; batched rays and co-op motion.
 - [docs/smoke-tests.md](docs/smoke-tests.md): the 23 in-game smoke scenarios the
   mod had on the fork ([docs/smoke-scenarios.toml](docs/smoke-scenarios.toml)), and
   how to recreate them.
