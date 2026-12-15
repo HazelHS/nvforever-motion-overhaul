@@ -44,9 +44,9 @@ use nvforever_codemod::export_codemod_v04;
 use nvforever_codemod::log::{self, Level};
 use nvforever_codemod::types::{Quat, Vec3};
 use nvforever_codemod::v04::{
-    anim_assets, motion_debug, motion_types, movement_control, physical_rig, pose_control, ActionFlags, BodyMode, MotorTarget, Rgba,
-    ActorFrameIn, ActorPost, AnimEvent, BonePose, ClaimBones, ClaimSpec, CodeModV04, FrameFlags, MotionOut,
-    MovementClaim, PoseOut, RootMotionMode, SkeletonInfo, SpeedClass, Stance as GameStance,
+    anim_assets, motion_debug, motion_types, movement_control, physical_rig, pose_control, ActionFlags, BodyMode,
+    MotorTarget, Rgba, ActorFrameIn, ActorPost, AnimEvent, BonePose, ClaimBones, ClaimSpec, CodeModV04, FrameFlags,
+    MotionOut, MovementClaim, PoseOut, RootMotionMode, SkeletonInfo, SpeedClass, Stance as GameStance,
     HitInfo, ViewOffset,
 };
 
@@ -1139,7 +1139,10 @@ enum AirPhase {
 
 #[derive(Clone, Copy, Debug, Default)]
 struct Air {
+    direction:Direction,
+    directional:[AirClip;3],
     phase: AirPhase,
+    descent_mix: f32,
     /// The fastest fall so far (units/s, positive down).
     fall_speed: f32,
     /// Seconds since a jump was asked for.
@@ -1158,7 +1161,20 @@ struct Air {
 }
 
 /// What a frame decided for the pose step.
+#[cfg_attr(test, derive(Clone))]
 struct Pending {
+    side_jump: f32,
+    jump_dir: Direction,
+    lateral: f32,
+    grade:f32,
+    sneak_mix:f32,
+    descent: f32,
+    pivot: f32,
+    bank:f32,
+    stopping:bool,
+    touchdown:bool,
+    stride_scale: f32,
+    drive: Option<f32>,
     rot: Vec<Q>,
     pelvis: V3,
     /// Leave the arms to the game (a weapon is drawn).
@@ -1169,6 +1185,7 @@ struct Pending {
     /// Crouched (the look's crouched poses), and sprinting (breathing).
     crouched: bool,
     sprint: bool,
+    in_air: bool,
     /// Foot IK: the ground under each foot against the body's (left, right).
     ground: [f32; 2],
     /// Planted feet may be held (on the ground, walking or standing, in
@@ -1381,6 +1398,10 @@ struct Target {
 /// Motion-instance memory.
 #[derive(Default)]
 struct Motion {
+    transfer: speed::Transfer,
+    layers:layers::Layers,
+    terrain_row:u32,
+    sample_terrain:bool,
     bank: Option<Bank>,
     /// Locomotion graphs: standing, crouched.
     graphs: [Locomotion; 2],
@@ -2459,7 +2480,10 @@ fn look_for_npcs(dt: f32) {
 }
 
 fn info(message: &str) {
+    #[cfg(not(test))]
     log::write(Level::Info, message);
+    #[cfg(test)]
+    let _ = message;
 }
 
 fn warn(message: &str) {
@@ -2623,6 +2647,7 @@ impl Motion {
         }
         self.relaxed = relaxed;
         self.relaxed_player = relaxed_player;
+        self.sample_terrain=config::get_bool("sample_terrain").unwrap_or(false);
         let debug_overlay = config::get_bool("debug_overlay").unwrap_or(false);
         let debug_shown = debug_overlay && motion_debug::shown();
         if (self.curve_age.is_none() && debug_overlay)
@@ -2810,11 +2835,11 @@ impl Motion {
         if self.bank.is_some() || self.bank_failed {
             return false;
         }
-        let loaded = anim_assets::read_package_file(BANK)
-            .map_err(|e| e.message)
-            .and_then(|bytes| Bank::from_bytes(&bytes));
+        let loaded = motion_core::package::read(|suffix| {
+            anim_assets::read_package_file(&format!("{BANK}{suffix}")).map_err(|e|e.message)
+        });
         match loaded {
-            Ok(bank) => {
+            Ok(mut bank) => {
                 self.graphs = [
                     Locomotion::new(&bank, Stance::Stand),
                     Locomotion::new(&bank, Stance::Crouch),
@@ -2834,7 +2859,7 @@ impl Motion {
                         "motion-overhaul: the clips have no root motion: the locomotion graph poses the body"
                     });
                 } else {
-                    match Database::from_bytes(&bank.matching, &bank) {
+                    match Database::from_bytes(&std::mem::take(&mut bank.matching), &bank) {
                         Ok(db) => {
                             info(&format!(
                                 "motion-overhaul: motion matching: {} frames from {} clips",
@@ -3120,21 +3145,29 @@ fn air_step(
     dt: f32,
     jumped: bool,
     stumbles: bool,
+    scale:f32,
 ) -> (Vec<String>, bool) {
     let mut stumbled = false;
     let mut lines = Vec::new();
     let name = |c: u32| bank.clips[c as usize].name.clone();
     air.since_jump = if jumped { 0.0 } else { air.since_jump + dt };
+
     let airborne = frame.intent.stance == GameStance::Airborne;
     let ground_speed = frame.velocity.x.hypot(frame.velocity.y);
     let rise = frame.velocity.z;
     match (air.phase, airborne) {
         (AirPhase::Ground, true) => {
             air.time = 0.0;
+            air.descent_mix = 0.;
             air.fall_speed = (-rise).max(0.0);
             air.carried = ground_speed;
             let gait = air_gait(ground_speed);
-            let start = AirClips::pick(&clips.start, gait);
+            let (sn,cs)=frame.root.yaw.sin_cos();
+            let v=frame.velocity;
+            air.direction=if ground_speed<0.35*scale {Direction::Forward}else{Direction::pick(v.x*cs-v.y*sn,v.x*sn+v.y*cs)};
+            air.directional=layers::directional(bank,air.direction,gait);
+            if frame.actor==PLAYER {info(&format!("jump direction {:?}",air.direction));}
+            let start = air.directional[0].or_else(||AirClips::pick(&clips.start, gait));
             let jump = rise > JUMP_RISE || air.since_jump < JUMP_RECENT;
             if let (true, Some((c, from))) = (jump, start) {
                 player.play(bank, c, from, f32::MAX);
@@ -3153,7 +3186,7 @@ fn air_step(
             air.carried = ground_speed;
             let sinking = air.time >= AIR_GRACE && air.fall_speed > AIR_SINK;
             if sinking || air.time >= AIR_LONG || rise < -FALL_FROM {
-                if let Some((c, from)) = clips.fall {
+                if let Some((c, from)) = air.directional[1].or(clips.fall) {
                     player.play(bank, c, from, f32::MAX);
                     air.phase = AirPhase::Falling;
                     lines.push(format!(
@@ -3169,7 +3202,7 @@ fn air_step(
             air.fall_speed = air.fall_speed.max(-rise);
             air.carried = ground_speed;
             if player.at_end(bank) || air.time >= RISE_HOLD || rise < -FALL_FROM {
-                if let Some((c, from)) = clips.fall {
+                if let Some((c, from)) = air.directional[1].or(clips.fall) {
                     player.play(bank, c, from, f32::MAX);
                     air.phase = AirPhase::Falling;
                 }
@@ -3213,7 +3246,7 @@ fn air_step(
                     air.carried,
                     name(c)
                 ));
-            } else if let Some((c, from)) = AirClips::pick(&clips.land[heavy], gait) {
+            } else if let Some((c, from)) = air.directional[2].or_else(||AirClips::pick(&clips.land[heavy], gait)) {
                 let left = bank.clips[c as usize].length() - from;
                 let hold = (LAND_HOLD[usize::from(gait > 0)] + TOUCHDOWN_LEAD).min(left);
                 player.play(bank, c, from, hold);
@@ -3236,6 +3269,9 @@ fn air_step(
 }
 
 struct MotionOverhaul;
+mod speed;
+mod layers;
+use motion_core::athletic::{self,Direction};
 
 impl CodeModV04 for MotionOverhaul {
     fn init() -> Result<(), String> {
@@ -3319,6 +3355,7 @@ impl CodeModV04 for MotionOverhaul {
         }
         // Levels of detail: the nearest few people get full detail.
         if let Some(p) = frames.iter().find(|f| f.actor == PLAYER).map(|f| f.root.pos) {
+            if motion.sample_terrain {layers::terrain_row(p,&mut motion.terrain_row);}
             let people: Vec<(u32, f32)> = frames
                 .iter()
                 .filter(|f| f.actor != PLAYER)
@@ -3943,6 +3980,17 @@ impl CodeModV04 for MotionOverhaul {
                     let scale = target.rig.scale;
                     let mut body_yaw = sim.yaw;
                     let mut lean_share = 1.0;
+                    let mut stride_scale = 1.0;
+                    let mut touchdown=false;
+                    let mut side_jump=0.;let mut jump_dir=Direction::Forward;
+                    let mut bank_turn=0.0;
+                    let mut drive=None;
+                    let descent = if airborne && crossing.is_none() && rising.is_none() {
+                        ((-frame.velocity.z - 82.0) / 182.0).clamp(0.,1.)
+                    } else { 0. };
+                    let pivot = if crossing.is_none() && !airborne && !sneaking && !down {
+                        sim.yaw_rate
+                    } else {0.};
                     let blend = if let Some(db) = motion.db.as_ref().filter(|_| !reduced) {
                         // Motion matching: the wish ahead, from the simulation.
                         let mut ahead = Ahead {
@@ -3966,9 +4014,9 @@ impl CodeModV04 for MotionOverhaul {
                         let lines = if crossing.is_some() || rising.is_some() {
                             Vec::new()
                         } else {
-                            let (lines, stumbled) = air_step(air, player, bank, &motion.air_clips, &frame, dt, jumped, motion.landing_stumble);
+                            touchdown = !airborne && matches!(air.phase, AirPhase::Rising | AirPhase::Falling);
+                            let (lines, stumbled) = air_step(air, player, bank, &motion.air_clips, &frame, dt, jumped, motion.landing_stumble, scale);
                             if stumbled {
-                                // Played out as a hit's stumble is, its root carrying it.
                                 motion.stumbling.insert(frame.actor);
                             }
                             lines
@@ -4247,7 +4295,57 @@ impl CodeModV04 for MotionOverhaul {
                             }
                         }
                         player.hold_search = frame.actor != PLAYER && searches >= NPC_SEARCHES;
+                        if frame.actor==PLAYER && sliding.is_none() && !airborne && crossing.is_none() && ahead.sprint && !reacting && !stumbling {
+                            if let Some(side)=motion.transfer.push_foot(dt) {
+                                if let Some((i,drive))=bank.clips.iter().enumerate().find(|(_,c)|c.looping && c.name.ends_with("_Drive")) {
+                                    let contact=speed::touch_phase(drive,side);
+                                    player.play(bank,i as u32,(contact-0.062).rem_euclid(drive.length()),0.29);
+                                    info(&format!("pivot sprint entry foot {side}"));
+                                }
+                            }
+                        }
                         let (mut blend, _) = player.update(bank, db, dt, &ahead, sim.yaw, scale);
+                        if airborne && crossing.is_none() {
+                            jump_dir=air.direction;
+                            side_jump=match air.direction {Direction::Left=>-1.,Direction::Right=>1.,_=>0.};
+                        }
+                        // The SOMA fall loop alone has no descent. Sample the
+                        // pre-contact portion of the matching landing once,
+                        // using a forward ground probe and ballistic time left.
+                        if frame.actor==PLAYER && airborne && crossing.is_none()
+                            && matches!(air.phase,AirPhase::Falling | AirPhase::Rising)
+                            && frame.velocity.z < 18. && !air.flailing && !reacting {
+                            if let Some((i,from))=air.directional[2].or_else(||AirClips::pick(&motion.air_clips.land[0],air_gait(air.carried))) {
+                                let v=(-frame.velocity.z).max(0.);
+                                let horizon=(0.42-v/720.).clamp(0.,0.32);
+                                let at=frame.root.pos;
+                                let ray=|h:f32| Vec3{x:at.x+frame.velocity.x*horizon,y:at.y+frame.velocity.y*horizon,z:at.z+h*scale};
+                                let left=spatial_query::raycast(ray(0.12),ray(-3.)).ok().flatten()
+                                    .map_or(horizon,|hit|((v*v+1440.*(at.z-hit.point.z).max(0.)).sqrt()-v)/720.);
+                                let goal=(1.-left/0.435).clamp(0.,1.);
+                                air.descent_mix=goal.clamp(air.descent_mix,(air.descent_mix+3.9*dt).min(1.));
+                                let u=air.descent_mix;
+                                let sample=0.066+(from-0.066).max(0.)*u;
+                                let (landing,_)=mm::pose_at(bank,i,sample);
+                                let w=(u*3.5).min(1.);
+                                for (q,next) in blend.rot.iter_mut().zip(landing) {
+                                    *q=q.nlerp(next,w*w*(3.-2.*w));
+                                }
+                                player.remember_blend(&blend);
+                                info(&format!("FLIGHT left={left:.3} u={u:.3} sample={sample:.3} from={from:.3}"));
+                            }
+                        }
+                        if airborne && crossing.is_none() && air.direction!=Direction::Forward && air.directional.iter().all(Option::is_none) {
+                            // Redirect the fallback jump's leg separation in the
+                            // travel plane while leaving the gaze independent.
+                            let q=Q::from_axis_angle(V3{x:0.,y:0.,z:1.},air.direction.angle()*athletic::smooth(air.time/0.18));
+                            for (rot,tr) in blend.rot.iter_mut().zip(&bank.tracks) {
+                                if tr.target.ends_with(" Thigh") || tr.target.ends_with(" Calf") || tr.target.ends_with(" Foot") || tr.target.ends_with(" Toe0") {
+                                    *rot=q* *rot;
+                                }
+                            }
+                            player.remember_blend(&blend);
+                        }
                         player.hold_search = false;
                         searches += usize::from(player.searched());
                         if (rising.is_some() && motion.falls.contains_key(&frame.actor))
@@ -4270,7 +4368,7 @@ impl CodeModV04 for MotionOverhaul {
                             // tight turn, so the capsule does not move ahead of
                             // the feet.
                             let share =
-                                ROOT_SHARE * (1.0 - sim.speed() / ROOT_UNTIL).clamp(0.0, 1.0);
+                                athletic::root_share(frame.actor==PLAYER && length(wanted)<0.5, sim.speed(), ROOT_UNTIL, ROOT_SHARE);
                             if share > 0.0 {
                                 let [r, f] = player.root_step.map(|v| v * scale);
                                 let (sn, cs) = body_before.sin_cos();
@@ -4287,9 +4385,65 @@ impl CodeModV04 for MotionOverhaul {
                             blend.pelvis.z = blend.pelvis.z.min(0.0);
                         }
                         body_yaw = player.body_yaw;
-                        lean_share = MM_LEAN;
+                        if descent>0.0 {
+                            let pitch=Q::from_axis_angle(V3{x:1.,y:0.,z:0.},-0.105*descent);
+                            for (r,t) in blend.rot.iter_mut().zip(&bank.tracks) {
+                                if t.target.starts_with("Bip01 Spine") || t.target.ends_with(" Clavicle") {
+                                    *r=pitch * *r;
+                                }
+                            }
+                        }
+                        lean_share = MM_LEAN*(1.-0.34*((pivot.abs()-3.)/3.).clamp(0.,1.));
+                        if !airborne && sliding.is_none() && !sneaking && !down
+                            && !frame.intent.weapon_drawn && rising.is_none() && sim.speed() > 70.0
+                            && bank.clips[player.clip as usize].gait != Gait::Air
+                        {
+                            // Keep the head and gaze stable. Feet follow the actual
+                            // velocity on arcs, easing out on reversals and strafes.
+                            bank_turn=(sim.lean[1]/12.0).clamp(-1.,1.)*((sim.speed()-95.)/170.).clamp(0.,1.);
+                            let travel = sim.vel[0].atan2(sim.vel[1]);
+                            let err = sim::wrap(travel - body_yaw);
+                            let drive = ((sim.speed()-70.0)/170.0).clamp(0.0,1.0)
+                                * ((1.45-err.abs())/0.7).clamp(0.0,1.0);
+                            let arc=if ahead.sprint && frame.actor==PLAYER {
+                                ((3.7-pivot.abs())/1.5).clamp(0.,1.)*(sim.lean[1].abs()/7.).clamp(0.,1.)
+                            } else {0.};
+                            let yaw = Q::from_axis_angle(V3{x:0.,y:0.,z:1.},-err.clamp(-0.52,0.52)*(0.62+0.11*arc)*drive);
+                            let bank_q = Q::from_axis_angle(V3{x:0.,y:1.,z:0.},sim.lean[1].to_radians()*(0.37-0.085*arc)*drive);
+                            for (r,t) in blend.rot.iter_mut().zip(&bank.tracks) {
+                                let n=t.target.as_str();
+                                let hip=n=="Bip01 Pelvis";
+                                // Chest leads the turn while the pushing leg lags.
+                                let lead=sim::wrap(heading-body_yaw).clamp(-0.6,0.6);
+                                if n.starts_with("Bip01 Spine") || n.ends_with(" Clavicle") || n.ends_with(" UpperArm") {
+                                    *r=Q::from_axis_angle(V3{x:0.,y:0.,z:1.},-(0.23+0.085*arc)*lead*drive)* *r;
+                                }
+                                if hip || n.ends_with(" Thigh") || n.ends_with(" Calf") || n.ends_with(" Foot") || n.ends_with(" Toe0") {
+                                    *r=yaw * *r;
+                                }
+                                if hip || n.starts_with("Bip01 Spine") || n.ends_with(" Clavicle") {
+                                    let tilt = match n {
+                                        "Bip01 Spine1" => 0.50,
+                                        "Bip01 Spine2" => 0.04,
+                                        _ if n.ends_with(" Clavicle") => 0.20,
+                                        _ => 1.0,
+                                    };
+                                    *r=Q::IDENTITY.nlerp(bank_q,tilt) * *r;
+                                } else if n=="Bip01 Head" || n.starts_with("Bip01 Neck") {
+                                    *r=Q::IDENTITY.nlerp(bank_q.conj(),0.90) * *r;
+                                }
+                            }
+                        }
                         let clip = &bank.clips[player.clip as usize];
                         let sprint_clip = mm::is_sprint(clip);
+                        if clip.name=="M_Neutral_Sprint_Loop_F_Drive" && bank.tracks.len()==53 {
+                            drive=Some(player.time/clip.length().max(0.001));
+                        }
+                        if sprint_clip && ahead.sprint && crossing.is_none() && !airborne
+                            && !sneaking && !reacting && !stumbling && !down && rising.is_none()
+                        {
+                            stride_scale = mm::stride_scale(clip, player.time, player.rate, sim.speed()/scale);
+                        }
                         let watch = motion.watches.entry(frame.actor).or_default();
                         if sprint_clip && !watch.sprinting {
                             info(&format!(
@@ -4434,12 +4588,30 @@ impl CodeModV04 for MotionOverhaul {
                     motion.pending.insert(
                         frame.actor,
                         Pending {
+                            side_jump,
+                            jump_dir,
+                            lateral: {
+                                let (sn,cs)=frame.root.yaw.sin_cos();
+                                (frame.velocity.x*cs-frame.velocity.y*sn)/scale
+                            },
+                            grade:{
+                                let (sn,cs)=frame.root.yaw.sin_cos();
+                                (-(frame.ground.normal.x*sn+frame.ground.normal.y*cs)).clamp(-0.55,0.55)
+                            },
+                            drive,
+                            sneak_mix:crouch,
+                            pivot, descent,
+                            bank:bank_turn,
+                            stopping:length(wanted)<0.5,
+                            touchdown,
+                            stride_scale:if sneaking && sim.speed()>25. {0.84} else {stride_scale},
                             rot: blend.rot,
                             pelvis: blend.pelvis,
                             arms_to_game,
                             reacting: motion.hit_playing.contains_key(&frame.actor) || motion.stumbling.contains(&frame.actor),
                             crouched: sneaking,
                             sprint: frame.intent.speed_class == SpeedClass::Sprint,
+                            in_air: airborne,
                             ground: feet,
                             lock_feet: frame.ground.grounded
                                 && !reduced
@@ -4706,23 +4878,46 @@ impl CodeModV04 for MotionOverhaul {
             let Some(Some(target)) = motion.targets.get(&post.skeleton_id) else {
                 continue;
             };
-            let (mut local, grounded) = target.rig.pose_grounded(
+            let (mut local, mut grounded) = target.rig.pose_grounded(
                 &pending.rot,
                 pending.pelvis,
                 pending.ground,
                 &pending.adjust,
             );
+            // Scale reach along the body heading before foot locks are
+            // evaluated. Keep the lateral track, foot pitch and sole height.
+            if (pending.stride_scale - 1.0).abs() > 0.002 {
+                let right = target.rig.right(pending.adjust.yaw);
+                let forward = V3 {x:-right.y, y:right.x, z:0.};
+                let targets = target.rig.ankles(&grounded).map(|foot| {
+                    foot.map(|p| p + forward * (forward.dot(p) * (pending.stride_scale - 1.0)))
+                });
+                target.rig.place_ankles(&mut local, targets, right);
+                grounded = target.rig.world_pose(&local);
+            }
+            if post.actor==PLAYER {
+                motion.transfer.apply(target,&mut local,&pending,dt);
+                motion.layers.shape_steps(target,&mut local,&pending,dt);
+                grounded=target.rig.world_pose(&local);
+            }
             // Foot locking: a planted foot held where it landed (core `lock`).
             if motion.foot_lock && pending.lock_feet {
                 let (s, c) = post.root.yaw.sin_cos();
                 let [rx, ry, rz] = [post.root.pos.x, post.root.pos.y, post.root.pos.z];
+                let flinching = post.actor == PLAYER
+                    && motion.flinch_kicks.get(&post.actor).is_some_and(|k| !k.still());
+                let reach = if flinching {
+                    motion_core::lock::LOCK_REACH * 1.45
+                } else {
+                    motion_core::lock::LOCK_REACH
+                };
                 let locks = motion.locks.entry(post.actor).or_default();
                 let mut targets = [None; 2];
                 for (side, ankle) in target.rig.ankles(&grounded).into_iter().enumerate() {
                     let Some(p) = ankle else { continue };
                     // The model's +X is the actor's right, +Y its heading.
                     let w = V3 { x: rx + p.x * c + p.y * s, y: ry - p.x * s + p.y * c, z: rz + p.z };
-                    let (at, released) = locks[side].step(w, dt);
+                    let (at, released) = locks[side].step_with_reach(w, dt, reach, flinching);
                     if locks[side].holds() {
                         let (dx, dy) = (at.x - rx, at.y - ry);
                         targets[side] = Some(V3 { x: dx * c - dy * s, y: dx * s + dy * c, z: p.z });
@@ -4746,6 +4941,11 @@ impl CodeModV04 for MotionOverhaul {
                 target.rig.place_ankles(&mut local, targets, target.rig.right(pending.adjust.yaw));
             } else {
                 motion.locks.remove(&post.actor);
+            }
+            if post.actor == PLAYER {
+                motion.transfer.settle_feet(target,&mut local,&pending);
+                motion.transfer.brake(target,&mut local,&pending,v3(post.root.pos),post.root.yaw,dt);
+                motion.transfer.plant(target, &mut local, &pending, v3(post.root.pos),post.root.yaw,dt);
             }
             // The weapon aim eases in on a draw and out on a holster.
             let share = motion.aim.entry(post.actor).or_insert(0.0);
@@ -4783,7 +4983,7 @@ impl CodeModV04 for MotionOverhaul {
             let left = motion.left_swing.entry(post.actor).or_insert(0.0);
             let want = if pending.left_free && pending.arms_to_game { 1.0 } else { 0.0 };
             *left = if *left < want { (*left + step).min(want) } else { (*left - step).max(want) };
-            let left = *left;
+            let left = athletic::smooth(*left);
             let before_aim = (left > 0.0).then(|| local.clone());
             if let (Some((set, drawn)), Some(game), true) = (&target.aim, &game, share > 0.0) {
                 // The spine bends part way into the game's aim; the hands go
@@ -4916,7 +5116,7 @@ impl CodeModV04 for MotionOverhaul {
             // The head turns toward where the actor looks (for the player, where
             // the camera looks), on top of the pose.
             if let Some(set) = &target.look {
-                let want = pending.look.and_then(|t| target.rig.look_angles(&local, set, t));
+                let want = pending.look.filter(|_|post.actor!=PLAYER || (pending.arms_to_game || pending.speed>0.6*target.rig.scale)).and_then(|t| target.rig.look_angles(&local, set, t));
                 let state = motion.looks.entry(post.actor).or_default();
                 let (yaw, pitch) = match motion.host_look.get(&post.actor) {
                     // Co-op, a guest: where the host's AI has it look, eased.
@@ -5032,6 +5232,45 @@ impl CodeModV04 for MotionOverhaul {
                     }
                 }
             }
+            if post.actor==PLAYER && !pending.arms_to_game && !pending.reacting {
+                speed::posture(target,&mut local,&pending,motion.transfer.breath);
+                            }
+            if post.actor==PLAYER {
+                if let Some(bank)=motion.bank.as_ref(){
+                    motion.layers.apply(target,&mut local,&pending,post.root.yaw,dt,bank);
+                }
+            }
+            if post.actor == PLAYER {
+                motion.transfer.tip_lift=motion.layers.lifts();
+                motion.transfer.clear_boots(target,&mut local,&pending,v3(post.root.pos),post.root.yaw,dt);
+                if pending.stopping && pending.lock_feet && pending.sneak_mix<0.01 {
+                    let w=target.rig.world_pose(&local);
+                    let right=target.rig.right(pending.adjust.yaw);
+                    let fw=V3{x:-right.y,y:right.x,z:0.};
+                    let scale=target.rig.scale;
+                    let point=|n:&str| target.names.iter().position(|a|a==n).map(|i|[w[i].1.dot(fw)/scale,w[i].1.z/scale]).unwrap_or_default();
+                    let pts=["Bip01 NonAccum","Bip01 Pelvis","Bip01 L Thigh","Bip01 R Thigh","Bip01 L Calf","Bip01 R Calf","Bip01 L Foot","Bip01 R Foot","Bip01 Spine2"].map(point);
+                    info(&format!("SUPPORT {:.4} {:.3} {:.3} {:?}",pending.speed/scale,post.root.pos.x,post.root.pos.y,pts));
+                }
+            }
+            if post.actor == PLAYER && pending.stopping && pending.speed<1. {
+                let world=target.rig.world_pose(&local);
+                if let [Some(l),Some(r)]=target.rig.ankles(&world) {
+                    let right=target.rig.right(pending.adjust.yaw);
+                    info(&format!("idle ankle span {:.3}",(r-l).dot(right)/target.rig.scale));
+                }
+            }
+            if post.actor == PLAYER && pending.sprint {
+                let world=target.rig.world_pose(&local);
+                if pending.lock_feet {speed::record_cut(target,&local,v3(post.root.pos),post.root.yaw);}
+                if let [Some(l),Some(r)]=target.rig.ankles(&world) {
+                    if let Some(player)=motion.players.get(&post.actor) {
+                        info(&format!("STEP {:.5} {:.3} {:.3} {:.3} {:.3} {:.3} {:.3} {:.3} {:.3} {} {:.5} {:.4} {}",
+                            dt,post.root.pos.x,post.root.pos.y,pending.speed,l.y,l.z,r.y,r.z,target.rig.scale,
+                            player.clip,player.time,player.rate,pending.lock_feet as u8));
+                    }
+                }
+            }
             // The animated centre of mass, for balance (§9.10): kept for
             // everyone posed with a rig, so a hit's watch starts from it
             // (not the player, whose balance is not watched).
@@ -5089,3 +5328,151 @@ impl CodeModV04 for MotionOverhaul {
 }
 
 export_codemod_v04!(MotionOverhaul);
+
+#[cfg(test)]
+impl Default for Pending {
+    fn default() -> Self {
+        Self {
+            side_jump: 0.0,
+            jump_dir: Direction::Forward,
+            lateral: 0.0,
+            grade: 0.0,
+            sneak_mix: 0.0,
+            descent: 0.0,
+            pivot: 0.0,
+            bank: 0.0,
+            stopping: false,
+            touchdown: false,
+            stride_scale: 1.0,
+            drive: None,
+            rot: Vec::new(),
+            pelvis: V3::ZERO,
+            arms_to_game: false,
+            reacting: false,
+            crouched: false,
+            sprint: false,
+            in_air: false,
+            ground: [0.0, 0.0],
+            lock_feet: true,
+            adjust: Adjust::default(),
+            planned: [0.0, 0.0],
+            speed: 0.0,
+            aiming: false,
+            left_free: false,
+            look: None,
+            shots: 0,
+            weapon_type: String::new(),
+            flinches: Vec::new(),
+            hits: Vec::new(),
+        }
+    }
+}
+
+#[cfg(test)]
+pub(crate) fn test_human() -> (Target, Vec<(Q, V3)>) {
+    use motion_core::bank::{Bank, Region, Track};
+
+    let entries = [
+        ("Bip01", -1, [0.0, 0.0, 0.0]),
+        ("Bip01 NonAccum", 0, [0.0, 0.0, 72.0]),
+        ("Bip01 Pelvis", 1, [0.0, 0.0, 0.0]),
+        ("Bip01 Spine", 2, [0.0, 0.0, 8.0]),
+        ("Bip01 Spine1", 3, [0.0, 0.0, 10.0]),
+        ("Bip01 Spine2", 4, [0.0, 0.0, 12.0]),
+        ("Bip01 Neck", 5, [0.0, 0.0, 10.0]),
+        ("Bip01 Head", 6, [0.0, 0.0, 8.0]),
+        ("Bip01 L Clavicle", 5, [-6.0, 0.0, 6.0]),
+        ("Bip01 L UpperArm", 8, [-8.0, 0.0, 0.0]),
+        ("Bip01 L Forearm", 9, [-18.0, 0.0, 0.0]),
+        ("Bip01 L Hand", 10, [-16.0, 0.0, 0.0]),
+        ("Bip01 L Finger1", 11, [-4.0, 2.0, -1.0]),
+        ("Bip01 L Finger11", 12, [-2.0, 0.0, 0.0]),
+        ("Bip01 L Finger12", 13, [-2.0, 0.0, 0.0]),
+        ("Bip01 L Finger2", 11, [-4.5, 0.5, -1.0]),
+        ("Bip01 L Finger21", 15, [-2.0, 0.0, 0.0]),
+        ("Bip01 L Finger22", 16, [-2.0, 0.0, 0.0]),
+        ("Bip01 L Finger4", 11, [-4.0, -2.0, -1.0]),
+        ("Bip01 L Finger41", 18, [-2.0, 0.0, 0.0]),
+        ("Bip01 L Finger42", 19, [-2.0, 0.0, 0.0]),
+        ("Bip01 R Clavicle", 5, [6.0, 0.0, 6.0]),
+        ("Bip01 R UpperArm", 21, [8.0, 0.0, 0.0]),
+        ("Bip01 R Forearm", 22, [18.0, 0.0, 0.0]),
+        ("Bip01 R Hand", 23, [16.0, 0.0, 0.0]),
+        ("Bip01 R Finger1", 24, [4.0, 2.0, -1.0]),
+        ("Bip01 R Finger11", 25, [2.0, 0.0, 0.0]),
+        ("Bip01 R Finger12", 26, [2.0, 0.0, 0.0]),
+        ("Bip01 R Finger2", 24, [4.5, 0.5, -1.0]),
+        ("Bip01 R Finger21", 28, [2.0, 0.0, 0.0]),
+        ("Bip01 R Finger22", 29, [2.0, 0.0, 0.0]),
+        ("Bip01 R Finger4", 24, [4.0, -2.0, -1.0]),
+        ("Bip01 R Finger41", 31, [2.0, 0.0, 0.0]),
+        ("Bip01 R Finger42", 32, [2.0, 0.0, 0.0]),
+        ("Bip01 L Thigh", 2, [-7.0, 0.0, -4.0]),
+        ("Bip01 L Calf", 34, [0.0, 0.0, -30.0]),
+        ("Bip01 L Foot", 35, [0.0, 0.0, -30.0]),
+        ("Bip01 L Toe0", 36, [0.0, 9.0, -7.0]),
+        ("Bip01 R Thigh", 2, [7.0, 0.0, -4.0]),
+        ("Bip01 R Calf", 38, [0.0, 0.0, -30.0]),
+        ("Bip01 R Foot", 39, [0.0, 0.0, -30.0]),
+        ("Bip01 R Toe0", 40, [0.0, 9.0, -7.0]),
+    ];
+    let names: Vec<String> = entries.iter().map(|(n, _, _)| (*n).to_string()).collect();
+    let parents: Vec<i32> = entries.iter().map(|(_, p, _)| *p).collect();
+    let rest: Vec<(Q, V3)> = entries
+        .iter()
+        .map(|(_, _, p)| (Q::IDENTITY, V3 { x: p[0], y: p[1], z: p[2] }))
+        .collect();
+    let skel = Skeleton {
+        names: names.clone(),
+        parents,
+        rest: rest.clone(),
+    };
+    let bank = Bank {
+        tracks: vec![
+            Track {
+                target: "Bip01 Pelvis".into(),
+                source: "Hips".into(),
+                target_aim: String::new(),
+                source_dir: None,
+                region: Region::Body,
+            },
+            Track {
+                target: "Bip01 L Thigh".into(),
+                source: "LeftLeg".into(),
+                target_aim: "Bip01 L Calf".into(),
+                source_dir: Some(V3 { x: 0.0, y: 0.0, z: -1.0 }),
+                region: Region::Body,
+            },
+            Track {
+                target: "Bip01 R Thigh".into(),
+                source: "RightLeg".into(),
+                target_aim: "Bip01 R Calf".into(),
+                source_dir: Some(V3 { x: 0.0, y: 0.0, z: -1.0 }),
+                region: Region::Body,
+            },
+        ],
+        pelvis_track: 0,
+        source_leg: 0.84,
+        target_legs: [
+            ["Bip01 L Thigh", "Bip01 L Calf", "Bip01 L Foot", "Bip01 L Toe0"].map(String::from),
+            ["Bip01 R Thigh", "Bip01 R Calf", "Bip01 R Foot", "Bip01 R Toe0"].map(String::from),
+        ],
+        clips: Vec::new(),
+        matching: Vec::new(),
+    };
+    let rig = Rig::new(&skel, &bank).expect("valid test rig");
+    let target = Target {
+        rig,
+        names,
+        all: Vec::new(),
+        body: Vec::new(),
+        aim: None,
+        look: None,
+        offsets: None,
+        offsets_next: 4,
+        breath: None,
+        getups: Vec::new(),
+        kick: None,
+    };
+    (target, rest)
+}

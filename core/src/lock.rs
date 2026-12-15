@@ -61,6 +61,11 @@ impl FootLock {
     /// to put it (the clip's height, the held place on the ground plane as far
     /// as the hold weighs) and a hold let go this frame.
     pub fn step(&mut self, ankle: V3, dt: f32) -> (V3, Option<Released>) {
+        self.step_with_reach(ankle, dt, LOCK_REACH, false)
+    }
+
+    /// Like [`FootLock::step`], with a caller-supplied maximum hold reach.
+    pub fn step_with_reach(&mut self, ankle: V3, dt: f32, reach: f32, hold_speed: bool) -> (V3, Option<Released>) {
         let dt = dt.max(1e-4);
         let (now, now_rise) = self.prev.map_or((0.0, 0.0), |p| (flat(ankle, p) / dt, (ankle.z - p.z).abs() / dt));
         let k = dt / (LOCK_SMOOTH + dt);
@@ -73,7 +78,7 @@ impl FootLock {
             let off = flat(ankle, h);
             if self.locked {
                 self.time += dt;
-                if speed > UNLOCK_SPEED || rise > UNLOCK_SPEED || off > LOCK_REACH {
+                if (!hold_speed && (speed > UNLOCK_SPEED || rise > UNLOCK_SPEED)) || off > reach {
                     self.locked = false;
                     released = Some(Released { secs: self.time, most: self.most });
                 } else {
