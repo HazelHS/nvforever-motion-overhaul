@@ -20,7 +20,7 @@ dropped them. The mod (commit 8e1e6c7) dropped its rows for them: `camera_*`,
 `crosshair_*`, `holster_*` and `pad_sprint_toggle`.
 
 This file keeps what those features did, in enough detail to build them again, and plans
-how to propose each upstream as an ordinary engine feature **after #7968–#7970 merge**.
+how to propose each upstream as an ordinary engine feature now that #7968–#7970 have merged (2026-12-14).
 Nothing here should be opened before then: the reviewers asked for a smaller motion tier,
 and new requests on the same code while it is in review would cost them time.
 
@@ -476,7 +476,7 @@ What the fork had, to rebuild on top of #7719
 
 ## 13. Order and questions for the owner
 
-After #7968–#7970 merge, open issues in this order, one at a time, each with its own pull
+With #7968–#7970 merged (2026-12-14), open issues in this order, one at a time, each with its own pull
 request:
 
 | # | Issue | Size | Depends on |

@@ -10,9 +10,9 @@ crate-type = ["cdylib"]
 
 [dependencies]
 motion-core = { path = "core" }
-# The code-mod SDK of API 0.4 with its rigs and tooling: the top of the stacked
-# upstream pull requests (LootJunkieAzza/NVForever#7968, #7969, #7970).
-nvforever-codemod = { git = "https://github.com/HazelHS/NVForever", branch = "port/motion-tooling", features = ["v04"] }
+# The code-mod SDK of API 0.4 with its rigs and tooling, on upstream main
+# (LootJunkieAzza/NVForever#7968, #7969, #7970, merged 2026-12-14).
+nvforever-codemod = { git = "https://github.com/LootJunkieAzza/NVForever", branch = "main", features = ["v04"] }
 
 [profile.release]
 codegen-units = 1

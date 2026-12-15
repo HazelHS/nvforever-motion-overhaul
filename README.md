@@ -7,10 +7,10 @@ skeleton while the game runs. The design is in
 [docs/anim-overhaul-mod.md](docs/anim-overhaul-mod.md);
 this is its milestone A (§14).
 
-**Needs** NVForever with code-mod API 0.4, its physical rigs and its tooling: the
-top of the stacked upstream pull requests LootJunkieAzza/NVForever#7968 (core),
-#7969 (rigs) and #7970 (tooling), branch `port/motion-tooling` of
-HazelHS/NVForever, until they merge. A stock build cannot load this mod.
+**Needs** NVForever with code-mod API 0.4, its physical rigs and its tooling
+(LootJunkieAzza/NVForever#7968, #7969 and #7970, merged into main on
+2026-12-14): a build of main from then on, or the first release after it. An
+older build cannot load this mod.
 
 **Left out while the upstream API is reviewed.** The camera's shoulder switch,
 lags, aiming zoom and dot crosshair (`movement-control.set-camera`), the
