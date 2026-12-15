@@ -54,8 +54,8 @@ allowed to use in a mod: see the doc's §3 for which sources are fine.
 | `core/` | `motion-core`: the math, the clip-bank format, the run-time retarget, the locomotion blend and the character simulation. It has no dependencies, and both the mod and the bake tool use it. |
 | `bake/` | `motion-bake`: reads glTF 2.0 clips through a profile and writes the bank. It also reports on a bank and previews it on a skeleton. |
 | `src/` | The mod itself. |
-| `profiles/` | Retarget profiles. `ue5-mannequin.toml` maps the Unreal Engine 5 mannequin skeleton onto the New Vegas human skeleton. |
-| `clips-locomotion.toml` | Which clips go in the bank and what each one is for. It holds names only; the clips themselves are not here. |
+| `profiles/` | Retarget profiles. `ue5-mannequin.toml` maps the Unreal Engine 5 mannequin skeleton onto the New Vegas human skeleton; `mgs5-snake.toml` maps Metal Gear Solid V's Snake skeleton. |
+| `clips-locomotion.toml` | Which clips go in the bank and what each one is for. It holds names only; the clips themselves are not here. `clips-mgs-spike.toml` and `clips-mgs-matching.toml` are the MGSV lists. |
 
 ## How it works
 
@@ -68,7 +68,7 @@ allowed to use in a mod: see the doc's §3 for which sources are fine.
       without root motion still work;
     - the step cycles, one per heel strike of the left foot;
     - each bone's rest direction;
-    - a stance (standing or crouched) for each clip;
+    - a stance (standing, crouched or prone) for each clip;
     - a body region (body, left arm or right arm) for each bone.
   - Nothing of any target skeleton goes into the bank.
 - **Retarget (in the mod).** The engine sends the skeleton's names, parents and
@@ -305,8 +305,9 @@ cargo build --release -p motion-bake
   speed against the feet's), and a summary gives the median and the worst.
   `--max-slide CM_PER_S` and `--max-root-off PERCENT` fail the bake when a clip
   is past them; without them it only reports (anim-overhaul-mod.md §4.2).
-- **Bank version.** The bank is version 4 (each clip keeps its root's
-  height, for climbs and vaults); bake a bank from before again.
+- **Bank version.** The bank is version 5 (`Stance::Prone` in addition to
+  standing and crouched; each clip keeps its root's height, for climbs and
+  vaults); bake a bank from before again.
   `motion-bake report --bank <bank> --frames <part of a clip name>` prints a
   clip's hips, ankles and root every tenth of a second.
 - **Where the tool looks for a clip.** For each `file` it tries, in order:

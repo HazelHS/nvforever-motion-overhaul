@@ -1,11 +1,15 @@
 # MGS_Motion — Metal Gear Solid V animation and gameplay overhaul (design, living document)
 
 > Branch: `MGS_Motion`, created from `main` on 2026-12-15.
-> Status: **M1 retarget spike in progress** — `profiles/mgs5-snake.toml`, bake robustness
-> and a 25-clip names-only spike list (`clips-mgs-spike.toml`) are in place; preview via a
-> target skeleton JSON is still open. This document is updated as work proceeds. Nothing on
-> the NVForever engine side has been drafted, committed on an engine branch, or submitted
-> for a pull request. Engine work stays blocked until the owner has manually tested the
+> Status: **M2 locomotion bank implemented locally** - M1 added
+> `profiles/mgs5-snake.toml` and the 25-clip spike list; M2 adds bank v5
+> `Stance::Prone`, MGSV styles (`Unarmed` / `Ready` / `AimedAssault`) and prone
+> features in motion matching, three locomotion graphs and MGS style selection in the
+> mod, and the 380-clip names-only `clips-mgs-matching.toml` (baked and validated
+> locally; in-engine smoke/frame-budget checks and preview via a target skeleton JSON
+> are still open). This document is updated as work proceeds. Nothing on the NVForever
+> engine side has been drafted, committed on an engine branch, or submitted for a
+> pull request. Engine work stays blocked until the owner has manually tested the
 > completed mod in engine and approved it.
 
 Tags: **[observed]** read from files in this workspace or the directories listed in
@@ -172,8 +176,10 @@ From `MGS_Animation/output/anims`, `manifest.csv` and a sample `.glb` header:
     `snapwlf`, `snaplsd` (ladder), `snappip` (pipe), `snapp21` (`player2_cypr`),
     `snapar00`/`snaphg00`/`snapsm00` (weapon-specific handling).
   - Stance tokens **resolved by inspection**: `s` = stand, `q` = crouch, `p` = prone,
-    `c` = crawl/prone movement. Clips with `p` or `c` need the prone stance planned for
-    M2; the M1 spike temporarily lists them as crouch so the bake can be checked now.
+    `c` = crawl/prone movement. Clips with `p` or `c` use `Stance::Prone` from bank v5
+    on (all `snaprdy_c_*` and `snapasr_c_*` clips are low/prone too, including the
+    `snaprdy_c_roll_{l,r}_lp` rolls; `snaprdy_s/q_*` and `snapasr_s/q_*` remain
+    stand/crouch). M1's spike list previously tagged them crouch; it is updated.
   - Motion tokens: `idl` (idle), `wk` (walk), `rn` (run), `st` (start/stop or straight?),
     `tn` (turn), `lp` (loop), `ed` (end/edge), `blc` (blend/balance with `0..225` degree
     values), `fre0/fre` (free/upper body?), `jmp`, `lnd`, `fal`, `thw`, `chk`, `ver1`.
@@ -242,7 +248,7 @@ Add a profile mapping the MGSV skeleton onto the NV human skeleton. Draft mappin
 - Scale: `unit-scale = "auto"` from leg length; check against game units (74.8 units/m on
   the male NV skeleton) and MGSV metres.
 - Root motion: `[Root]` has ground translation plus yaw; keep root height for jumps/climbs
-  (bank v4 already stores root height). Clip starts at origin facing +Z; the canonical
+  (the bank stores root height; current format is v5). Clip starts at origin facing +Z; the canonical
   retarget frame (+X right, +Y forward, +Z up) should absorb that, verify direction and
   `angle` warnings in bake report.
 
@@ -318,17 +324,22 @@ The old GASP bank clips remain available in a separate bank/folder as fallback f
 feature MGSV lacks, but the default `package/clips/locomotion.nvmb` on this branch becomes
 the MGSV bank.
 
-### 5.2 Bank format and feature changes [design]
+### 5.2 Bank format and feature changes [design; M2 implemented]
 
-- **Stance**: extend `Stance` from `Stand | Crouch` to `Stand | Crouch | Prone` (and
-  crawl as stance or gait), with fallback graph and matching support.
-- **Style**: replace GASP's Neutral/Relaxed name-based split with MGSV styles:
-  - `Unarmed` (`snapnon`), `Ready` (`snaprdy`), `AimedAssault`/`WeaponReady` (`snapasr`),
-    optionally `Crouch`/`Prone` combined with stance bits. Style derived from clip name and
-    selected by game state (weapon drawn/aiming/sneaking/prone).
-- **Features**: 29-dim feature layout currently uses stance bit + sprint bit; extend with
-  prone bit and weapon/aim style bits, normalisation weights retuned on the MGSV bank.
-  Preserve schema hash checking.
+- **Stance**: `Stance` extended from `Stand | Crouch` to `Stand | Crouch | Prone`
+  (bank format v5; crawl uses `Prone` with `walk`/`run` gait). Fallback graph and
+  matching support `Prone` through the same per-stance selection.
+- **Style**: MGSV styles added to the existing GASP `Neutral`/`Relaxed` split:
+  `Unarmed` (`snapnon_*`), `Ready` (`snaprdy_*`) and `AimedAssault` (`snapasr_*`),
+  each with its own style bit (4/8/16) and label. Style is derived from clip name;
+  the mod selects by game state (aiming -> `AimedAssault`, weapon drawn -> `Ready`,
+  else `Unarmed`) and resolves a style the bank lacks through `Database::resolve_style`
+  (`wanted`, else `Neutral`, else the first available style, else `Neutral`). GASP
+  `Relaxed`/`Neutral` selection still applies when a bank has no MGSV styles.
+- **Features**: 30-dim layout (was 29): ankle places/velocities, hip velocity,
+  trajectory places/facings, crouch bit, sprint bit and a new prone bit (one-hot,
+  weight 4.0); crouch and prone are mutually exclusive in queries and `Ahead.prone`
+  takes precedence over `Ahead.crouch`. Schema hash checking preserved.
 - **Events/curves**: foot contacts, weapon ready transitions, CQC hit frames, climb/ladder
   events, and root path landmarks needed by traversal fitted clips (`face`, top, landing,
   mantle stand) — reuse/extend the existing `air`/`traverse` clip metadata.
@@ -343,6 +354,59 @@ the MGSV bank.
 - **Fallback graph**: build from MGSV in-place/idle/walk/run/crouch/prone loops; starts/
   stops/pivots come from matching when root motion exists. If a loop's root is dropped by
   conversion, use manifest/root inspection.
+
+### 5.3 M2 implementation notes [observed]
+
+- **Core bank/matching (`core/src/bank.rs`, `mm.rs`, `graph.rs`)**: bank `VERSION = 5`,
+  `Stance::Prone` (`from_u8(2)`, `parse("prone")`) round-trips. `Style::{Unarmed, Ready,
+  AimedAssault}`, `Style::ALL`, `Style::label()`, `resolve_style()`; `FEATURES = 30`
+  with prone one-hot group `(29, 30, 4.0)`. `Player::update` searches immediately when
+  the wanted stance changes and only falls back to `Neutral` when the chosen style is
+  missing (not repeatedly when `Neutral` itself misses). `Locomotion::new` works for
+  `Stance::Prone` and blends only clips of that stance. Tests cover style
+  selection/fallback, prone feature matching, stance round-trip and prone graph blending.
+- **Mod (`src/lib.rs`)**: `graphs: [Locomotion; 3]` (stand/crouch/prone), startup log
+  reports prone graph readiness and MGS style clip counts, MGS style selection and
+  resolved-style log lines, debug style labels. M2 passes `Ahead { prone: false }`:
+  engine API 0.4 has no prone input and the stance state machine is M3; a GASP bank has
+  no prone clips so its prone graph stays not-ready.
+- **Bake tooling (`bake/src/main.rs`)**: `import` prints a `styles:` summary, `report`
+  includes styles in its header, `preview` sweeps all three stances; unit test covers
+  MGS and GASP style counts.
+- **Curated list `clips-mgs-matching.toml`** (380 names, no clip data): unarmed 190
+  (including 36 jump/landing `air` clips from `player2_jump`), ready 105, aimed 85;
+  stance split stand 153 / crouch 160 / prone 67. It has 3 stances x 3 styles:
+  - `snapnon` (unarmed): standing/crouched/crawl idles; standing/crouched walk+run
+    loops; crawl forward/backward loops (`angle 0/180`); starts/stops/turns (`gait
+    other`, `loop = false`, `angle = 0`); crouch/prone stance-change transitions;
+    crawl turning starts; ready-to-prone and prone rolls.
+  - `snaprdy` (ready): standing/crouched idles and 8-direction walk/run loops (angles
+    `-suffix`), starts/stops/ends/turns on the spot; prone/crawl idle and left/right
+    rolls (`Prone`).
+  - `snapasr` (aimed): aimed stand/crouch have only turning walk/run arcs
+    (`snapasr_{s,q}_fre0ed_{wk,rn}_*`, `gait other`); aimed crawl (`snapasr_c`) has
+    8-direction walk loops and stops/transitions; aimed prone (`snapasr_p`) has
+    8-direction walk loops (`angle = 180 - suffix`) and stops/transitions. **Known
+    limitation:** aimed stand/crouch have no straight loops/idles in MGSV; standing or
+    crouched aiming matches those arcs for now, and M4 upper-body aim layers over
+    `Ready`/unarmed body locomotion are the intended fix.
+  - Jumps/landings from `player2_jump` (`snapnon_{s,q}_*_jmp_*`/`lnd_*`; only the
+    `snapnon_s_rn_jmp_fal_r` fall clip is left out for now) are in the bank as `air`
+    for M5; the existing air state machine still looks for GASP clip-name parts in M2.
+  - Non-looping starts/stops/turns/transitions use `gait = "other"`, `loop = false`,
+    `angle = 0` per the GASP list convention; only plain unarmed loops carry
+    `walk`/`run` into the fallback blend graph.
+- **Local bake result** (`--profile profiles/mgs5-snake.toml --clips
+  clips-mgs-matching.toml --source <MGSV anims>`, temp bank, not committed): 380 clips,
+  4,609 KiB, styles unarmed 190/weapon ready 105/aimed 85, 4,242 matching frames from
+  179 clips, no warnings; 20 clips have no root motion (idles, stance transitions and
+  some stationary turns/starts). Validation over 294 clips: planted-feet slide median
+  7.8 cm/s, worst 384.4 cm/s (`snapnon_p_idl_p2c_tn_r`, an in-place prone turn whose
+  contact frames are misdetected); root speed vs feet median 7.5 %, worst 53.0 %
+  (`snapasr_p_fre0_wk_lp_-135`). Both spikes are noted for M3/M4 tuning; sparse
+  `--max-*` thresholds are not applied to this list yet.
+- **Spike list** `clips-mgs-spike.toml` updated so all prone/crawl clips (including the
+  two ready rolls) use `stance = "prone"`.
 
 ---
 
@@ -481,7 +545,7 @@ docs/mgs-motion-design.md this living design
 |---|---|---|
 | **M0. Branch & design** | `MGS_Motion` branch, this document, lookup review | Done (this commit) |
 | **M1. Retarget spike** | `profiles/mgs5-snake.toml`; bake tool reads MGSV `archive/index_name.glb`; `clips-mgs-spike.toml` (25 clips: stand/crouch/prone idles, walk/run/crouch-run loops, crawl, turns/transitions, aimed prone loops, jump/landing, rolls, ladder, climb) | Bake report passes: 25 clips, 412 KiB, matching 527 frames from 14 clips; slide median 11.7 cm/s (worst 19.4), root speed error median 10.5% (worst 17.1%); crawl falls back to root speed 1.35 m/s. `preview`/contact sheet and target-skeleton check still pending a skeleton JSON |
-| **M2. Locomotion bank** | Curated `clips-mgs-matching.toml` (stand/crouch/prone, unarmed/ready/aimed, starts/stops/turns/pivots/loops, jumps); style/stance features; tuning | In-game smoke scenarios adapted from existing smokes (inertia, wall, air, crowd); frame budget and bank load checks |
+| **M2. Locomotion bank** | Curated `clips-mgs-matching.toml` (380 clips: stand/crouch/prone, unarmed/ready/aimed, starts/stops/turns/pivots/loops, jumps); bank v5 prone stance; 30-feature styles/prone matching; 3 mod graphs + MGS style selection | Bake report passes locally (4,609 KiB, 4,242 matching frames from 179 clips, no warnings; slide median 7.8 cm/s, root median 7.5 %; two noted worst-case spikes). Unit tests/clippy pass. In-engine smoke scenarios (inertia, wall, air, crowd), frame budget and bank load checks deferred until manual engine testing is allowed |
 | **M3. Stances & stealth movement** | Stand/crouch/prone state machine, transitions, speeds, stealth movement profile, settings | Unit tests for stance transitions; in-game movement and stance smoke; manual feel check |
 | **M4. Combat clips** | MGSV hit reactions/deaths/get-ups; CQC melee clip playback; weapon-ready/aimed styles; optional MGSV upper-body layers | Existing flinch/stumble/fall/balance/death smokes pass with MGSV clips; CQC/aim tests; manual visual check |
 | **M5. Traversal** | MGSV jump/fall/land, dive/roll, hurdle/vault/mantle; ladder/pipe if engine primitive available (else staged behind capability flag) | Traverse/hard-landing/slide smokes adapted; raycast/geometry tests; manual in-game check |
@@ -543,3 +607,14 @@ docs/mgs-motion-design.md this living design
   `clips-mgs-spike.toml` and baked it locally to a temporary bank (game clips/banks remain
   uncommitted and out of the repo). Observations recorded in §3–§4 above. Engine repo
   still untouched; `preview` skeleton JSON not found and deferred.
+- 2026-12-15 (M2): probed stance tokens and clip directions, added bank v5
+  `Stance::Prone`, MGS `Style` variants and 30-feature matching with prone bit,
+  `resolve_style` and stance-change search triggers; added prone locomotion graph;
+  wired three graphs, MGS style selection/fallback and debug labels in `src/lib.rs`;
+  added style summaries and prone preview sweep to the bake tool; updated
+  `clips-mgs-spike.toml` to prone stances; created names-only
+  `clips-mgs-matching.toml` (380 clips across 3 styles x 3 stances + jump/landing air
+  clips); baked/validated locally to a temp bank (stats in §5.3; game data/banks remain
+  uncommitted); updated README bank version/stance notes. Workspace tests and clippy
+  pass. Prone remains engine-side and `Ahead.prone = false` until M3; engine repo
+  untouched, no PR/draft.

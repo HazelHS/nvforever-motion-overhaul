@@ -14,8 +14,8 @@
 use crate::math::{Q, V3};
 
 pub const MAGIC: &[u8; 4] = b"NVMB";
-/// 4: each clip's root height (`Clip::rise`).
-pub const VERSION: u32 = 4;
+/// 5: `Stance::Prone` (stand, crouch, prone).
+pub const VERSION: u32 = 5;
 
 /// What a clip is for in the locomotion graph.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -80,20 +80,22 @@ impl Region {
 pub enum Stance {
     Stand = 0,
     Crouch = 1,
+    Prone = 2,
 }
 
 impl Stance {
     pub fn from_u8(v: u8) -> Stance {
-        if v == 1 {
-            Stance::Crouch
-        } else {
-            Stance::Stand
+        match v {
+            1 => Stance::Crouch,
+            2 => Stance::Prone,
+            _ => Stance::Stand,
         }
     }
     pub fn parse(s: &str) -> Option<Stance> {
         match s {
             "stand" => Some(Stance::Stand),
             "crouch" => Some(Stance::Crouch),
+            "prone" => Some(Stance::Prone),
             _ => None,
         }
     }
@@ -600,6 +602,23 @@ mod tests {
         same.clips[0].rot = bank.clips[0].rot.clone();
         same.clips[0].packed = Vec::new();
         assert_eq!(same, bank);
+    }
+
+    #[test]
+    fn all_stances_parse_and_survive_the_bank() {
+        for (name, stance) in [
+            ("stand", Stance::Stand),
+            ("crouch", Stance::Crouch),
+            ("prone", Stance::Prone),
+        ] {
+            assert_eq!(Stance::parse(name), Some(stance));
+            assert_eq!(Stance::from_u8(stance as u8), stance);
+            let mut bank = sample();
+            bank.clips[0].stance = stance;
+            let back = Bank::from_bytes(&bank.to_bytes()).unwrap();
+            assert_eq!(back.clips[0].stance, stance);
+        }
+        assert_eq!(Stance::parse("crawl"), None);
     }
 
     #[test]

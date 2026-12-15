@@ -19,6 +19,7 @@ use std::path::{Path, PathBuf};
 use motion_core::bank::{Bank, Clip, Gait, Region, Stance, Track};
 use motion_core::graph::{sample_into, LocoState, Locomotion};
 use motion_core::math::{v3, QAccum, Q, V3};
+use motion_core::mm::Style;
 use motion_core::retarget::{topological, Pose, Rig, Skeleton};
 use serde::Deserialize;
 
@@ -876,6 +877,7 @@ fn import(args: &Args) -> Result<(), String> {
         clips,
         matching: Vec::new(),
     };
+    println!("styles: {}", style_summary(&bank));
     let mut bank = bank;
     if motion_core::mm::usable(&bank) {
         let db = motion_core::mm::Database::new(&bank);
@@ -907,13 +909,30 @@ fn load_bank(args: &Args) -> Result<Bank, String> {
     Bank::from_bytes(&std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?)
 }
 
+/// The clips of each style, for the import and report summaries.
+fn style_summary(bank: &Bank) -> String {
+    let parts: Vec<String> = Style::ALL
+        .into_iter()
+        .filter_map(|style| {
+            let n = bank.clips.iter().filter(|c| Style::of(c) == style).count();
+            (n > 0).then(|| format!("{} {n}", style.label()))
+        })
+        .collect();
+    if parts.is_empty() {
+        "none".into()
+    } else {
+        parts.join(", ")
+    }
+}
+
 fn report(args: &Args) -> Result<(), String> {
     let bank = load_bank(args)?;
     println!(
-        "{} tracks, pelvis {}, source leg {:.3} m",
+        "{} tracks, pelvis {}, source leg {:.3} m, styles {}",
         bank.tracks.len(),
         bank.tracks[bank.pelvis_track as usize].target,
-        bank.source_leg
+        bank.source_leg,
+        style_summary(&bank)
     );
     for t in &bank.tracks {
         println!(
@@ -1092,7 +1111,7 @@ fn preview(args: &Args) -> Result<(), String> {
     }
 
     // The blend graph's choice at a few wanted velocities.
-    for stance in [Stance::Stand, Stance::Crouch] {
+    for stance in [Stance::Stand, Stance::Crouch, Stance::Prone] {
         let graph = Locomotion::new(&bank, stance);
         println!("{stance:?}:");
         if graph.ready() {
@@ -1254,6 +1273,44 @@ mod tests {
         assert_eq!(default_clip_name("plain"), "plain");
         assert_eq!(default_clip_name("0not_a_prefix"), "0not_a_prefix");
         assert_eq!(default_clip_name("dir/plain"), "plain");
+    }
+
+    #[test]
+    fn style_summary_counts_mgs_and_gasp_styles() {
+        let clip = |name: &str| Clip {
+            packed: Vec::new(),
+            name: name.into(),
+            stance: Stance::Stand,
+            gait: Gait::Idle,
+            angle: 0.0,
+            looping: true,
+            rate: 30.0,
+            frames: 1,
+            velocity: V3::ZERO,
+            cycles: Vec::new(),
+            rot: vec![Q::IDENTITY],
+            pelvis: vec![V3::ZERO],
+            root: Vec::new(),
+            rise: Vec::new(),
+            feet: Vec::new(),
+        };
+        let bank = Bank {
+            tracks: Vec::new(),
+            pelvis_track: 0,
+            source_leg: 1.0,
+            target_legs: Default::default(),
+            matching: Vec::new(),
+            clips: vec![
+                clip("snapnon_s_idl_l"),
+                clip("snaprdy_s_fre0_idl_0"),
+                clip("snapasr_s_fre0_idl_0"),
+                clip("M_Relaxed_Walk_Loop"),
+            ],
+        };
+        assert_eq!(
+            style_summary(&bank),
+            "relaxed 1, unarmed 1, weapon ready 1, aimed 1"
+        );
     }
 
     #[test]

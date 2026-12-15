@@ -1,0 +1,2135 @@
+# Milestone 2 matching clip list: MGSV Snake locomotion in three MGS styles
+# (snapnon = unarmed, snaprdy = weapon ready, snapasr = aimed) across three
+# stances (stand, crouch, prone/crawl), plus the unarmed jump and landing set.
+# Nothing here is a clip (the .glb files stay in the local MGSV export folder
+# passed as --source).
+#
+# `file` is `<archive>/<clip>` under --source; the bake finds the single
+# `<index>_<clip>.glb` in that archive. Stance is stand (default), crouch or
+# prone; MGSV `p` (prone) and `c` (crawl/prone movement) clips are all prone.
+#
+# Only the unarmed loops carry the walk/run gaits that feed the fallback
+# blend graph, so that graph blends one style: the ready and aimed loops are
+# motion-matching clips (gait "other", loop true). MGSV direction suffixes
+# are compass-style for snaprdy/snapasr_c (positive is left), so their
+# canonical travel angle is the negated suffix. The prone aimed loops
+# (snapasr_p) run the other way round: angle = 180 - suffix. Turning walks,
+# starts, stops, turns on the spot and stance changes are gait "other", not
+# searched as straight travel.
+
+# --- Unarmed (snapnon) ---
+
+[[clip]]
+file = "player2_resident/snapnon_s_idl_l"
+gait = "idle"
+
+[[clip]]
+file = "player2_resident/snapnon_s_idl_r"
+gait = "idle"
+
+[[clip]]
+file = "player2_resident/snapnon_s_wk_lp_vr1_l"
+gait = "walk"
+
+[[clip]]
+file = "player2_resident/snapnon_s_rn_lp_vr1_l"
+gait = "run"
+
+[[clip]]
+file = "player2_resident/snapnon_s_wk_st_l0_l"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_wk_st_l0_r"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_wk_st_l45_l"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_wk_st_l45_r"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_wk_st_l90_l"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_wk_st_l90_r"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_wk_st_l135_l"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_wk_st_l135_r"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_wk_st_l180_l"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_wk_st_l180_r"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_wk_st_r0_l"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_wk_st_r0_r"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_wk_st_r45_l"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_wk_st_r45_r"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_wk_st_r90_l"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_wk_st_r90_r"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_wk_st_r135_l"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_wk_st_r135_r"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_wk_st_r180_l"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_wk_st_r180_r"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_rn_st_l0_l"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_rn_st_l45_l"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_rn_st_l90_l"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_rn_st_l135_l"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_rn_st_l180_l"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_rn_st_r0_l"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_rn_st_r45_l"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_rn_st_r90_l"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_rn_st_r135_l"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_rn_st_r180_l"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_wk_ed_vr1_l"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_wk_ed_vr1_r"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_wk_ed_b_l"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_wk_ed_b_r"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_rn_ed_vr1_l"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_lstp_l"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_rstp_l"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_l45_stp_l"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_r-45_stp_l"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_tn_l90"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_tn_r90"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_tn_l180"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_tn_r180"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_wk_tn_l90"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_wk_tn_r90"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_wk_tn_l180"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_wk_tn_r180"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_rn_tn_l90"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_rn_tn_l180"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_rn_tn_l135"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_idl_l"
+gait = "idle"
+stance = "crouch"
+
+[[clip]]
+file = "player2_resident/snapnon_q_idl_r"
+gait = "idle"
+stance = "crouch"
+
+[[clip]]
+file = "player2_resident/snapnon_q_idl_s2q_l"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_idl_q2s_l"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_idl_s2q_r"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_idl_q2s_r"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_wk_lp_l"
+gait = "walk"
+stance = "crouch"
+
+[[clip]]
+file = "player2_resident/snapnon_q_rn_lp_l"
+gait = "run"
+stance = "crouch"
+
+[[clip]]
+file = "player2_resident/snapnon_q_wk_st_l0_l"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_rn_st_l0_l"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_wk_st_l0_r"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_rn_st_l0_r"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_wk_st_l45_l"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_rn_st_l45_l"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_wk_st_l45_r"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_rn_st_l45_r"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_wk_st_l90_l"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_rn_st_l90_l"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_wk_st_l90_r"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_rn_st_l90_r"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_wk_st_l135_l"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_rn_st_l135_l"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_wk_st_l135_r"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_rn_st_l135_r"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_wk_st_l180_l"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_rn_st_l180_l"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_wk_st_l180_r"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_rn_st_l180_r"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_wk_st_r0_l"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_rn_st_r0_l"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_wk_st_r0_r"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_rn_st_r0_r"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_wk_st_r45_l"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_rn_st_r45_l"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_wk_st_r45_r"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_rn_st_r45_r"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_wk_st_r90_l"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_rn_st_r90_l"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_wk_st_r90_r"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_rn_st_r90_r"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_wk_st_r135_l"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_rn_st_r135_l"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_wk_st_r135_r"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_rn_st_r135_r"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_wk_st_r180_l"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_rn_st_r180_l"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_wk_st_r180_r"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_rn_st_r180_r"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_wk_ed_l"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_wk_ed_r"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_wk_ed_b_l"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_wk_ed_b_r"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_rn_ed_l"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_rn_ed_r"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_lstp_l"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_rstp_l"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_l45_stp_l"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_r-45_stp_l"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_tn_l90"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_tn_r90"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_tn_l180"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_tn_r180"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_wk_tn_l90"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_wk_tn_r90"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_wk_tn_l180"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_wk_tn_r180"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_rn_tn_l90"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_rn_tn_r90"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_rn_tn_l180"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_rn_tn_r180"
+gait = "other"
+stance = "crouch"
+loop = false
+
+# --- Unarmed: prone and crawling (snapnon_c / snapnon_p) ---
+
+[[clip]]
+file = "player2_resident/snapnon_p_idl"
+gait = "idle"
+stance = "prone"
+
+[[clip]]
+file = "player2_resident/snapnon_c_idl_l"
+gait = "idle"
+stance = "prone"
+
+[[clip]]
+file = "player2_resident/snapnon_c_fst_lp_r"
+gait = "walk"
+stance = "prone"
+
+[[clip]]
+file = "player2_resident/snapnon_c_fst_lp_180_r"
+gait = "walk"
+stance = "prone"
+angle = 180
+
+[[clip]]
+file = "player2_resident/snapnon_c_fst_st_l"
+gait = "other"
+stance = "prone"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_c_fst_st_180_l"
+gait = "other"
+stance = "prone"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_c_fst_ed_l"
+gait = "other"
+stance = "prone"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_c_fst_ed_180_l"
+gait = "other"
+stance = "prone"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_c_fst_ltns_st_l"
+gait = "other"
+stance = "prone"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_c_fst_rtns_st_l"
+gait = "other"
+stance = "prone"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_c_fst_bltns_st_l"
+gait = "other"
+stance = "prone"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_c_fst_brtns_st_l"
+gait = "other"
+stance = "prone"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_c_fst_ltns_ed_l"
+gait = "other"
+stance = "prone"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_c_fst_rtns_ed_l"
+gait = "other"
+stance = "prone"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_c_stp_l"
+gait = "other"
+stance = "prone"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_c_135_stp_l"
+gait = "other"
+stance = "prone"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_c_180_stp_l"
+gait = "other"
+stance = "prone"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_c_l45_stp_l"
+gait = "other"
+stance = "prone"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_c_ltns_stp_l"
+gait = "other"
+stance = "prone"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_c_l45_0_st_l"
+gait = "other"
+stance = "prone"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_c_l45_180_st_l"
+gait = "other"
+stance = "prone"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_c_l45_l90_st_l"
+gait = "other"
+stance = "prone"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_c_r45_stp_l"
+gait = "other"
+stance = "prone"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_c_idl_c2q_l"
+gait = "other"
+stance = "prone"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_c_idl_q2c_l"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_c_idl_c2s_l"
+gait = "other"
+stance = "prone"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_c_idl_s2c_l"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_p_idl_c2p_l"
+gait = "other"
+stance = "prone"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_p_idl_p2c_r"
+gait = "other"
+stance = "prone"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_p_idl_p2c_tn_r"
+gait = "other"
+stance = "prone"
+loop = false
+
+# --- Ready: weapon drawn, not aiming (snaprdy) ---
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_idl_0"
+gait = "idle"
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_wk_lp_0"
+gait = "other"
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_wk_lp_45"
+gait = "other"
+angle = -45
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_wk_lp_90"
+gait = "other"
+angle = -90
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_wk_lp_135"
+gait = "other"
+angle = -135
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_wk_lp_180"
+gait = "other"
+angle = 180
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_wk_lp_-45"
+gait = "other"
+angle = 45
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_wk_lp_-90"
+gait = "other"
+angle = 90
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_wk_lp_-135"
+gait = "other"
+angle = 135
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_rn_lp_0"
+gait = "other"
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_rn_lp_45"
+gait = "other"
+angle = -45
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_rn_lp_90"
+gait = "other"
+angle = -90
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_rn_lp_135"
+gait = "other"
+angle = -135
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_rn_lp_180"
+gait = "other"
+angle = 180
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_rn_lp_-45"
+gait = "other"
+angle = 45
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_rn_lp_-90"
+gait = "other"
+angle = 90
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_rn_lp_-135"
+gait = "other"
+angle = 135
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_wk_st_l45"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_rn_st_l45"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_wk_st_l90"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_rn_st_l90"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_wk_st_l135"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_rn_st_l135"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_wk_st_l180"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_rn_st_l180"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_wk_st_r0"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_rn_st_r0"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_wk_st_r-45"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_rn_st_r-45"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_wk_st_r-90"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_rn_st_r-90"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_wk_st_r-135"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_rn_st_r-135"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_wk_ed_0"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_rn_ed_0"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_wk_ed_45"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_rn_ed_45"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_wk_ed_90"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_rn_ed_90"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_wk_ed_135"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_rn_ed_135"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_wk_ed_180"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_rn_ed_180"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_wk_ed_-45"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_rn_ed_-45"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_wk_ed_-90"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_rn_ed_-90"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_wk_ed_-135"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_rn_ed_-135"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_tn_l90"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_s_fre0_tn_r90"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_idl_0"
+gait = "idle"
+stance = "crouch"
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_wk_lp_0"
+gait = "other"
+stance = "crouch"
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_wk_lp_45"
+gait = "other"
+stance = "crouch"
+angle = -45
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_wk_lp_90"
+gait = "other"
+stance = "crouch"
+angle = -90
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_wk_lp_135"
+gait = "other"
+stance = "crouch"
+angle = -135
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_wk_lp_180"
+gait = "other"
+stance = "crouch"
+angle = 180
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_wk_lp_-45"
+gait = "other"
+stance = "crouch"
+angle = 45
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_wk_lp_-90"
+gait = "other"
+stance = "crouch"
+angle = 90
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_wk_lp_-135"
+gait = "other"
+stance = "crouch"
+angle = 135
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_rn_lp_0"
+gait = "other"
+stance = "crouch"
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_rn_lp_45"
+gait = "other"
+stance = "crouch"
+angle = -45
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_rn_lp_90"
+gait = "other"
+stance = "crouch"
+angle = -90
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_rn_lp_135"
+gait = "other"
+stance = "crouch"
+angle = -135
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_rn_lp_180"
+gait = "other"
+stance = "crouch"
+angle = 180
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_rn_lp_-45"
+gait = "other"
+stance = "crouch"
+angle = 45
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_rn_lp_-90"
+gait = "other"
+stance = "crouch"
+angle = 90
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_rn_lp_-135"
+gait = "other"
+stance = "crouch"
+angle = 135
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_wk_st_l45"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_rn_st_l45"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_wk_st_l90"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_rn_st_l90"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_wk_st_l135"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_rn_st_l135"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_wk_st_l180"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_rn_st_l180"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_wk_st_r0"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_rn_st_r0"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_wk_st_r-45"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_rn_st_r-45"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_wk_st_r-90"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_rn_st_r-90"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_wk_st_r-135"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_rn_st_r-135"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_wk_ed_0"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_rn_ed_0"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_wk_ed_45"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_rn_ed_45"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_wk_ed_90"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_rn_ed_90"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_wk_ed_135"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_rn_ed_135"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_wk_ed_180"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_rn_ed_180"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_wk_ed_-45"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_rn_ed_-45"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_wk_ed_-90"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_rn_ed_-90"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_wk_ed_-135"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_rn_ed_-135"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_tn_l90"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_tn_r90"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_c_fre0_idl_0"
+gait = "idle"
+stance = "prone"
+
+[[clip]]
+file = "player2_resident/snaprdy_c_roll_l_lp"
+gait = "other"
+stance = "prone"
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_c_roll_r_lp"
+gait = "other"
+stance = "prone"
+loop = false
+
+# --- Aimed: assault rifle shouldered (snapasr) ---
+
+[[clip]]
+file = "player2_resident/snapasr_s_fre0ed_rn_45_45l"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_s_fre0ed_rn_45_45r"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_s_fre0ed_rn_90_90l"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_s_fre0ed_rn_90_90r"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_s_fre0ed_rn_135_135l"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_s_fre0ed_rn_135_135r"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_s_fre0ed_rn_-135_-135l"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_s_fre0ed_rn_-135_-135r"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_s_fre0ed_rn_180_180l"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_s_fre0ed_rn_180_-180l"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_s_fre0ed_rn_180_180r"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_s_fre0ed_rn_180_-180r"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_s_fre0ed_wk_45_45l"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_s_fre0ed_wk_45_45r"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_s_fre0ed_wk_90_90l"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_s_fre0ed_wk_90_90r"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_s_fre0ed_wk_135_135l"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_s_fre0ed_wk_135_135r"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_s_fre0ed_wk_-135_-135l"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_s_fre0ed_wk_-135_-135r"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_s_fre0ed_wk_180_180l"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_s_fre0ed_wk_180_-180l"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_s_fre0ed_wk_180_180r"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_s_fre0ed_wk_180_-180r"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_q_fre0ed_rn_45_45l"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_q_fre0ed_rn_45_45r"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_q_fre0ed_rn_90_90l"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_q_fre0ed_rn_90_90r"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_q_fre0ed_rn_135_135l"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_q_fre0ed_rn_135_135r"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_q_fre0ed_rn_-135_-135l"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_q_fre0ed_rn_-135_-135r"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_q_fre0ed_rn_180_180l"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_q_fre0ed_rn_180_-180l"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_q_fre0ed_rn_180_180r"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_q_fre0ed_rn_180_-180r"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_q_fre0ed_wk_45_45l"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_q_fre0ed_wk_45_45r"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_q_fre0ed_wk_90_90l"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_q_fre0ed_wk_90_90r"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_q_fre0ed_wk_135_135l"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_q_fre0ed_wk_135_135r"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_q_fre0ed_wk_-135_-135l"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_q_fre0ed_wk_-135_-135r"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_q_fre0ed_wk_180_180l"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_q_fre0ed_wk_180_-180l"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_q_fre0ed_wk_180_180r"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_q_fre0ed_wk_180_-180r"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_c_fre0_wk_lp_0"
+gait = "other"
+stance = "prone"
+
+[[clip]]
+file = "player2_resident/snapasr_c_fre0_wk_lp_45"
+gait = "other"
+stance = "prone"
+angle = -45
+
+[[clip]]
+file = "player2_resident/snapasr_c_fre0_wk_lp_90"
+gait = "other"
+stance = "prone"
+angle = -90
+
+[[clip]]
+file = "player2_resident/snapasr_c_fre0_wk_lp_135"
+gait = "other"
+stance = "prone"
+angle = -135
+
+[[clip]]
+file = "player2_resident/snapasr_c_fre0_wk_lp_180"
+gait = "other"
+stance = "prone"
+angle = 180
+
+[[clip]]
+file = "player2_resident/snapasr_c_fre0_wk_lp_-45"
+gait = "other"
+stance = "prone"
+angle = 45
+
+[[clip]]
+file = "player2_resident/snapasr_c_fre0_wk_lp_-90"
+gait = "other"
+stance = "prone"
+angle = 90
+
+[[clip]]
+file = "player2_resident/snapasr_c_fre0_wk_lp_-135"
+gait = "other"
+stance = "prone"
+angle = 135
+
+[[clip]]
+file = "player2_resident/snapasr_c_fre0_wk_st_0_r"
+gait = "other"
+stance = "prone"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_c_fre0_wk_st_45_r"
+gait = "other"
+stance = "prone"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_c_fre0_wk_st_90_r"
+gait = "other"
+stance = "prone"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_c_fre0_wk_st_135_r"
+gait = "other"
+stance = "prone"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_c_fre0_wk_st_180_r"
+gait = "other"
+stance = "prone"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_c_fre0_wk_st_-45_r"
+gait = "other"
+stance = "prone"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_c_fre0_wk_st_-90_r"
+gait = "other"
+stance = "prone"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_c_fre0_wk_st_-135_r"
+gait = "other"
+stance = "prone"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_c_fre_c2q_r"
+gait = "other"
+stance = "prone"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_c_fre_q2c_r"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_c_fre_c2s_r"
+gait = "other"
+stance = "prone"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_p_fre0_wk_lp_0"
+gait = "other"
+stance = "prone"
+angle = 180
+
+[[clip]]
+file = "player2_resident/snapasr_p_fre0_wk_lp_45"
+gait = "other"
+stance = "prone"
+angle = 135
+
+[[clip]]
+file = "player2_resident/snapasr_p_fre0_wk_lp_90"
+gait = "other"
+stance = "prone"
+angle = 90
+
+[[clip]]
+file = "player2_resident/snapasr_p_fre0_wk_lp_135"
+gait = "other"
+stance = "prone"
+angle = 45
+
+[[clip]]
+file = "player2_resident/snapasr_p_fre0_wk_lp_180"
+gait = "other"
+stance = "prone"
+
+[[clip]]
+file = "player2_resident/snapasr_p_fre0_wk_lp_-45"
+gait = "other"
+stance = "prone"
+angle = -135
+
+[[clip]]
+file = "player2_resident/snapasr_p_fre0_wk_lp_-90"
+gait = "other"
+stance = "prone"
+angle = -90
+
+[[clip]]
+file = "player2_resident/snapasr_p_fre0_wk_lp_-135"
+gait = "other"
+stance = "prone"
+angle = -45
+
+[[clip]]
+file = "player2_resident/snapasr_p_fre0_wk_st_0"
+gait = "other"
+stance = "prone"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_p_fre0_wk_st_45"
+gait = "other"
+stance = "prone"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_p_fre0_wk_st_90"
+gait = "other"
+stance = "prone"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_p_fre0_wk_st_135"
+gait = "other"
+stance = "prone"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_p_fre0_wk_st_180"
+gait = "other"
+stance = "prone"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_p_fre0_wk_st_-45"
+gait = "other"
+stance = "prone"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_p_fre0_wk_st_-90"
+gait = "other"
+stance = "prone"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_p_fre0_wk_st_-135"
+gait = "other"
+stance = "prone"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_p_fre_p2q"
+gait = "other"
+stance = "prone"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapasr_p_fre_p2s"
+gait = "other"
+stance = "prone"
+loop = false
+
+# --- Jumps and landings (player2_jump) ---
+
+[[clip]]
+file = "player2_jump/snapnon_q_rn_jmp_100_r"
+gait = "air"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_jump/snapnon_q_rn_jmp_250_r"
+gait = "air"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_jump/snapnon_q_rn_jmp_450_r"
+gait = "air"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_jump/snapnon_q_rn_jmp_lnd_100_l"
+gait = "air"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_jump/snapnon_q_rn_jmp_lnd_100_r"
+gait = "air"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_jump/snapnon_q_rn_jmp_lnd_250_l"
+gait = "air"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_jump/snapnon_q_rn_jmp_lnd_250_r"
+gait = "air"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_jump/snapnon_q_rn_jmp_lnd_450_l"
+gait = "air"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_jump/snapnon_q_rn_jmp_lnd_450_r"
+gait = "air"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_jump/snapnon_q_rn_jmp_rn_100_l"
+gait = "air"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_jump/snapnon_q_rn_jmp_rn_250_l"
+gait = "air"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_jump/snapnon_q_rn_jmp_rn_450_l"
+gait = "air"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_jump/snapnon_q_wk_jmp_wk_100_l"
+gait = "air"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_jump/snapnon_q_wk_jmp_wk_250_l"
+gait = "air"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_jump/snapnon_q_wk_jmp_wk_450_l"
+gait = "air"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "player2_jump/snapnon_s_dh_jmp_100_r"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "player2_jump/snapnon_s_dh_jmp_250_r"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "player2_jump/snapnon_s_dh_jmp_450_r"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "player2_jump/snapnon_s_dh_jmp_dh_100_l"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "player2_jump/snapnon_s_dh_jmp_dh_250_l"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "player2_jump/snapnon_s_dh_jmp_dh_450_l"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "player2_jump/snapnon_s_dh_jmp_lnd_100_l"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "player2_jump/snapnon_s_dh_jmp_lnd_250_l"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "player2_jump/snapnon_s_dh_jmp_lnd_450_l"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "player2_jump/snapnon_s_rn_jmp_100_r"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "player2_jump/snapnon_s_rn_jmp_250_r"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "player2_jump/snapnon_s_rn_jmp_450_r"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "player2_jump/snapnon_s_rn_jmp_lnd_100_l"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "player2_jump/snapnon_s_rn_jmp_lnd_250_l"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "player2_jump/snapnon_s_rn_jmp_lnd_450_l"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "player2_jump/snapnon_s_rn_jmp_rn_100_l"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "player2_jump/snapnon_s_rn_jmp_rn_250_l"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "player2_jump/snapnon_s_rn_jmp_rn_450_l"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "player2_jump/snapnon_s_wk_jmp_wk_100_l"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "player2_jump/snapnon_s_wk_jmp_wk_250_l"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "player2_jump/snapnon_s_wk_jmp_wk_450_l"
+gait = "air"
+loop = false

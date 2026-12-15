@@ -1382,8 +1382,8 @@ struct Target {
 #[derive(Default)]
 struct Motion {
     bank: Option<Bank>,
-    /// Locomotion graphs: standing, crouched.
-    graphs: [Locomotion; 2],
+    /// Locomotion graphs: standing, crouched, prone.
+    graphs: [Locomotion; 3],
     bank_failed: bool,
     /// By skeleton id (`None`: the skeleton cannot be retargeted).
     targets: HashMap<u32, Option<Target>>,
@@ -2818,14 +2818,16 @@ impl Motion {
                 self.graphs = [
                     Locomotion::new(&bank, Stance::Stand),
                     Locomotion::new(&bank, Stance::Crouch),
+                    Locomotion::new(&bank, Stance::Prone),
                 ];
                 let ready = |g: &Locomotion| if g.ready() { "ready" } else { "none" };
                 info(&format!(
-                    "motion-overhaul: bank of {} clips, {} tracks, locomotion graph {}, crouched {}",
+                    "motion-overhaul: bank of {} clips, {} tracks, locomotion graph {}, crouched {}, prone {}",
                     bank.clips.len(),
                     bank.tracks.len(),
                     ready(&self.graphs[0]),
                     ready(&self.graphs[1]),
+                    ready(&self.graphs[2]),
                 ));
                 if bank.matching.is_empty() {
                     info(if mm::usable(&bank) {
@@ -2846,6 +2848,22 @@ impl Motion {
                                     .filter(|&c| db.style_of(c) == Style::Relaxed)
                                     .count();
                                 info(&format!("motion-overhaul: relaxed style: {n} clips"));
+                            }
+                            if [Style::Unarmed, Style::Ready, Style::AimedAssault]
+                                .iter()
+                                .any(|&s| db.has_style(s))
+                            {
+                                let count = |style: Style| {
+                                    (0..bank.clips.len() as u32)
+                                        .filter(|&c| db.style_of(c) == style)
+                                        .count()
+                                };
+                                info(&format!(
+                                    "motion-overhaul: MGS styles: {} unarmed, {} weapon ready, {} aimed",
+                                    count(Style::Unarmed),
+                                    count(Style::Ready),
+                                    count(Style::AimedAssault)
+                                ));
                             }
                             self.db = Some(db);
                             self.air_clips = AirClips::new(&bank);
@@ -3947,6 +3965,7 @@ impl CodeModV04 for MotionOverhaul {
                         // Motion matching: the wish ahead, from the simulation.
                         let mut ahead = Ahead {
                             crouch: sneaking,
+                            prone: false,
                             sprint: frame.intent.speed_class == SpeedClass::Sprint,
                             ..Ahead::default()
                         };
@@ -3988,18 +4007,41 @@ impl CodeModV04 for MotionOverhaul {
                         let reacting = motion.hit_playing.contains_key(&frame.actor);
                         player.pace = (!airborne && crossing.is_none() && rising.is_none() && !stumbling && !reacting)
                             .then(|| sim.speed() / scale.max(1e-3));
-                        // At ease (standing, no weapon out, out of combat): the
-                        // Relaxed set; otherwise the Neutral one.
+                        // GASP: at ease (standing, no weapon out, out of
+                        // combat) the Relaxed set, else Neutral. MGSV banks use
+                        // their own sets: aimed, weapon ready, unarmed.
                         let at_ease = !sneaking
                             && !frame.intent.weapon_drawn
                             && !frame.flags.contains(FrameFlags::IN_COMBAT);
                         let style_on = if frame.actor == PLAYER { motion.relaxed && motion.relaxed_player } else { motion.relaxed };
-                        player.style = if style_on && at_ease { Style::Relaxed } else { Style::Neutral };
-                        if db.has_style(Style::Relaxed) && motion.style_told.insert(frame.actor, player.style) != Some(player.style) {
+                        let mgs = [Style::Unarmed, Style::Ready, Style::AimedAssault]
+                            .iter()
+                            .any(|&s| db.has_style(s));
+                        let wanted_style = if mgs {
+                            if frame.intent.aim_target.is_some() {
+                                Style::AimedAssault
+                            } else if frame.intent.weapon_drawn {
+                                Style::Ready
+                            } else {
+                                Style::Unarmed
+                            }
+                        } else if style_on && at_ease {
+                            Style::Relaxed
+                        } else {
+                            Style::Neutral
+                        };
+                        player.style = db.resolve_style(wanted_style);
+                        if (db.has_style(Style::Relaxed) || mgs) && motion.style_told.insert(frame.actor, player.style) != Some(player.style) {
+                            let what = match player.style {
+                                Style::Neutral => "ready (the Neutral style)",
+                                Style::Relaxed => "relaxed",
+                                Style::Unarmed => "unarmed",
+                                Style::Ready => "weapon ready",
+                                Style::AimedAssault => "aimed",
+                            };
                             info(&format!(
-                                "motion-overhaul: {:08X}: moves {}",
-                                frame.actor,
-                                if player.style == Style::Relaxed { "relaxed" } else { "ready (the Neutral style)" }
+                                "motion-overhaul: {:08X}: moves {what}",
+                                frame.actor
                             ));
                         }
                         // The player searches when due; others share what is
@@ -4535,6 +4577,9 @@ impl CodeModV04 for MotionOverhaul {
                             .and_then(|&(c, w)| Some((motion.bank.as_ref()?.clips.get(c)?.name.as_str(), w)));
                         let style = match motion.players.get(&frame.actor).map(|p| p.style) {
                             Some(Style::Relaxed) => "relaxed",
+                            Some(Style::Unarmed) => "unarmed",
+                            Some(Style::Ready) => "weapon ready",
+                            Some(Style::AimedAssault) => "aimed",
                             _ => "ready",
                         };
                         let level = if frame.actor == PLAYER {

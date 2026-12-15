@@ -20,14 +20,14 @@ use crate::sim::wrap;
 
 /// Feature layout: ankles' places (6), ankles' velocities (6), hip velocity
 /// (3), trajectory places at three times ahead (6), trajectory facings (6),
-/// stance (1), sprint (1).
-pub const FEATURES: usize = 29;
+/// crouch stance (1), sprint (1), prone stance (1).
+pub const FEATURES: usize = 30;
 /// The trajectory's times ahead, in frames of the bank's rate (30 a second).
 pub const AHEAD: [usize; 3] = [10, 20, 30];
 /// The same in seconds, for the query.
 pub const AHEAD_SECONDS: [f32; 3] = [1.0 / 3.0, 2.0 / 3.0, 1.0];
 /// Feature groups: first, end, weight.
-const GROUPS: [(usize, usize, f32); 7] = [
+const GROUPS: [(usize, usize, f32); 8] = [
     (0, 6, 0.75),
     (6, 12, 1.0),
     (12, 15, 1.0),
@@ -35,6 +35,7 @@ const GROUPS: [(usize, usize, f32); 7] = [
     (21, 27, 1.5),
     (27, 28, 4.0),
     (28, 29, 2.0),
+    (29, 30, 4.0),
 ];
 const DB_MAGIC: &[u8; 4] = b"MMDB";
 /// Play-rate warp: a clip plays between these shares of its own rate so its
@@ -219,6 +220,11 @@ fn features(clip: &Clip, f: usize) -> [f32; FEATURES] {
         0.0
     };
     out[28] = if is_sprint(clip) { 1.0 } else { 0.0 };
+    out[29] = if clip.stance == Stance::Prone {
+        1.0
+    } else {
+        0.0
+    };
     out
 }
 
@@ -274,22 +280,55 @@ pub struct Database {
 }
 
 /// A clip's style of moving: GASP's Neutral set (the default, the one with
-/// crouch, weapons and every direction) or its Relaxed set (people at ease:
-/// looser arms, a slower sway) [design: docs/codemods/anim-overhaul-mod.md §7.2].
+/// crouch, weapons and every direction), its Relaxed set (people at ease:
+/// looser arms, a slower sway), or MGSV's Unarmed / weapon Ready / Aimed
+/// assault sets [design: docs/codemods/anim-overhaul-mod.md §7.2].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Style {
     #[default]
     Neutral,
     Relaxed,
+    /// MGSV `snapnon_*`: no weapon in hand.
+    Unarmed,
+    /// MGSV `snaprdy_*`: weapon drawn, not aiming.
+    Ready,
+    /// MGSV `snapasr_*`: aimed with a long gun.
+    AimedAssault,
 }
 
 impl Style {
-    /// A clip's style, from its name (`M_Relaxed_…`; anything else Neutral).
+    /// Every style, in the order a missing style falls back through.
+    pub const ALL: [Style; 5] = [
+        Style::Neutral,
+        Style::Relaxed,
+        Style::Unarmed,
+        Style::Ready,
+        Style::AimedAssault,
+    ];
+
+    /// A clip's style, from its name (`M_Relaxed_…`, MGSV's `snapnon_*`,
+    /// `snaprdy_*`, `snapasr_*`; anything else Neutral).
     pub fn of(clip: &Clip) -> Style {
-        if clip.name.contains("_Relaxed_") || clip.name.starts_with("Relaxed_") {
+        if clip.name.starts_with("snapnon_") {
+            Style::Unarmed
+        } else if clip.name.starts_with("snaprdy_") {
+            Style::Ready
+        } else if clip.name.starts_with("snapasr_") {
+            Style::AimedAssault
+        } else if clip.name.contains("_Relaxed_") || clip.name.starts_with("Relaxed_") {
             Style::Relaxed
         } else {
             Style::Neutral
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Style::Neutral => "neutral",
+            Style::Relaxed => "relaxed",
+            Style::Unarmed => "unarmed",
+            Style::Ready => "weapon ready",
+            Style::AimedAssault => "aimed",
         }
     }
 
@@ -297,6 +336,9 @@ impl Style {
         match self {
             Style::Neutral => 1,
             Style::Relaxed => 2,
+            Style::Unarmed => 4,
+            Style::Ready => 8,
+            Style::AimedAssault => 16,
         }
     }
 }
@@ -372,6 +414,22 @@ impl Database {
     /// Whether any entry is of `style`.
     pub fn has_style(&self, style: Style) -> bool {
         self.block_styles.iter().any(|&m| m & style.bit() != 0)
+    }
+
+    /// The style to match when `wanted` is asked for: `wanted` itself when
+    /// the database has it, else Neutral when present, else the first style
+    /// the database has (Neutral for an empty one).
+    pub fn resolve_style(&self, wanted: Style) -> Style {
+        if self.has_style(wanted) {
+            wanted
+        } else if self.has_style(Style::Neutral) {
+            Style::Neutral
+        } else {
+            Style::ALL
+                .into_iter()
+                .find(|&s| self.has_style(s))
+                .unwrap_or(Style::Neutral)
+        }
     }
 
     /// A clip's style (Neutral for one the database does not know).
@@ -587,6 +645,8 @@ pub struct Ahead {
     pub moved: [[f32; 2]; 3],
     pub yaw: [f32; 3],
     pub crouch: bool,
+    /// Wants a prone/crawl clip (takes precedence over `crouch`).
+    pub prone: bool,
     /// The engine's speed class is a sprint.
     pub sprint: bool,
 }
@@ -790,10 +850,12 @@ impl Player {
                 q[d] = (v - db.mean[d]) * db.scale[d];
             }
         }
-        let crouch = if ahead.crouch { 1.0 } else { 0.0 };
+        let crouch = if ahead.crouch && !ahead.prone { 1.0 } else { 0.0 };
         q[27] = (crouch - db.mean[27]) * db.scale[27];
         let sprint = if ahead.sprint { 1.0 } else { 0.0 };
         q[28] = (sprint - db.mean[28]) * db.scale[28];
+        let prone = if ahead.prone { 1.0 } else { 0.0 };
+        q[29] = (prone - db.mean[29]) * db.scale[29];
         q
     }
 
@@ -867,12 +929,15 @@ impl Player {
         } else {
             None
         };
-        let crouch_now = bank.clips[self.clip as usize].stance == Stance::Crouch;
-        let style = if db.has_style(self.style) {
-            self.style
+        let want_stance = if ahead.prone {
+            Stance::Prone
+        } else if ahead.crouch {
+            Stance::Crouch
         } else {
-            Style::Neutral
+            Stance::Stand
         };
+        let stance_now = bank.clips[self.clip as usize].stance;
+        let style = db.resolve_style(self.style);
         // The playing clip is of another style (a held clip, idle break or
         // hit, counts as no style): matching moves off it at the next search.
         let off_style = self.started
@@ -880,7 +945,7 @@ impl Player {
             && db.style_of(self.clip) != style;
         let due = self.since_search >= SEARCH_EVERY
             || force
-            || (self.started && crouch_now != ahead.crouch)
+            || (self.started && stance_now != want_stance)
             || off_style
             // A held clip's lock just ran out: matching takes over at once.
             || (was_locked && self.locked <= 0.0);
@@ -889,7 +954,9 @@ impl Player {
             let q = self.query(db, ahead, scale, playing);
             // With nothing playing there is no pose to match: the trajectory alone.
             let first = if playing.is_some() { 0 } else { 15 };
-            let found = db.search(&q, first, style).or_else(|| db.search(&q, first, Style::Neutral));
+            let found = db.search(&q, first, style).or_else(|| {
+                (style != Style::Neutral).then(|| db.search(&q, first, Style::Neutral)).flatten()
+            });
             if let Some((best, cost)) = found {
                 let (clip, f) = db.entries[best];
                 let current = playing.filter(|_| !off_style).map(|e| db.cost(e, &q));
@@ -1083,6 +1150,111 @@ mod tests {
     }
 
     #[test]
+    fn mgs_clip_names_choose_mgs_styles_and_missing_styles_fall_back() {
+        for (name, want) in [
+            ("snapnon_s_wk_lp_l", Style::Unarmed),
+            ("snaprdy_s_fre0_wk_lp_0", Style::Ready),
+            ("snapasr_q_fre0_wk_lp_0", Style::AimedAssault),
+            ("M_Relaxed_Walk_Loop", Style::Relaxed),
+            ("M_Neutral_Walk_Loop_F", Style::Neutral),
+        ] {
+            let mut c = clip(name, Gait::Walk, Stance::Stand, 1.5, 0.0, true, 31);
+            c.name = name.into();
+            assert_eq!(Style::of(&c), want, "{name}");
+        }
+
+        // Only Unarmed clips: every absent style resolves to it.
+        let mut unarmed = bank();
+        for (i, c) in unarmed.clips.iter_mut().enumerate() {
+            c.name = format!("snapnon_s_clip_{i}");
+        }
+        let db = Database::new(&unarmed);
+        assert!(db.has_style(Style::Unarmed));
+        assert!(!db.has_style(Style::Neutral));
+        assert_eq!(db.resolve_style(Style::Unarmed), Style::Unarmed);
+        assert_eq!(db.resolve_style(Style::Relaxed), Style::Unarmed);
+        assert_eq!(db.resolve_style(Style::Ready), Style::Unarmed);
+        let walk = ahead_of(1.5, 0.0, false);
+        let settle = |bank: &Bank, db: &Database, style: Style| {
+            let mut p = Player {
+                style,
+                ..Default::default()
+            };
+            for _ in 0..30 {
+                p.update(bank, db, 1.0 / 30.0, &walk, 0.0, 1.0);
+            }
+            p.clip
+        };
+        assert_eq!(settle(&unarmed, &db, Style::Unarmed), 1);
+        assert_eq!(settle(&unarmed, &db, Style::Relaxed), 1);
+        assert_eq!(settle(&unarmed, &db, Style::Ready), 1);
+
+        // A bank with both Unarmed and Ready walks uses the wanted one.
+        let mut mixed = bank();
+        for (i, c) in mixed.clips.iter_mut().enumerate() {
+            c.name = format!("snapnon_s_clip_{i}");
+        }
+        mixed.clips[0].name = "snaprdy_s_fre0_idl_0".into();
+        mixed.clips[1].name = "snaprdy_s_fre0_wk_lp_0".into();
+        let db = Database::new(&mixed);
+        assert!(db.has_style(Style::Unarmed) && db.has_style(Style::Ready));
+        assert!(!db.has_style(Style::AimedAssault));
+        assert_eq!(db.resolve_style(Style::AimedAssault), Style::Unarmed);
+        assert_eq!(settle(&mixed, &db, Style::Ready), 1);
+
+        // An aimed bank matches its AimedAssault walk for an aimed wish.
+        let mut aimed = bank();
+        for (i, c) in aimed.clips.iter_mut().enumerate() {
+            c.name = format!("snapasr_s_fre0_clip_{i}");
+        }
+        aimed.clips[1].name = "snapasr_s_fre0_wk_lp_0".into();
+        let db = Database::new(&aimed);
+        assert_eq!(db.resolve_style(Style::AimedAssault), Style::AimedAssault);
+        assert_eq!(settle(&aimed, &db, Style::AimedAssault), 1);
+
+        // A GASP bank keeps its old fallback: an absent Relaxed wants Neutral.
+        let plain = self::bank();
+        let db = Database::new(&plain);
+        assert_eq!(db.resolve_style(Style::Relaxed), Style::Neutral);
+        assert_eq!(db.resolve_style(Style::Ready), Style::Neutral);
+    }
+
+    #[test]
+    fn prone_clips_are_matched_only_while_prone_is_asked() {
+        let mut b = self::bank();
+        let mut crawl = clip("snapnon_c_fst_lp_r", Gait::Walk, Stance::Prone, 1.3, 0.0, true, 31);
+        // Keep the crawl's style out of the way of the stance check.
+        crawl.name = "crawl".into();
+        b.clips.push(crawl);
+        let crawl = b.clips.len() as u32 - 1;
+        let db = Database::new(&b);
+        let walk = ahead_of(1.3, 0.0, false);
+        let mut normal = Player::default();
+        let mut prone = Player::default();
+        let mut ahead = Ahead {
+            prone: true,
+            ..walk
+        };
+        for _ in 0..30 {
+            normal.update(&b, &db, 1.0 / 30.0, &walk, 0.0, 1.0);
+            prone.update(&b, &db, 1.0 / 30.0, &ahead, 0.0, 1.0);
+        }
+        assert_eq!(b.clips[normal.clip as usize].stance, Stance::Stand);
+        assert_eq!(prone.clip, crawl);
+        assert!((features(&b.clips[crawl as usize], 3)[27]).abs() < 1e-6);
+        assert_eq!(features(&b.clips[crawl as usize], 3)[29], 1.0);
+        assert_eq!(features(&b.clips[1], 3)[29], 0.0);
+
+        // Asking to stand again searches at once, without waiting for the timer.
+        ahead.prone = false;
+        ahead.crouch = false;
+        let (_, switch) = prone.update(&b, &db, 1.0 / 30.0, &ahead, 0.0, 1.0);
+        assert!(prone.searched());
+        assert_ne!(switch.map(|s| s.to), Some(crawl));
+        assert_eq!(b.clips[prone.clip as usize].stance, Stance::Stand);
+    }
+
+    #[test]
     fn places_compose_and_loops_go_on_round() {
         let a = Place {
             x: 1.0,
@@ -1120,7 +1292,15 @@ mod tests {
         );
         // Fixed under the root, the feet travel with it: forward at 1.5 m/s.
         assert!((f[7] - 1.5).abs() < 1e-2, "{f:?}");
-        assert!((f[22] - 1.0).abs() < 1e-5 && f[27] == 0.0);
+        assert!((f[22] - 1.0).abs() < 1e-5 && f[27] == 0.0 && f[29] == 0.0);
+        let mut crouch = clip("crouch", Gait::Walk, Stance::Crouch, 1.0, 0.0, true, 31);
+        crouch.name = "crouch".into();
+        let fc = features(&crouch, 3);
+        assert_eq!((fc[27], fc[29]), (1.0, 0.0));
+        let mut prone = clip("prone", Gait::Walk, Stance::Prone, 1.0, 0.0, true, 31);
+        prone.name = "prone".into();
+        let fp = features(&prone, 3);
+        assert_eq!((fp[27], fp[29]), (0.0, 1.0));
     }
 
     #[test]

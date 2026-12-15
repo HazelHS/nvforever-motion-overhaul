@@ -3,9 +3,8 @@
 # files stay in the local MGSV export folder passed as --source).
 #
 # `file` is `<archive>/<clip>` under --source; the bake finds the single
-# `<index>_<clip>.glb` in that archive. Stance is stand (default) or crouch.
-# Prone and crawl clips are temporarily listed as crouch until the bank gains
-# a prone stance (M2).
+# `<index>_<clip>.glb` in that archive. Stance is stand (default), crouch or
+# prone.
 #
 # MGSV names encode the stance: s = stand, q = crouch, p = prone,
 # c = crawl/prone movement. Prone aimed loop angles are inverted against their
@@ -27,19 +26,18 @@ stance = "crouch"
 angle = 0
 loop = true
 
-# TODO(M2): stance = "prone" once Stance::Prone exists.
 [[clip]]
 file = "player2_resident/snapnon_p_idl"
 gait = "idle"
-stance = "crouch"
+stance = "prone"
 angle = 0
 loop = true
 
-# TODO(M2): crawl stance/gait once the bank models it.
+# Crawl uses the prone stance with walk/run gait.
 [[clip]]
 file = "player2_resident/snapnon_c_fst_lp_r"
 gait = "walk"
-stance = "crouch"
+stance = "prone"
 angle = 0
 loop = true
 
@@ -100,19 +98,17 @@ stance = "crouch"
 angle = 0
 loop = false
 
-# TODO(M2): prone stance once the bank models it.
 [[clip]]
 file = "player2_resident/snapnon_p_idl_c2p_l"
 gait = "other"
-stance = "crouch"
+stance = "prone"
 angle = 0
 loop = false
 
-# TODO(M2): prone stance once the bank models it.
 [[clip]]
 file = "player2_resident/snapnon_p_idl_p2c_r"
 gait = "other"
-stance = "crouch"
+stance = "prone"
 angle = 0
 loop = false
 
@@ -132,18 +128,17 @@ angle = 0
 loop = false
 
 # Prone aimed loops: suffix angle is inverted (180 - suffix).
-# TODO(M2): stance = "prone".
 [[clip]]
 file = "player2_resident/snapasr_p_fre0_wk_lp_180"
 gait = "walk"
-stance = "crouch"
+stance = "prone"
 angle = 0
 loop = true
 
 [[clip]]
 file = "player2_resident/snapasr_p_fre0_wk_lp_0"
 gait = "walk"
-stance = "crouch"
+stance = "prone"
 angle = 180
 loop = true
 
@@ -171,14 +166,14 @@ loop = false
 [[clip]]
 file = "player2_resident/snaprdy_c_roll_l_lp"
 gait = "other"
-stance = "crouch"
+stance = "prone"
 angle = 0
 loop = false
 
 [[clip]]
 file = "player2_resident/snaprdy_c_roll_r_lp"
 gait = "other"
-stance = "crouch"
+stance = "prone"
 angle = 0
 loop = false
 

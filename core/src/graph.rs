@@ -443,7 +443,25 @@ mod tests {
 
     #[test]
     fn a_stance_without_clips_is_not_ready() {
-        assert!(!Locomotion::new(&bank(), Stance::Crouch).ready());
+        let bank = bank();
+        assert!(!Locomotion::new(&bank, Stance::Crouch).ready());
+        assert!(!Locomotion::new(&bank, Stance::Prone).ready());
+    }
+
+    #[test]
+    fn a_prone_stance_runs_from_its_own_idle_and_loops() {
+        let mut bank = bank();
+        bank.clips[0].stance = Stance::Prone;
+        let mut crawl = clip("crawl_f", Gait::Walk, 0.0, 1.0, 0.0);
+        crawl.stance = Stance::Prone;
+        bank.clips.push(crawl);
+        let graph = Locomotion::new(&bank, Stance::Prone);
+        assert!(graph.ready());
+        let still = settle(&graph, &bank, 0.0, 0.0);
+        assert_eq!(weight_of(&still, 0), 1.0);
+        let moving = settle(&graph, &bank, 0.0, 1.0);
+        assert_eq!(weight_of(&moving, bank.clips.len() - 1), 1.0);
+        assert_eq!(weight_of(&moving, 0), 0.0, "the standing walk stays out of it");
     }
 
     #[test]
