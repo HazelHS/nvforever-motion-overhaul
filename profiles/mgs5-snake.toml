@@ -1,0 +1,98 @@
+# Retarget profile: the Metal Gear Solid V: The Phantom Pain player skeleton
+# (Snake, sna0_main0_def; as exported to glTF by mgsv-anim-pipeline) onto the
+# New Vegas human skeleton.
+#
+# The exported skeleton is identical in every clip: Armature -> [Root] ->
+# SKL_000_WAIST and 153 SKL_* bones, Y-up metres, 59.94 fps, root motion on
+# [Root]. Source names below are the glTF node names observed in the exported
+# files; target names are the Biped-style names of the game's human skeleton.
+#
+# bones: [source, target] or [source, target, source aim, target aim].
+# The aims give each bone's rest direction, so differing rest shapes are laid
+# onto each other; a bone without one inherits its parent's correction.
+#
+# MGSV has two spine bones (SPINE, CHEST) and one neck bone (NECK) where the
+# New Vegas skeleton has three spine and two neck bones. CHEST is mapped to
+# Bip01 Spine2 and NECK to Bip01 Neck; the intervening Spine1/Neck1 bones are
+# left unmapped (they follow their parent at rest, the chest/head carry the
+# authored rotation).
+#
+# The source bind pose is exported with its origin at the waist (the waist node
+# has no rest translation; the legs hang below it), while animated clips put the
+# root at ground level and key the standing pelvis height on SKL_000_WAIST
+# (~0.996 m standing, ~0.555 m crouched, ~0.08 m prone). Retargeting the pelvis
+# offset straight from that rest would lift the target skeleton by a metre.
+# `ground-rest-pose` first places the rest pose on the ground (lowest foot/toe
+# at zero) before measuring the pelvis offset, so a standing clip's offset is
+# near zero and crouch/prone/jump offsets are relative to a grounded rest.
+
+name = "mgs5-snake"
+up = "+y"
+ground-rest-pose = true
+root = "[Root]"
+pelvis = "SKL_000_WAIST"
+# The first bone of each arm (its shoulder/clavicle): it and everything under
+# it is the arm region.
+arm-l = "SKL_010_LSHLD"
+arm-r = "SKL_020_RSHLD"
+leg-l = ["SKL_030_LTHIGH", "SKL_031_LLEG", "SKL_032_LFOOT", "SKL_033_LTOE"]
+leg-r = ["SKL_040_RTHIGH", "SKL_041_RLEG", "SKL_042_RFOOT", "SKL_043_RTOE"]
+target-leg-l = ["Bip01 L Thigh", "Bip01 L Calf", "Bip01 L Foot", "Bip01 L Toe0"]
+target-leg-r = ["Bip01 R Thigh", "Bip01 R Calf", "Bip01 R Foot", "Bip01 R Toe0"]
+bones = [
+  ["SKL_000_WAIST", "Bip01 Pelvis"],
+  ["SKL_001_SPINE", "Bip01 Spine", "SKL_002_CHEST", "Bip01 Spine1"],
+  ["SKL_002_CHEST", "Bip01 Spine2", "SKL_003_NECK", "Bip01 Neck"],
+  ["SKL_003_NECK", "Bip01 Neck", "SKL_004_HEAD", "Bip01 Head"],
+  ["SKL_004_HEAD", "Bip01 Head"],
+
+  ["SKL_030_LTHIGH", "Bip01 L Thigh", "SKL_031_LLEG", "Bip01 L Calf"],
+  ["SKL_031_LLEG", "Bip01 L Calf", "SKL_032_LFOOT", "Bip01 L Foot"],
+  ["SKL_032_LFOOT", "Bip01 L Foot", "SKL_033_LTOE", "Bip01 L Toe0"],
+  ["SKL_033_LTOE", "Bip01 L Toe0"],
+
+  ["SKL_010_LSHLD", "Bip01 L Clavicle", "SKL_011_LUARM", "Bip01 L UpperArm"],
+  ["SKL_011_LUARM", "Bip01 L UpperArm", "SKL_012_LFARM", "Bip01 L Forearm"],
+  ["SKL_012_LFARM", "Bip01 L Forearm", "SKL_013_LHAND", "Bip01 L Hand"],
+  ["SKL_013_LHAND", "Bip01 L Hand", "SKL_107_LF31", "Bip01 L Finger2"],
+  ["SKL_101_LF10", "Bip01 L Thumb1", "SKL_102_LF11", "Bip01 L Thumb11"],
+  ["SKL_102_LF11", "Bip01 L Thumb11", "SKL_103_LF12", "Bip01 L Thumb12"],
+  ["SKL_103_LF12", "Bip01 L Thumb12"],
+  ["SKL_104_LF21", "Bip01 L Finger1", "SKL_105_LF22", "Bip01 L Finger11"],
+  ["SKL_105_LF22", "Bip01 L Finger11", "SKL_106_LF23", "Bip01 L Finger12"],
+  ["SKL_106_LF23", "Bip01 L Finger12"],
+  ["SKL_107_LF31", "Bip01 L Finger2", "SKL_108_LF32", "Bip01 L Finger21"],
+  ["SKL_108_LF32", "Bip01 L Finger21", "SKL_109_LF33", "Bip01 L Finger22"],
+  ["SKL_109_LF33", "Bip01 L Finger22"],
+  ["SKL_110_LF40", "Bip01 L Finger3", "SKL_111_LF41", "Bip01 L Finger31"],
+  ["SKL_111_LF41", "Bip01 L Finger31", "SKL_112_LF42", "Bip01 L Finger32"],
+  ["SKL_112_LF42", "Bip01 L Finger32"],
+  ["SKL_114_LF51", "Bip01 L Finger4", "SKL_115_LF52", "Bip01 L Finger41"],
+  ["SKL_115_LF52", "Bip01 L Finger41", "SKL_116_LF53", "Bip01 L Finger42"],
+  ["SKL_116_LF53", "Bip01 L Finger42"],
+
+  ["SKL_040_RTHIGH", "Bip01 R Thigh", "SKL_041_RLEG", "Bip01 R Calf"],
+  ["SKL_041_RLEG", "Bip01 R Calf", "SKL_042_RFOOT", "Bip01 R Foot"],
+  ["SKL_042_RFOOT", "Bip01 R Foot", "SKL_043_RTOE", "Bip01 R Toe0"],
+  ["SKL_043_RTOE", "Bip01 R Toe0"],
+
+  ["SKL_020_RSHLD", "Bip01 R Clavicle", "SKL_021_RUARM", "Bip01 R UpperArm"],
+  ["SKL_021_RUARM", "Bip01 R UpperArm", "SKL_022_RFARM", "Bip01 R Forearm"],
+  ["SKL_022_RFARM", "Bip01 R Forearm", "SKL_023_RHAND", "Bip01 R Hand"],
+  ["SKL_023_RHAND", "Bip01 R Hand", "SKL_207_RF31", "Bip01 R Finger2"],
+  ["SKL_201_RF10", "Bip01 R Thumb1", "SKL_202_RF11", "Bip01 R Thumb11"],
+  ["SKL_202_RF11", "Bip01 R Thumb11", "SKL_203_RF12", "Bip01 R Thumb12"],
+  ["SKL_203_RF12", "Bip01 R Thumb12"],
+  ["SKL_204_RF21", "Bip01 R Finger1", "SKL_205_RF22", "Bip01 R Finger11"],
+  ["SKL_205_RF22", "Bip01 R Finger11", "SKL_206_RF23", "Bip01 R Finger12"],
+  ["SKL_206_RF23", "Bip01 R Finger12"],
+  ["SKL_207_RF31", "Bip01 R Finger2", "SKL_208_RF32", "Bip01 R Finger21"],
+  ["SKL_208_RF32", "Bip01 R Finger21", "SKL_209_RF33", "Bip01 R Finger22"],
+  ["SKL_209_RF33", "Bip01 R Finger22"],
+  ["SKL_210_RF40", "Bip01 R Finger3", "SKL_211_RF41", "Bip01 R Finger31"],
+  ["SKL_211_RF41", "Bip01 R Finger31", "SKL_212_RF42", "Bip01 R Finger32"],
+  ["SKL_212_RF42", "Bip01 R Finger32"],
+  ["SKL_214_RF51", "Bip01 R Finger4", "SKL_215_RF52", "Bip01 R Finger41"],
+  ["SKL_215_RF52", "Bip01 R Finger41", "SKL_216_RF53", "Bip01 R Finger42"],
+  ["SKL_216_RF53", "Bip01 R Finger42"],
+]

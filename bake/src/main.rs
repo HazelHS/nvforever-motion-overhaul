@@ -35,6 +35,12 @@ struct Profile {
     name: String,
     /// The source's up axis: +x, -x, +y, -y, +z or -z.
     up: String,
+    /// Whether the rest pose is exported with its origin away from the ground
+    /// (for example at the waist, with the legs hanging below it). When set,
+    /// the rest pose is placed on the ground (lowest foot/toe at zero) before
+    /// the pelvis offset is measured.
+    #[serde(default)]
+    ground_rest_pose: bool,
     /// A ground-level root bone carrying root motion, if the skeleton has one.
     root: Option<String>,
     pelvis: String,
@@ -61,9 +67,12 @@ struct ClipList {
 #[serde(deny_unknown_fields)]
 struct ClipEntry {
     /// The clip's file name without extension; found as `<source>/<file>/<file>.gltf`,
-    /// `<source>/<file>.gltf` or `.glb`.
+    /// `<source>/<file>.gltf` or `.glb`. A relative path under `--source` also
+    /// works (`player2_resident/0000_snapnon_...`), and a directory plus plain
+    /// clip name finds the single `*_<name>.glb` in that directory.
     file: String,
-    /// The name in the bank (default: `file`).
+    /// The name in the bank (default: the file's base name with a leading
+    /// numeric prefix such as `0000_` removed).
     name: Option<String>,
     gait: String,
     /// stand (default) or crouch.
@@ -95,6 +104,48 @@ fn axis(s: &str) -> Result<V3, String> {
     })
 }
 
+/// The bank name for a clip file with no explicit `name`: its base name,
+/// without a leading index prefix (`0000_`).
+fn default_clip_name(file: &str) -> String {
+    let base = file.rsplit(['/', '\\']).next().unwrap_or(file);
+    let digits = base.bytes().take_while(u8::is_ascii_digit).count();
+    if digits > 0 && base.as_bytes().get(digits) == Some(&b'_') {
+        base[digits + 1..].to_string()
+    } else {
+        base.to_string()
+    }
+}
+
+/// The bank names for a clip list: explicit names, else the file's base name
+/// without its leading index prefix. Two clips cannot share a name.
+fn clip_names(list: &ClipList) -> Result<Vec<String>, String> {
+    let mut seen = std::collections::HashSet::new();
+    list.clip
+        .iter()
+        .map(|entry| {
+            let name = entry.name.clone().unwrap_or_else(|| default_clip_name(&entry.file));
+            if seen.insert(name.clone()) {
+                Ok(name)
+            } else {
+                Err(format!("duplicate clip name {name}"))
+            }
+        })
+        .collect()
+}
+
+/// Where the pelvis rests relative to the root. With `ground_rest_pose`, the
+/// rest pose is first lifted so its lowest foot or toe is at zero.
+fn rest_pelvis_offset(pelvis: V3, feet_and_toes: &[V3], ground_rest_pose: bool) -> V3 {
+    if ground_rest_pose {
+        let low = feet_and_toes.iter().map(|p| p.z).fold(f32::INFINITY, f32::min);
+        let mut p = pelvis;
+        p.z -= low;
+        p
+    } else {
+        pelvis
+    }
+}
+
 fn find_clip_file(source: &Path, file: &str) -> Result<PathBuf, String> {
     let candidates = [
         source.join(file).join(format!("{file}.gltf")),
@@ -102,11 +153,45 @@ fn find_clip_file(source: &Path, file: &str) -> Result<PathBuf, String> {
         source.join(format!("{file}.gltf")),
         source.join(format!("{file}.glb")),
     ];
-    candidates
-        .iter()
-        .find(|p| p.is_file())
-        .cloned()
-        .ok_or_else(|| format!("clip {file}: no .gltf or .glb under {}", source.display()))
+    if let Some(found) = candidates.iter().find(|p| p.is_file()) {
+        return Ok(found.clone());
+    }
+    // A relative path with the index omitted: `<dir>/<name>` finds the single
+    // `<dir>/*_<name>.glb` (or `.gltf`), as exported by mgsv-anim-pipeline.
+    let path = Path::new(file);
+    if let (Some(parent), Some(base)) = (path.parent(), path.file_name().and_then(|s| s.to_str())) {
+        if !parent.as_os_str().is_empty() {
+            let dir = source.join(parent);
+            if let Ok(entries) = std::fs::read_dir(&dir) {
+                let suffix = format!("_{base}");
+                let mut found: Vec<PathBuf> = entries
+                    .filter_map(|e| e.ok().map(|e| e.path()))
+                    .filter(|p| {
+                        matches!(p.extension().and_then(|s| s.to_str()), Some("glb" | "gltf"))
+                            && p.file_stem()
+                                .and_then(|s| s.to_str())
+                                .is_some_and(|s| s.ends_with(&suffix))
+                    })
+                    .collect();
+                found.sort();
+                if found.len() == 1 {
+                    return Ok(found.remove(0));
+                }
+                if found.len() > 1 {
+                    return Err(format!(
+                        "clip {file}: several clips match in {}: {}",
+                        dir.display(),
+                        found
+                            .iter()
+                            .filter_map(|p| p.file_name().and_then(|s| s.to_str()))
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    ));
+                }
+            }
+        }
+    }
+    Err(format!("clip {file}: no .gltf or .glb under {}", source.display()))
 }
 
 /// A source clip posed through time: world (model) transforms of every node.
@@ -271,6 +356,8 @@ struct Baked {
     /// the speed the planted feet give (percent).
     slide: Option<f32>,
     root_off: Option<f32>,
+    /// The clip's speed came from root motion (no reliable foot plants).
+    fallback: bool,
 }
 
 /// How fast planted feet move over the ground, cm/s: each foot's lowest point
@@ -317,15 +404,137 @@ fn foot_slide(low: &[Vec<(V3, bool)>; 2], contact: &[Vec<bool>], root: &[[f32; 3
     (frames > 0).then(|| moved / (frames as f32 / RATE) * 100.0)
 }
 
+struct Kinematics {
+    velocity: V3,
+    cycles: Vec<f32>,
+    contact: [Vec<bool>; 2],
+    #[allow(dead_code)] // inspected by the unit tests
+    plant_pair: [Vec<bool>; 2],
+    /// The clip's speed came from root motion because its feet gave no
+    /// reliable plants (a crawl: hands and knees carry it, feet slide).
+    fallback: bool,
+}
+
+/// Foot contacts, planted pairs, the clip's velocity and its step cycle times.
+fn track_motion(
+    ankles: &[Vec<V3>; 2],
+    toes: &[Vec<f32>; 2],
+    root_places: &[[f32; 3]],
+    gait: Gait,
+    looping: bool,
+) -> Kinematics {
+    let n = ankles[0].len();
+    let world_xy = |side: usize, f: usize| -> (f32, f32) {
+        let p = ankles[side][f];
+        if let Some(r) = root_places.get(f) {
+            let q = Q::from_axis_angle(v3(0.0, 0.0, 1.0), r[2]);
+            let w = q.rotate(p);
+            (w.x + r[0], w.y + r[1])
+        } else {
+            (p.x, p.y)
+        }
+    };
+    let root_speed: Vec<f32> = if root_places.is_empty() {
+        vec![0.0; n.saturating_sub(1)]
+    } else {
+        (0..n.saturating_sub(1))
+            .map(|f| {
+                let (a, b) = (root_places[f], root_places[f + 1]);
+                (b[0] - a[0]).hypot(b[1] - a[1]) * RATE
+            })
+            .collect()
+    };
+    let mut contact: [Vec<bool>; 2] = [vec![false; n], vec![false; n]];
+    let mut plant_pair: [Vec<bool>; 2] = [
+        vec![false; n.saturating_sub(1)],
+        vec![false; n.saturating_sub(1)],
+    ];
+    for side in 0..2 {
+        let min_ankle = ankles[side].iter().map(|p| p.z).fold(f32::INFINITY, f32::min);
+        let min_toe = toes[side].iter().copied().fold(f32::INFINITY, f32::min);
+        let low: Vec<bool> = (0..n)
+            .map(|f| {
+                let d = (ankles[side][f].z - min_ankle).min(toes[side][f] - min_toe);
+                d < CONTACT_HEIGHT
+            })
+            .collect();
+        for f in 0..n.saturating_sub(1) {
+            if !low[f] || !low[f + 1] {
+                continue;
+            }
+            let planted = if root_places.is_empty() || root_speed[f] < 0.08 {
+                // In place (or turning on the spot): height alone.
+                true
+            } else {
+                let (a, b) = (world_xy(side, f), world_xy(side, f + 1));
+                let speed = (b.0 - a.0).hypot(b.1 - a.1) * RATE;
+                speed <= 0.06 + 0.12 * root_speed[f]
+            };
+            plant_pair[side][f] = planted;
+        }
+        for f in 0..n {
+            let before = f > 0 && plant_pair[side][f - 1];
+            let after = f + 1 < n && plant_pair[side][f];
+            contact[side][f] = low[f] && (before || after);
+        }
+    }
+    let mut sum = V3::ZERO;
+    let mut count = 0;
+    for side in 0..2 {
+        for f in 0..n.saturating_sub(1) {
+            if plant_pair[side][f] {
+                let d = ankles[side][f + 1] - ankles[side][f];
+                sum = sum + v3(d.x, d.y, 0.0) * RATE;
+                count += 1;
+            }
+        }
+    }
+    let mut velocity = if count > 0 && gait != Gait::Idle {
+        -(sum * (1.0 / count as f32))
+    } else {
+        V3::ZERO
+    };
+    // With root motion but fewer than 15% of foot-frames in contact (a crawl,
+    // whose hands and knees carry it and whose feet slide, or a roll), the
+    // feet cannot give the clip's speed: take the root's mean ground velocity
+    // instead.
+    let mut fallback = false;
+    let contacts = contact[0].iter().filter(|c| **c).count() + contact[1].iter().filter(|c| **c).count();
+    if gait != Gait::Idle && !root_places.is_empty() && contacts * 20 < 2 * n * 3 {
+        let (a, b) = (root_places[0], root_places[root_places.len() - 1]);
+        let secs = (root_places.len() - 1).max(1) as f32 / RATE;
+        let root_velocity = v3((b[0] - a[0]) / secs, (b[1] - a[1]) / secs, 0.0);
+        if root_velocity.length() > 0.05 {
+            velocity = root_velocity;
+            fallback = true;
+        }
+    }
+    let cycles = step_cycles(&ankles[0], velocity, looping);
+    Kinematics {
+        velocity,
+        cycles,
+        contact,
+        plant_pair,
+        fallback,
+    }
+}
+
+struct ClipSpec<'a> {
+    entry: &'a ClipEntry,
+    name: &'a str,
+    gait: Gait,
+    stance: Stance,
+}
+
 fn bake_clip(
     source: &Source,
     profile: &Profile,
     frame: &Frame,
     bones: &[usize],
-    entry: &ClipEntry,
-    gait: Gait,
-    stance: Stance,
+    rest_pelvis: V3,
+    spec: ClipSpec<'_>,
 ) -> Result<Baked, String> {
+    let (entry, gait) = (spec.entry, spec.gait);
     let rest = frame.relative(&source.world(None));
     let frames = ((source.length * RATE).round() as u32 + 1).max(1);
     let pelvis = source.node(&profile.pelvis)?;
@@ -341,9 +550,9 @@ fn bake_clip(
     ];
     let mut rot = Vec::with_capacity(frames as usize * bones.len());
     let mut pelvis_off = Vec::with_capacity(frames as usize);
-    let mut foot_pos: [Vec<V3>; 2] = [Vec::new(), Vec::new()];
     let mut lowest: [Vec<(V3, bool)>; 2] = [Vec::new(), Vec::new()];
     let mut ankles: [Vec<V3>; 2] = [Vec::new(), Vec::new()];
+    let mut toes: [Vec<f32>; 2] = [Vec::new(), Vec::new()];
     let mut root_places: Vec<[f32; 3]> = Vec::with_capacity(frames as usize);
     let mut rise: Vec<f32> = Vec::with_capacity(frames as usize);
     let mut first_root: Option<(Q, V3)> = None;
@@ -366,40 +575,14 @@ fn bake_clip(
         for &src in bones {
             rot.push((pose[src].0 * rest[src].0.conj()).normalized());
         }
-        pelvis_off.push(pose[pelvis].1 - rest[pelvis].1);
+        pelvis_off.push(pose[pelvis].1 - rest_pelvis);
         for (side, (foot, toe)) in feet.iter().enumerate() {
             let (a, b) = (pose[*foot].1, pose[*toe].1);
-            foot_pos[side].push(if a.z < b.z { a } else { b });
             lowest[side].push(if a.z < b.z { (a, false) } else { (b, true) });
             ankles[side].push(a);
+            toes[side].push(b.z);
         }
     }
-
-    // Contacts: each foot near its lowest height.
-    let contact: Vec<Vec<bool>> = foot_pos
-        .iter()
-        .map(|track| {
-            let low = track.iter().map(|p| p.z).fold(f32::INFINITY, f32::min);
-            track.iter().map(|p| p.z < low + CONTACT_HEIGHT).collect()
-        })
-        .collect();
-    let mut sum = V3::ZERO;
-    let mut count = 0;
-    for side in 0..2 {
-        for f in 0..frames as usize - 1 {
-            if contact[side][f] && contact[side][f + 1] {
-                let d = foot_pos[side][f + 1] - foot_pos[side][f];
-                sum = sum + v3(d.x, d.y, 0.0) * RATE;
-                count += 1;
-            }
-        }
-    }
-    let velocity = if count > 0 && gait != Gait::Idle {
-        -(sum * (1.0 / count as f32))
-    } else {
-        V3::ZERO
-    };
-    let cycles = step_cycles(&ankles[0], velocity, entry.looping);
     // A root that never moves is no root motion (in-place exports).
     let moves = root_places
         .iter()
@@ -407,18 +590,33 @@ fn bake_clip(
     if !moves {
         root_places.clear();
     }
+
+    // Contacts: a foot near its lowest height, and with root motion, moving
+    // with the ground rather than swinging. MGSV's sneak and crawl keep a
+    // swinging foot only a couple of centimetres up, so height alone marks
+    // swings as plants; the planted foot's world speed (after the root's own
+    // travel and turn) separates them.
+    let motion = track_motion(&ankles, &toes, &root_places, gait, entry.looping);
+    let (velocity, contact, fallback) = (motion.velocity, motion.contact, motion.fallback);
+    let cycles = motion.cycles;
     // Not the air's clips (jumps, slides, deaths, get-ups): their feet are not
-    // meant to stay put.
-    let slide = if gait == Gait::Air { None } else { foot_slide(&lowest, &contact, &root_places) };
+    // meant to stay put. A fallback clip has no reliable plants to measure.
+    let slide = if gait == Gait::Air || fallback {
+        None
+    } else {
+        foot_slide(&lowest, &contact, &root_places)
+    };
     // The root's mean ground speed against the planted feet's: travelling
     // loops only (a start, a stop or a turn changes speed over the clip, and an
-    // idle has no feet speed to match).
-    let root_off = (entry.looping && !root_places.is_empty() && velocity.length() > 0.2).then(|| {
-        let (a, b) = (root_places[0], root_places[root_places.len() - 1]);
-        let secs = (root_places.len() - 1).max(1) as f32 / RATE;
-        let root_speed = (b[0] - a[0]).hypot(b[1] - a[1]) / secs;
-        (root_speed / velocity.length() - 1.0) * 100.0
-    });
+    // idle has no feet speed to match; a fallback clip's speed is the root's).
+    let root_off =
+        (entry.looping && !root_places.is_empty() && !fallback && velocity.length() > 0.2)
+            .then(|| {
+                let (a, b) = (root_places[0], root_places[root_places.len() - 1]);
+                let secs = (root_places.len() - 1).max(1) as f32 / RATE;
+                let root_speed = (b[0] - a[0]).hypot(b[1] - a[1]) / secs;
+                (root_speed / velocity.length() - 1.0) * 100.0
+            });
     let feet_out: Vec<[V3; 2]> = ankles[0]
         .iter()
         .zip(&ankles[1])
@@ -427,8 +625,8 @@ fn bake_clip(
     Ok(Baked {
         clip: Clip {
             packed: Vec::new(),
-            name: entry.name.clone().unwrap_or_else(|| entry.file.clone()),
-            stance,
+            name: spec.name.to_string(),
+            stance: spec.stance,
             gait,
             angle: entry.angle,
             looping: entry.looping,
@@ -453,6 +651,7 @@ fn bake_clip(
         ],
         slide,
         root_off,
+        fallback,
     })
 }
 
@@ -495,6 +694,19 @@ fn import(args: &Args) -> Result<(), String> {
     let at = |name: &str| first.node(name).map(|i| rest[i].1);
     let source_leg = (at(&profile.leg_l[1])? - at(&profile.leg_l[0])?).length()
         + (at(&profile.leg_l[2])? - at(&profile.leg_l[1])?).length();
+    // Where the pelvis rests relative to the root when the rest pose is
+    // grounded (profile ground-rest-pose), else its raw rest place.
+    let mut feet_and_toes = Vec::new();
+    for leg in [&profile.leg_l, &profile.leg_r] {
+        for bone in [&leg[2], &leg[3]] {
+            feet_and_toes.push(at(bone)?);
+        }
+    }
+    let rest_pelvis = rest_pelvis_offset(
+        at(&profile.pelvis)?,
+        &feet_and_toes,
+        profile.ground_rest_pose,
+    );
 
     let mut tracks = Vec::new();
     let mut names = Vec::new();
@@ -564,7 +776,8 @@ fn import(args: &Args) -> Result<(), String> {
         "{:<34} {:>6} {:>6} {:>6} {:>6} {:>7} {:>6} {:>7} {:>7} {:>6}",
         "clip", "stance", "gait", "len s", "m/s", "travel", "steps", "planted", "slide", "root"
     );
-    for entry in &list.clip {
+    let names_for_clips = clip_names(&list)?;
+    for (entry, clip_name) in list.clip.iter().zip(names_for_clips) {
         let gait = Gait::parse(&entry.gait)
             .ok_or_else(|| format!("{}: gait {}", entry.file, entry.gait))?;
         let stance = Stance::parse(&entry.stance)
@@ -584,7 +797,20 @@ fn import(args: &Args) -> Result<(), String> {
             to_canonical: frame.to_canonical,
             root: clip_root,
         };
-        let baked = bake_clip(&source, &profile, &clip_frame, &bones, entry, gait, stance)?;
+        let baked = bake_clip(
+            &source,
+            &profile,
+            &clip_frame,
+            &bones,
+            rest_pelvis,
+            ClipSpec { entry, name: &clip_name, gait, stance },
+        )?;
+        if baked.fallback {
+            println!(
+                "  note: {} has no reliable foot plants; speed from root motion (slide/root checks skipped)",
+                baked.clip.name
+            );
+        }
         let c = &baked.clip;
         let travel = c.velocity.x.atan2(c.velocity.y).to_degrees();
         let slide = baked.slide.map_or("-".to_string(), |s| format!("{s:.1}"));
@@ -993,5 +1219,153 @@ fn main() {
     if let Err(e) = result {
         eprintln!("motion-bake: {e}");
         std::process::exit(1);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn entry(file: &str, name: Option<&str>) -> ClipEntry {
+        ClipEntry {
+            file: file.into(),
+            name: name.map(str::to_owned),
+            gait: "walk".into(),
+            stance: "stand".into(),
+            angle: 0.0,
+            looping: true,
+        }
+    }
+
+    fn temp_dir(tag: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("motion-bake-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn default_clip_name_strips_index_and_directories() {
+        assert_eq!(
+            default_clip_name("player2_resident/0000_snapnon_q_wk_lp_l"),
+            "snapnon_q_wk_lp_l"
+        );
+        assert_eq!(default_clip_name("123_snapasr_p_fre0_wk_lp_-45"), "snapasr_p_fre0_wk_lp_-45");
+        assert_eq!(default_clip_name("plain"), "plain");
+        assert_eq!(default_clip_name("0not_a_prefix"), "0not_a_prefix");
+        assert_eq!(default_clip_name("dir/plain"), "plain");
+    }
+
+    #[test]
+    fn clip_names_reject_duplicates_across_archives() {
+        let list = ClipList {
+            clip: vec![
+                entry("player2_resident/0000_snapnon_s_idl_l", None),
+                entry("player2_behind/0001_snapnon_s_idl_l", Some("other")),
+            ],
+        };
+        assert_eq!(clip_names(&list).unwrap(), ["snapnon_s_idl_l", "other"]);
+
+        let duplicate = ClipList {
+            clip: vec![
+                entry("player2_resident/0000_snapnon_s_idl_l", None),
+                entry("player2_behind/0001_snapnon_s_idl_l", None),
+            ],
+        };
+        let err = clip_names(&duplicate).unwrap_err();
+        assert!(err.contains("duplicate clip name snapnon_s_idl_l"), "{err}");
+    }
+
+    #[test]
+    fn find_clip_file_by_directory_and_plain_name() {
+        let source = temp_dir("lookup");
+        let dir = source.join("player2_resident");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("0000_snapnon_s_wk_lp_l.glb"), b"").unwrap();
+        std::fs::write(dir.join("0001_dup.glb"), b"").unwrap();
+        std::fs::write(dir.join("0002_dup.glb"), b"").unwrap();
+
+        let found = find_clip_file(&source, "player2_resident/snapnon_s_wk_lp_l").unwrap();
+        assert_eq!(found, dir.join("0000_snapnon_s_wk_lp_l.glb"));
+        let direct = find_clip_file(&source, "player2_resident/0000_snapnon_s_wk_lp_l").unwrap();
+        assert_eq!(direct, found);
+
+        let ambiguous = find_clip_file(&source, "player2_resident/dup").unwrap_err();
+        assert!(ambiguous.contains("several clips match"), "{ambiguous}");
+        let missing = find_clip_file(&source, "player2_resident/absent").unwrap_err();
+        assert!(missing.contains("no .gltf or .glb"), "{missing}");
+        std::fs::remove_dir_all(&source).unwrap();
+    }
+
+    #[test]
+    fn grounded_rest_pose_lifts_pelvis_above_feet() {
+        let pelvis = v3(0.0, 0.0, 0.0);
+        let feet = [v3(0.1, 0.0, -1.0), v3(0.2, 0.05, -1.055), v3(-0.1, 0.0, -1.0), v3(-0.2, 0.05, -1.05)];
+        let grounded = rest_pelvis_offset(pelvis, &feet, true);
+        assert!((grounded.z - 1.055).abs() < 1e-6, "{grounded:?}");
+        assert_eq!(rest_pelvis_offset(pelvis, &feet, false), pelvis);
+    }
+
+    #[test]
+    fn in_place_walk_takes_speed_from_the_low_foot() {
+        let n = 31;
+        let mut left = Vec::new();
+        let mut right = Vec::new();
+        for f in 0..n {
+            let y = 1.0 - f as f32 / RATE;
+            left.push(v3(0.1, y, 0.1));
+            // Alternate high/low so the right foot never stays down.
+            right.push(v3(-0.1, y, if f % 2 == 0 { 0.1 } else { 0.4 }));
+        }
+        let ankles = [left, right];
+        let toes = [
+            vec![0.1; n],
+            (0..n).map(|f| if f % 2 == 0 { 0.1 } else { 0.4 }).collect(),
+        ];
+        let motion = track_motion(&ankles, &toes, &[], Gait::Walk, true);
+        assert!(!motion.fallback);
+        assert!((motion.velocity.y - 1.0).abs() < 0.02, "{:?}", motion.velocity);
+        assert!(motion.plant_pair[0].iter().all(|p| *p));
+        assert!(motion.plant_pair[1].iter().all(|p| !*p));
+        assert_eq!(motion.contact[0].iter().filter(|c| **c).count(), n);
+        assert_eq!(motion.contact[1].iter().filter(|c| **c).count(), 0);
+    }
+
+    #[test]
+    fn root_motion_requires_feet_to_hold_ground() {
+        let n = 41;
+        let root: Vec<[f32; 3]> = (0..n).map(|f| [0.0, f as f32 / RATE, 0.0]).collect();
+        let toes = [vec![0.1; n], vec![0.1; n]];
+
+        // Feet low and moving with the root (as in a crawl): no plants.
+        let sliding = [
+            (0..n).map(|_| v3(0.1, 0.5, 0.1)).collect::<Vec<_>>(),
+            (0..n).map(|_| v3(-0.1, 0.5, 0.1)).collect::<Vec<_>>(),
+        ];
+        let crawl = track_motion(&sliding, &toes, &root, Gait::Walk, true);
+        assert!(crawl.fallback);
+        assert_eq!(crawl.plant_pair[0].iter().filter(|p| **p).count(), 0);
+        assert!((crawl.velocity.y - 1.0).abs() < 0.03, "{:?}", crawl.velocity);
+        assert!(!crawl.cycles.is_empty());
+
+        // Feet low and moving back through the root's frame at the root's
+        // speed: planted, and the speed matches the root without fallback.
+        let planted = [
+            (0..n).map(|f| v3(0.1, 0.5 - f as f32 / RATE, 0.1)).collect::<Vec<_>>(),
+            (0..n).map(|f| v3(-0.1, 0.5 - f as f32 / RATE, 0.1)).collect::<Vec<_>>(),
+        ];
+        let walk = track_motion(&planted, &toes, &root, Gait::Walk, true);
+        assert!(!walk.fallback);
+        assert_eq!(walk.plant_pair[0].iter().filter(|p| **p).count(), n - 1);
+        assert!((walk.velocity.y - 1.0).abs() < 0.03, "{:?}", walk.velocity);
+        // A low foot carried forward by the root while the other is planted
+        // is a swing, not a plant.
+        let mut mixed = planted;
+        for p in &mut mixed[1] {
+            *p = v3(-0.1, 0.5, 0.1);
+        }
+        let walk = track_motion(&mixed, &toes, &root, Gait::Walk, true);
+        assert!(walk.plant_pair[0].iter().all(|p| *p));
+        assert!(walk.plant_pair[1].iter().all(|p| !*p));
     }
 }

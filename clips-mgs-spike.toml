@@ -1,0 +1,197 @@
+# Milestone 1 retarget spike: a small names-only MGSV clip list for testing
+# profiles/mgs5-snake.toml and the bake tool. Nothing here is a clip (the .glb
+# files stay in the local MGSV export folder passed as --source).
+#
+# `file` is `<archive>/<clip>` under --source; the bake finds the single
+# `<index>_<clip>.glb` in that archive. Stance is stand (default) or crouch.
+# Prone and crawl clips are temporarily listed as crouch until the bank gains
+# a prone stance (M2).
+#
+# MGSV names encode the stance: s = stand, q = crouch, p = prone,
+# c = crawl/prone movement. Prone aimed loop angles are inverted against their
+# suffix (angle = 180 - suffix), so `_180` is forward and `_0` is backward.
+# Turning clips and transitions have gait "other" (angle 0, not searched as
+# straight travel).
+
+[[clip]]
+file = "player2_resident/snapnon_s_idl_l"
+gait = "idle"
+stance = "stand"
+angle = 0
+loop = true
+
+[[clip]]
+file = "player2_resident/snapnon_q_idl_l"
+gait = "idle"
+stance = "crouch"
+angle = 0
+loop = true
+
+# TODO(M2): stance = "prone" once Stance::Prone exists.
+[[clip]]
+file = "player2_resident/snapnon_p_idl"
+gait = "idle"
+stance = "crouch"
+angle = 0
+loop = true
+
+# TODO(M2): crawl stance/gait once the bank models it.
+[[clip]]
+file = "player2_resident/snapnon_c_fst_lp_r"
+gait = "walk"
+stance = "crouch"
+angle = 0
+loop = true
+
+[[clip]]
+file = "player2_resident/snapnon_s_wk_lp_vr1_l"
+gait = "walk"
+stance = "stand"
+angle = 0
+loop = true
+
+[[clip]]
+file = "player2_resident/snapnon_q_wk_lp_l"
+gait = "walk"
+stance = "crouch"
+angle = 0
+loop = true
+
+[[clip]]
+file = "player2_resident/snapnon_q_rn_lp_l"
+gait = "run"
+stance = "crouch"
+angle = 0
+loop = true
+
+[[clip]]
+file = "player2_resident/snapnon_s_rn_lp_vr1_l"
+gait = "run"
+stance = "stand"
+angle = 0
+loop = true
+
+# Turning walks turn the root on the spot rather than travelling straight.
+[[clip]]
+file = "player2_resident/snapnon_s_wk_tn_l90"
+gait = "other"
+stance = "stand"
+angle = 0
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_s_tn_l90"
+gait = "other"
+stance = "stand"
+angle = 0
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_idl_s2q_l"
+gait = "other"
+stance = "stand"
+angle = 0
+loop = false
+
+[[clip]]
+file = "player2_resident/snapnon_q_idl_q2s_l"
+gait = "other"
+stance = "crouch"
+angle = 0
+loop = false
+
+# TODO(M2): prone stance once the bank models it.
+[[clip]]
+file = "player2_resident/snapnon_p_idl_c2p_l"
+gait = "other"
+stance = "crouch"
+angle = 0
+loop = false
+
+# TODO(M2): prone stance once the bank models it.
+[[clip]]
+file = "player2_resident/snapnon_p_idl_p2c_r"
+gait = "other"
+stance = "crouch"
+angle = 0
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_q_fre0_rn_lp_0"
+gait = "run"
+stance = "crouch"
+angle = 0
+loop = true
+
+# A 90-degree left turning walk, not a straight strafe.
+[[clip]]
+file = "player2_resident/snapasr_q_fre0ed_wk_90_90l"
+gait = "other"
+stance = "crouch"
+angle = 0
+loop = false
+
+# Prone aimed loops: suffix angle is inverted (180 - suffix).
+# TODO(M2): stance = "prone".
+[[clip]]
+file = "player2_resident/snapasr_p_fre0_wk_lp_180"
+gait = "walk"
+stance = "crouch"
+angle = 0
+loop = true
+
+[[clip]]
+file = "player2_resident/snapasr_p_fre0_wk_lp_0"
+gait = "walk"
+stance = "crouch"
+angle = 180
+loop = true
+
+[[clip]]
+file = "player2_jump/snapnon_s_rn_jmp_250_r"
+gait = "air"
+stance = "stand"
+angle = 0
+loop = false
+
+[[clip]]
+file = "player2_jump/snapnon_s_rn_jmp_lnd_250_l"
+gait = "air"
+stance = "stand"
+angle = 0
+loop = false
+
+[[clip]]
+file = "player2_jump/snapnon_q_rn_jmp_250_r"
+gait = "air"
+stance = "crouch"
+angle = 0
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_c_roll_l_lp"
+gait = "other"
+stance = "crouch"
+angle = 0
+loop = false
+
+[[clip]]
+file = "player2_resident/snaprdy_c_roll_r_lp"
+gait = "other"
+stance = "crouch"
+angle = 0
+loop = false
+
+[[clip]]
+file = "player2_ladder/snaplsd_s_up_r"
+gait = "other"
+stance = "stand"
+angle = 0
+loop = false
+
+[[clip]]
+file = "player2_elude/snapclf_90_eld2idl"
+gait = "other"
+stance = "stand"
+angle = 0
+loop = false

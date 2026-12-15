@@ -1,10 +1,12 @@
 # MGS_Motion — Metal Gear Solid V animation and gameplay overhaul (design, living document)
 
 > Branch: `MGS_Motion`, created from `main` on 2026-12-15.
-> Status: **design drafted; no implementation yet.** This document is updated as work
-> proceeds. Nothing on the NVForever engine side has been drafted, committed on an engine
-> branch, or submitted for a pull request. Engine work stays blocked until the owner has
-> manually tested the completed mod in engine and approved it.
+> Status: **M1 retarget spike in progress** — `profiles/mgs5-snake.toml`, bake robustness
+> and a 25-clip names-only spike list (`clips-mgs-spike.toml`) are in place; preview via a
+> target skeleton JSON is still open. This document is updated as work proceeds. Nothing on
+> the NVForever engine side has been drafted, committed on an engine branch, or submitted
+> for a pull request. Engine work stays blocked until the owner has manually tested the
+> completed mod in engine and approved it.
 
 Tags: **[observed]** read from files in this workspace or the directories listed in
 `Directory_Lookups.md`; **[documented]** stated by an existing doc in this repository;
@@ -162,19 +164,51 @@ From `MGS_Animation/output/anims`, `manifest.csv` and a sample `.glb` header:
   - Many help/twist/sim/belt/weapon bones (`*_HLP`, `SKL_300_ASRROOT`, `BELT_*`,
     `ITEM_SIM*`, face bones) are present and should be ignored by the retarget mapping
     unless needed for attachment.
-- **Naming vocabulary** [observed tokens, interpretation partly hypothesis]:
-  - Prefixes: `snapnon` (unarmed/normal movement), `snaprdy` (ready/weapon-out),
-    `snapasr` (assault-rifle/aimed), `snapcqc`, `snapdam` (damage), `snapclf` (climb),
-    `snapeld` (elude), `snapbeh` (behind/stealth), `snapc4`, `snapstr`, `snapcry`,
-    `snapplv`, `snapwlf`, `snaplsd` (ladder), `snappip` (pipe), `snapar00`/`snaphg00`/
-    `snapsm00` (weapon-specific handling).
-  - Stance-like single tokens: `s`, `q`, `p`, `c` (likely stand / crouch / prone / crawl or
-    combination; **must be confirmed from clip previews before baking** [hypothesis]).
+- **Naming vocabulary** [observed from files and root/pelvis inspection]:
+  - Prefixes: `snapnon` (unarmed/normal movement), `snaprdy` (ready/weapon-out, present in
+    `player2_resident` and `player2_behind`), `snapasr` (assault-rifle/aimed),
+    `snapcqc`, `snapdam` (damage/falls), `snapclf` (climb), `snapeld` (elude),
+    `snapbeh` (behind/stealth), `snapc4`, `snapstr`, `snapcry` (carry), `snapplv`,
+    `snapwlf`, `snaplsd` (ladder), `snappip` (pipe), `snapp21` (`player2_cypr`),
+    `snapar00`/`snaphg00`/`snapsm00` (weapon-specific handling).
+  - Stance tokens **resolved by inspection**: `s` = stand, `q` = crouch, `p` = prone,
+    `c` = crawl/prone movement. Clips with `p` or `c` need the prone stance planned for
+    M2; the M1 spike temporarily lists them as crouch so the bake can be checked now.
   - Motion tokens: `idl` (idle), `wk` (walk), `rn` (run), `st` (start/stop or straight?),
     `tn` (turn), `lp` (loop), `ed` (end/edge), `blc` (blend/balance with `0..225` degree
     values), `fre0/fre` (free/upper body?), `jmp`, `lnd`, `fal`, `thw`, `chk`, `ver1`.
   - Turn angles are explicit: `_l45`, `_r90`, `_180`, `_-135`, etc. Many clips have
     `_l`/`_r` variants (left/right or mirrored), and `_rev` variants.
+  - Clip families seen in the manifest: `player2_jump` has
+    `snapnon_{s,q}_{wk,rn,dh}_jmp_*` and matching `_lnd_*` landings with speed classes
+    `100/250/450`; also `snapnon_s_dh_lp` (3.78 m travel) and `snapnon_s_fal_lp_l`.
+    `snapnon_c_*` holds crawl loops/turns and crawl↔crouch/stand transitions
+    (`snapnon_c_fst_lp_r`, `snapnon_c_fst_lp_180_r`). `snaprdy_c_roll_{l,r}_lp` are
+    dive/roll clips in `player2_resident`. Aimed movement includes the 8-direction
+    `snapasr_{s,q,c,p}_fre0_wk_lp_*` loops and `fre0ed_{wk,rn}_*_*l/r` turning walks.
+- **Finger mapping** [observed]: left thumb `SKL_101..103_LF10..12`, index
+  `SKL_104..106_LF21..23`, middle `SKL_107..109_LF31..33`, ring `SKL_110..112_LF40..42`
+  (`SKL_113_LF43` is an extra fourth phalanx left unmapped), pinky `SKL_114..116_LF51..53`
+  parented under `SKL_110_LF40`; right mirror `SKL_201..216_RF*`. The hand aim bone is the
+  middle-finger base `SKL_107_LF31` / `SKL_207_RF31`.
+- **Rest pose vs. animated pelvis** [observed]: the exported bind pose has its origin at the
+  waist (`SKL_000_WAIST` rest translation 0, legs hanging below, toe around -1.055 m), while
+  animations key pelvis height on the waist translation (~0.996 m standing, ~0.555 m
+  crouched, ~0.08 m prone, ~0.349 m crawl). `ground-rest-pose = true` grounds the rest pose
+  first (lowest foot/toe at zero), giving standing pelvis offsets near -0.06 m, crouch
+  about -0.50 m and prone about -0.97 m.
+- **Root motion and angles** [observed]: root motion is on `[Root]` (translation + yaw);
+  `[Root]` stays at ground level in root-motion clips. Canonical frame is +X right, +Y
+  forward, +Z up; Rust root yaw positive is left/CCW and positive travel angle is right.
+  Prone aimed loop suffixes are inverted: `snapasr_p_fre0_wk_lp_<n>` travels at
+  `angle = 180 - n` (so `_180` is 0° forward, `_0` is -180°, `_45` is +135°, etc.).
+  `snapnon_s_wk_tn_l90` and `snapasr_q_fre0ed_wk_90_90l` are turning clips (root turns on
+  the spot/arc, e.g. left turning walk ~+89° turn with mean travel around -34°), not
+  straight strafes; tag turning clips `gait = "other"`, `angle = 0`.
+- **Manifest duplicates** [observed]: 3,282 rows, 3,161 unique `gani_name`, 79 duplicate
+  names (mostly weapon/attachment archives); `(mtar, gani_name)` is unique. The bake
+  reserves a clip name once per import and rejects duplicates (or an explicit `name` can
+  disambiguate; a later scan tool can prefix the archive on collision).
 - **Frame rate**: 59.94 fps source; `motion-bake` resamples to 30 Hz today. Check fast
   turns/landings after downsampling or raise bank rate if foot contacts need it.
 
@@ -197,12 +231,14 @@ Add a profile mapping the MGSV skeleton onto the NV human skeleton. Draft mappin
 | Right arm | `SKL_020_RSHLD`, `SKL_021_RUARM`, `SKL_022_RFARM`, `SKL_023_RHAND` | `Bip01 R Clavicle`, … | |
 | Left leg | `SKL_030_LTHIGH`, `SKL_031_LLEG`, `SKL_032_LFOOT`, `SKL_033_LTOE` | `Bip01 L Thigh`, `Calf`, `Foot`, `Toe0` | `leg-l` / `target-leg-l` |
 | Right leg | `SKL_040_RTHIGH`, `SKL_041_RLEG`, `SKL_042_RFOOT`, `SKL_043_RTOE` | `Bip01 R Thigh`, `Calf`, `Foot`, `Toe0` | |
-| Fingers | `SKL_101..103_LF10..12` (thumb), `LF21..23`, `LF31..33`, `LF40..43`, `LF51..53`; right `SKL_201..216_RF*` | `Bip01 L Thumb1/11/12`, Finger1/11/12, Finger2/21/22, Finger3/31/32, Finger4/41/42; right mirror | map all finger chains like the UE profile |
+| Fingers | Left thumb `SKL_101..103_LF10..12`, index `SKL_104..106_LF21..23`, middle `SKL_107..109_LF31..33`, ring `SKL_110..112_LF40..42`, pinky `SKL_114..116_LF51..53`; right `SKL_201..216_RF*` | `Bip01 L Thumb1/11/12`, Finger1/11/12, Finger2/21/22, Finger3/31/32, Finger4/41/42; right mirror | mapped in `profiles/mgs5-snake.toml`; extra `SKL_113_LF43`/`213_RF43` left unmapped |
 
 - `up = "+y"` (glTF Y-up) [observed].
-- `arm-l = "SKL_010_LSHLD"`, `arm-r = "SKL_020_RSHLD"` (arm regions).
-- Rest pose: verify MGSV's bind pose and whether it is A-pose/T-pose; set aims per bone
-  from preview. `motion-bake preview` will report scale, missing bones and ankle heights.
+- `arm-l = "SKL_010_LSHLD"`, `arm-r = "SKL_020_RSHLD"` (arm regions); hand aim uses the
+  middle-finger base `SKL_107_LF31`/`SKL_207_RF31`.
+- Rest pose [observed]: the bind pose is exported at the waist, so the profile sets
+  `ground-rest-pose = true`. `motion-bake preview` still needs a target skeleton JSON to
+  report scale, missing bones and ankle heights.
 - Scale: `unit-scale = "auto"` from leg length; check against game units (74.8 units/m on
   the male NV skeleton) and MGSV metres.
 - Root motion: `[Root]` has ground translation plus yaw; keep root height for jumps/climbs
@@ -212,11 +248,12 @@ Add a profile mapping the MGSV skeleton onto the NV human skeleton. Draft mappin
 
 ### 4.2 Bake tool changes for MGSV files [design]
 
-1. **Clip lookup.** Current `find_clip_file` only tries
-   `<source>/<file>/<file>.gltf|glb` and `<source>/<file>.gltf|glb`. MGSV files live at
-   `<source>/<archive>/<index>_<clip>.glb`. Extend `ClipEntry` with optional `archive`
-   (or accept `file = "player2_resident/0000_snapasr_..."` / `source = .../output/anims`
-   plus manifest lookup) while keeping old lists working.
+1. **Clip lookup** [implemented in `bake/src/main.rs`]. Alongside
+   `<source>/<file>/<file>.gltf|glb` and `<source>/<file>.gltf|glb`, a relative path
+   (`player2_resident/0000_snapasr_...`) or directory plus plain clip name
+   (`player2_resident/snapasr_...`) finds the single `*_<name>.glb|.gltf` in that
+   directory; several matches are an error. Default bank names strip the directory and
+   leading numeric prefix (`0000_`); duplicate reserved names are rejected before baking.
 2. **Manifest-aware clip list generator/validator** (new `motion-bake scan-mgs` or a
    small tool) that reads `manifest.csv`, filters by archive/prefix/token/root travel/
    frame range and writes a candidate `clips-mgs.toml` with observed frame/duration/root
@@ -233,10 +270,23 @@ Add a profile mapping the MGSV skeleton onto the NV human skeleton. Draft mappin
      so they are not baked as full-body locomotion clips.
 4. **Frame rate / sampling.** Resample 59.94 → 30 Hz as today; add optional
    `rate = 60` if preview shows lost foot plants/fast pivots.
-5. **Validation.** Run `motion-bake import` + `report` + `preview` on a small stand/walk/
-   run/jump/ladder set; check slide/root metrics, ankle heights, bone direction and
-   foot contact detection on feasible MGS clips. MGS root travel is often large (e.g.
-   jump 100/250/450 clips travel 1–4.6 m); calibration of angle/travel thresholds needed.
+5. **Validation and contact detection** [implemented]. A foot counts as low when its
+   ankle or toe is within 3 cm of that foot's own lowest height. With root motion, a
+   planted pair must also hold the ground in world space (world foot speed ≤ 0.06 +
+   12% of root speed, after applying root translation and yaw); when the root is nearly
+   still (in place or turning on the spot) height alone decides. This separates MGSV's
+   low swinging sneak feet from plants. Crawl clips still have almost no reliable foot
+   plants (3/0 frames for `snapnon_c_fst_lp_r`) because hands and knees carry them, so
+   when fewer than 15% of foot-frames are in contact the clip's speed falls back to the
+   root's mean ground velocity, with a report note and slide/root-speed checks skipped.
+   `bake` has unit tests for clip naming/lookup, grounded rest offset, duplicate-name
+   rejection, contact/plant logic and root fallback.
+   Run `motion-bake import` + `report` + `preview` on a small stand/walk/run/jump/ladder
+   set; check slide/root metrics, ankle heights, bone direction and foot contact on
+   feasible MGS clips. MGS root travel is often large (e.g. jump 100/250/450 clips travel
+   1–4.6 m); calibration of angle/travel thresholds needed. No target NV skeleton JSON
+   was found in this repo, `NVForever_main` or the game data yet, so `preview` with PNG
+   contact sheets is deferred until one can be produced/exported.
 6. **Mirroring.** MGSV often ships both `_l`/`_r` variants already; decide per clip family
    whether to also auto-mirror (e.g. auto-mirror only clips lacking an explicit mirror),
    avoid doubling database entries blindly.
@@ -430,7 +480,7 @@ docs/mgs-motion-design.md this living design
 | Milestone | Deliverable | Validation |
 |---|---|---|
 | **M0. Branch & design** | `MGS_Motion` branch, this document, lookup review | Done (this commit) |
-| **M1. Retarget spike** | `profiles/mgs5-snake.toml`; bake tool reads MGSV `archive/index_name.glb`; bake a tiny set (idle, walk, run, crouch walk, prone crawl, jump) | `motion-bake report/preview` on NV skeleton JSON; check bone mapping, scale, forward, ankle heights, slide/root, contact sheet |
+| **M1. Retarget spike** | `profiles/mgs5-snake.toml`; bake tool reads MGSV `archive/index_name.glb`; `clips-mgs-spike.toml` (25 clips: stand/crouch/prone idles, walk/run/crouch-run loops, crawl, turns/transitions, aimed prone loops, jump/landing, rolls, ladder, climb) | Bake report passes: 25 clips, 412 KiB, matching 527 frames from 14 clips; slide median 11.7 cm/s (worst 19.4), root speed error median 10.5% (worst 17.1%); crawl falls back to root speed 1.35 m/s. `preview`/contact sheet and target-skeleton check still pending a skeleton JSON |
 | **M2. Locomotion bank** | Curated `clips-mgs-matching.toml` (stand/crouch/prone, unarmed/ready/aimed, starts/stops/turns/pivots/loops, jumps); style/stance features; tuning | In-game smoke scenarios adapted from existing smokes (inertia, wall, air, crowd); frame budget and bank load checks |
 | **M3. Stances & stealth movement** | Stand/crouch/prone state machine, transitions, speeds, stealth movement profile, settings | Unit tests for stance transitions; in-game movement and stance smoke; manual feel check |
 | **M4. Combat clips** | MGSV hit reactions/deaths/get-ups; CQC melee clip playback; weapon-ready/aimed styles; optional MGSV upper-body layers | Existing flinch/stumble/fall/balance/death smokes pass with MGSV clips; CQC/aim tests; manual visual check |
@@ -483,3 +533,13 @@ docs/mgs-motion-design.md this living design
   status. Created branch `MGS_Motion` from `main` in this repo; added this design document.
   No engine files changed; no engine branch created; `Directory_Lookups.md` and the
   existing local `.gitignore` edit left alone.
+- 2026-12-15 (M1 spike): inspected MGSV rest pose, finger hierarchy, pelvis heights, root
+  travel, manifest duplicates and prone/turn clip directions; added
+  `profiles/mgs5-snake.toml` with `ground-rest-pose = true` and mapped fingers/aims;
+  extended `bake/src/main.rs` with relative/suffix clip lookup, default bank naming,
+  duplicate-name rejection, grounded rest pelvis, world-speed-aware foot contact
+  detection and a root-motion speed fallback for foot-plant-poor clips (crawl/roll);
+  added bake unit tests (all workspace tests pass). Added names-only
+  `clips-mgs-spike.toml` and baked it locally to a temporary bank (game clips/banks remain
+  uncommitted and out of the repo). Observations recorded in §3–§4 above. Engine repo
+  still untouched; `preview` skeleton JSON not found and deferred.
