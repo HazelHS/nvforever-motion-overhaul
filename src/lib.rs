@@ -1200,6 +1200,10 @@ struct Air {
 #[cfg_attr(test, derive(Clone))]
 struct Pending {
     absorb:f32,
+    carry:Carry,
+    combat:bool,
+    melee:bool,
+    reload:bool,
     sliding:bool,
     slide_pre: f32,
     slide_blend: f32,
@@ -1561,6 +1565,8 @@ struct Motion {
     /// The flinch of an actor holding a two-handed weapon, a spring of its own:
     /// it turns the torso while the hands keep their hold ([`two_handed`]).
     flinch_kicks: HashMap<u32, Kick>,
+    /// Slower shoulder lag tracking each actor's 2H flinch kick.
+    flinch_shoulder: HashMap<u32, [f32; 2]>,
     /// Elapsed seconds in post-high-mantle crest settle.
     post_mantle: HashMap<u32, f32>,
     /// Actors told their flinch keeps the hands on a two-handed weapon (the log).
@@ -3343,7 +3349,7 @@ fn air_step(
 struct MotionOverhaul;
 mod speed;
 mod layers;
-use motion_core::athletic::{self,Direction,Route};
+use motion_core::athletic::{self,Carry,Direction,Route};
 use speed::plant_hand;
 
 impl CodeModV04 for MotionOverhaul {
@@ -3501,6 +3507,7 @@ impl CodeModV04 for MotionOverhaul {
         motion.anim_center.retain(|a, _| kept.contains(a));
         motion.locks.retain(|a, _| kept.contains(a));
         motion.flinch_rest.retain(|a, _| kept.contains(a));
+        motion.flinch_shoulder.retain(|a, _| kept.contains(a));
         motion.post_mantle.retain(|a, _| kept.contains(a));
         let mut searches = 0;
         for mut frame in frames {
@@ -3863,13 +3870,14 @@ impl CodeModV04 for MotionOverhaul {
                                 // timing. Prefer the side with a reachable top.
                                 let mut c=c;
                                 let mut palm=None;
+                                let carry=Carry::class(frame.intent.weapon_drawn,&frame.intent.weapon_type);
                                 let hands=if f.kind==Kind::Mantle {
                                     layers::ledge(frame.root.pos,dir,scale,f.face,f.top)
                                 }else{None};
                                 if clip.name.ends_with("_Palm") {
-                                    let right=f.oblique>0.;
+                                    let right=carry.right_support(f.oblique);
                                     for side in [right,!right] {
-                                        if side && frame.intent.weapon_drawn {continue;}
+                                        if side && carry!=Carry::Free {continue;}
                                         let id=if side {
                                             let other=format!("Opposite_{}",clip.name);
                                             let Some(i)=bank.clips.iter().position(|x|x.name==other)else{continue};
@@ -4078,7 +4086,7 @@ impl CodeModV04 for MotionOverhaul {
                     }
                 }
             }
-            let react_clip = posing
+            let react_clip = posing && !(frame.actor==PLAYER && (frame.intent.aim_target.is_some() || motion.reloading.contains_key(&frame.actor)))
                 && !down
                 && rising.is_none()
                 && !hits.is_empty()
@@ -4899,8 +4907,10 @@ impl CodeModV04 for MotionOverhaul {
                             }
                         }
                     }
-                    let left_free = ONE_HANDED_GUNS.contains(&frame.intent.weapon_type.as_str())
-                        && ((frame.intent.aim_target.is_none() && !motion.reloading.contains_key(&frame.actor)) || plant.is_some());
+                    if frame.actor==PLAYER && !hits.is_empty(){info(&format!("FLINCH2 {} hits, aiming={}",hits.len(),frame.intent.aim_target.is_some()));}
+                    let carry=Carry::class(frame.intent.weapon_drawn,&frame.intent.weapon_type);
+                    let reloading=motion.reloading.contains_key(&frame.actor);
+                    let left_free=carry==Carry::Single && (!carry.hands(frame.intent.aim_target.is_some(),reloading)[0] || plant.is_some());
                     if arms_to_game && ONE_HANDED_GUNS.contains(&frame.intent.weapon_type.as_str()) && motion.left_told.insert(frame.actor, left_free) != Some(left_free) {
                         info(&format!(
                             "motion-overhaul: {:08X}: a one-handed gun: the left arm {}",
@@ -4933,7 +4943,7 @@ impl CodeModV04 for MotionOverhaul {
                     motion.pending.insert(
                         frame.actor,
                         Pending {
-                            ledge,absorb,roll_time,
+                            carry,ledge,absorb,roll_time,
                             roll_moving: length(wanted) >= 1.0,
                             step_phase,
                             post_mantle: post_mantle_age,
@@ -4943,7 +4953,9 @@ impl CodeModV04 for MotionOverhaul {
                                 let (sn,cs)=frame.root.yaw.sin_cos();
                                 (frame.velocity.x*cs-frame.velocity.y*sn)/scale
                             },
-                            sliding:sliding.is_some(),
+                            combat:frame.flags.contains(FrameFlags::IN_COMBAT),
+                            melee:frame.events.iter().any(|e|matches!(e,AnimEvent::MeleeStart)),
+                            reload:reloading,sliding:sliding.is_some(),
                             slide_pre: if sliding.is_some() {
                                 motion.slides.get(&frame.actor).map_or(0.0, |s| athletic::slide_pre_exit(s.speed, s.time, SLIDE_MOST, SLIDE_UNTIL))
                             } else {
@@ -5348,6 +5360,7 @@ impl CodeModV04 for MotionOverhaul {
             *left = if *left < want { (*left + step).min(want) } else { (*left - step).max(want) };
             let left = athletic::smooth(*left);
             let before_aim = (left > 0.0).then(|| local.clone());
+            let before_world = (left > 0.0).then(|| target.rig.world_pose(&local));
             if let (Some((set, drawn)), Some(game), true) = (&target.aim, &game, share > 0.0) {
                 // The spine bends part way into the game's aim; the hands go
                 // where the game's weapon clips hold them, the arms reaching
@@ -5408,11 +5421,14 @@ impl CodeModV04 for MotionOverhaul {
                     }
                 }
             }
-            if let Some(before) = before_aim {
-                for name in AIM_ARMS[1] {
+            if let (Some(before), Some(bw)) = (before_aim, before_world) {
+                for name in &AIM_ARMS[1][1..] {
                     if let Some(b) = target.names.iter().position(|n| n == name) {
                         local[b].0 = local[b].0.nlerp(before[b].0, left);
                     }
+                }
+                if let Some(u) = target.names.iter().position(|n| n == AIM_ARMS[1][0]) {
+                    target.rig.keep_world(&mut local, &bw, &[u], left);
                 }
             }
             // A shot kicks the upper body back (and a little aside), a spring
@@ -5465,16 +5481,58 @@ impl CodeModV04 for MotionOverhaul {
                     target.rig.look(&mut local, set, k.angle[1], k.angle[0]);
                 }
             }
-            // A two-handed weapon's flinch: the torso turns, then the arms reach
-            // by IK back to where the hands held the weapon before it (carried
-            // only with the chest's place), so the gun keeps its place and aim.
+            // A two-handed weapon's flinch: brief chest compression first, torso
+            // turns, arms stay on the rifle grip, then delayed shoulder response settles.
             if let Some(k) = motion.flinch_kicks.get_mut(&post.actor) {
                 k.step(dt);
-                if let (Some(set), false) = (&target.kick, k.still()) {
+                let shoulder = motion.flinch_shoulder.entry(post.actor).or_insert([0.0, 0.0]);
+                let lag = 1.0 - (-dt * 14.0).exp();
+                shoulder[0] += (k.angle[0] - shoulder[0]) * lag;
+                shoulder[1] += (k.angle[1] - shoulder[1]) * lag;
+                if let (Some(set), false) = (&target.kick, k.still() && shoulder[0].abs() + shoulder[1].abs() < 1e-4) {
                     let held = local.clone();
-                    target.rig.look(&mut local, set, k.angle[1], k.angle[0]);
+                    let right = target.rig.right(pending.adjust.yaw);
+                    let up = V3 { x: 0.0, y: 0.0, z: 1.0 };
+                    let front = V3 { x: -right.y, y: right.x, z: 0.0 };
+                    let crunch = (k.angle[0].abs() * 0.42).min(0.16);
+                    if crunch > 0.001 {
+                        let w0 = target.rig.world_pose(&local);
+                        for (bone, pitch_k, yaw_k) in [("Bip01 Spine", -crunch, 0.0), ("Bip01 Spine1", -crunch * 0.55, k.angle[1] * 0.25)] {
+                            if let Some(i) = target.names.iter().position(|n| n == bone) {
+                                if let Some(parent) = target.rig.parent(i) {
+                                    let q = Q::from_axis_angle(up, yaw_k) * Q::from_axis_angle(right, pitch_k);
+                                    let r = w0[parent].0;
+                                    local[i].0 = (r.conj() * q * r * local[i].0).normalized();
+                                }
+                            }
+                        }
+                    }
+                    target.rig.look(&mut local, set, k.angle[1] * 1.15, k.angle[0] * 1.15);
                     if let (Some((aim_set, _)), true) = (&target.aim, holds) {
                         target.rig.aim(&mut local, &held, aim_set, 0.0, V3::ZERO, Q::IDENTITY);
+                        let w = target.rig.world_pose(&local);
+                        for (bone, sign) in [("Bip01 L Clavicle", -1.0_f32), ("Bip01 R Clavicle", 1.0_f32)] {
+                            if let Some(i) = target.names.iter().position(|n| n == bone) {
+                                if let Some(parent) = target.rig.parent(i) {
+                                    let q = Q::from_axis_angle(up, shoulder[1] * 0.44)
+                                        * Q::from_axis_angle(right, shoulder[0] * 0.36)
+                                        * Q::from_axis_angle(front, sign * shoulder[0].abs() * 0.22);
+                                    let r = w[parent].0;
+                                    local[i].0 = (r.conj() * q * r * local[i].0).normalized();
+                                }
+                            }
+                        }
+                        let w = target.rig.world_pose(&local);
+                        for (bone, share) in [("Bip01 Neck", -0.14_f32), ("Bip01 Head", -0.26_f32)] {
+                            if let Some(i) = target.names.iter().position(|n| n == bone) {
+                                if let Some(parent) = target.rig.parent(i) {
+                                    let q = Q::from_axis_angle(up, k.angle[1] * share)
+                                        * Q::from_axis_angle(right, k.angle[0] * share);
+                                    let r = w[parent].0;
+                                    local[i].0 = (r.conj() * q * r * local[i].0).normalized();
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -5602,6 +5660,10 @@ impl CodeModV04 for MotionOverhaul {
             if post.actor==PLAYER && !pending.arms_to_game && !pending.reacting {
                 speed::posture(target,&mut local,&pending,motion.transfer.breath);
                 speed::clearance(target, &mut local, &pending, motion.stride_out);
+                speed::neutral_arms(target,&mut local,&pending);
+
+            } else if post.actor==PLAYER && pending.arms_to_game && !pending.reacting && pending.plant.is_none() && left > 0.001 {
+                speed::clear_left_pistol_arm(target, &mut local, &pending, left);
             }
             if post.actor==PLAYER {
                 if let Some(bank)=motion.bank.as_ref(){
@@ -5629,6 +5691,7 @@ impl CodeModV04 for MotionOverhaul {
                         info(&format!("ACTION2 {} {:.4} {:?}",player.clip,player.time,pts));
                     }
                 }
+                motion.layers.passing_feet(target,&mut local,&pending,dt,v3(post.root.pos),post.root.yaw);
                 motion.transfer.tip_lift=motion.layers.lifts();
                 motion.transfer.clear_boots(target,&mut local,&pending,v3(post.root.pos),post.root.yaw,dt);
                 if pending.stopping && pending.lock_feet && pending.sneak_mix<0.01 {
@@ -5651,6 +5714,7 @@ impl CodeModV04 for MotionOverhaul {
             if post.actor == PLAYER && pending.sprint {
                 let world=target.rig.world_pose(&local);
                 if pending.lock_feet {speed::record_cut(target,&local,v3(post.root.pos),post.root.yaw);}
+                speed::measure_arm(target,&world,&pending);
                 if let [Some(l),Some(r)]=target.rig.ankles(&world) {
                     if let Some(player)=motion.players.get(&post.actor) {
                         info(&format!("STEP {:.5} {:.3} {:.3} {:.3} {:.3} {:.3} {:.3} {:.3} {:.3} {} {:.5} {:.4} {}",
@@ -5708,6 +5772,11 @@ impl CodeModV04 for MotionOverhaul {
                 speed::open_palm(target,&mut local,time,&mut hand_mask,pending.right_palm);
                 mask = Some(hand_mask);
             }
+            if post.actor==PLAYER && pending.lock_feet && !pending.arms_to_game && !pending.reacting && !pending.aiming {
+                let mut fingers=bones.clone();
+                speed::grip(target,&mut local,&pending,&mut fingers);
+                mask=Some(fingers);
+            }
             let pose = local
                 .into_iter()
                 .map(|(r, p)| BonePose {
@@ -5728,6 +5797,10 @@ impl Default for Pending {
     fn default() -> Self {
         Self {
             absorb: 0.0,
+            carry: Carry::Free,
+            combat: false,
+            melee: false,
+            reload: false,
             sliding: false,
             slide_pre: 0.0,
             slide_blend: 1.0,

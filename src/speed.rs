@@ -1386,6 +1386,237 @@ pub(super) fn posture(t: &Target, pose: &mut [(Q, V3)], p: &super::Pending, brea
     ));
 }
 
+pub(super) fn measure_arm(t: &Target, w: &[(Q, V3)], p: &super::Pending) {
+    if p.plant.is_some() || !p.lock_feet {
+        return;
+    }
+    let side = t.rig.right(p.adjust.yaw);
+    let front = v3(-side.y, side.x, 0.);
+    let mut line = String::new();
+    for (sign, s) in [(-1., "L"), (1., "R")] {
+        let at = |n: &str| {
+            t.names
+                .iter()
+                .position(|name| name == &format!("Bip01 {s} {n}"))
+                .map(|i| w[i].1)
+        };
+        let (Some(a), Some(b), Some(c), Some(thigh)) =
+            (at("UpperArm"), at("Forearm"), at("Hand"), at("Thigh"))
+        else {
+            return;
+        };
+        let u = a - b;
+        let v = c - b;
+        let elbow = (u.dot(v) / (u.length() * v.length()))
+            .clamp(-1., 1.)
+            .acos()
+            .to_degrees();
+        line += &format!(
+            " {s} {:.3} {:.3} {elbow:.1} {:.3}",
+            (c.z - a.z) / t.rig.scale,
+            (c - a).dot(front) / t.rig.scale,
+            sign * (c - thigh).dot(side) / t.rig.scale
+        );
+    }
+    super::info(&format!("arm{line}"));
+}
+
+/// Build an anatomical frame from the direction of the fingers and the
+/// little-to-index knuckle vector. The axes mirror naturally between hands.
+/// The radial side points forward at rest and up as the fist drives forward.
+fn arm_frame(axis: V3, radial: V3) -> Option<Q> {
+    let along = axis.normalized()?;
+    let thumb = (radial - along * along.dot(radial)).normalized()?;
+    Some(Q::from_basis(thumb, along, thumb.cross(along)))
+}
+
+pub(super) fn neutral_arms(t: &Target, pose: &mut [(Q, V3)], p: &super::Pending) {
+    if !p.lock_feet || p.plant.is_some() || p.slide_blend < 0.999 {
+        return;
+    }
+    let ease = |u: f32| {
+        let u = u.clamp(0., 1.);
+        u * u * (3. - 2. * u)
+    };
+    let idle = (1. - ease((p.speed / t.rig.scale - 0.10) / 1.75)) * (1. - p.sneak_mix);
+    let rest = t.rig.rest_world();
+    let world = t.rig.world_pose(pose);
+    let right = t.rig.right(p.adjust.yaw);
+    let yaw = Q::from_axis_angle(v3(0., 0., 1.), p.adjust.yaw);
+    for (sign, side) in [(-1.0, "L"), (1.0, "R")] {
+        let find = |suffix: &str| {
+            let name = format!("Bip01 {side} {suffix}");
+            t.names.iter().position(|n| n == &name)
+        };
+        let (Some(cl), Some(u), Some(e), Some(h), Some(j), Some(k), Some(l)) = (
+            find("Clavicle"),
+            find("UpperArm"),
+            find("Forearm"),
+            find("Hand"),
+            find("Finger1"),
+            find("Finger2"),
+            find("Finger4"),
+        ) else {
+            continue;
+        };
+        let Some(parent) = t.rig.parent(cl) else {
+            continue;
+        };
+        let direction = |i: usize, child: usize, d: V3| {
+            let bind = (rest[child].1 - rest[i].1).normalized().unwrap_or(right);
+            yaw * Q::between(bind, d.normalized().unwrap_or(bind)) * rest[i].0
+        };
+        // Release the retracted scapula. Both elbows sit just forward
+        // of the lateral seam with a soft bend and relaxed turnout.
+        let collar = world[cl]
+            .0
+            .nlerp(direction(cl, u, v3(sign, 0.09, -0.24)), idle);
+        let mut upper = world[u]
+            .0
+            .nlerp(direction(u, e, v3(sign * 0.135, 0.048, -1.)), idle);
+        let mut fore = world[e]
+            .0
+            .nlerp(direction(e, h, v3(sign * 0.01, 0.31, -1.)), idle);
+        if let Some(phase) = p.drive {
+            // The SOMA dash has its left foot in stance near phase 0.6.
+            // Guide the swing opposite the trailing foot. Keep the elbow
+            // outside the jacket and retain the source's wrist timing.
+            let phi = (phase - 0.835) * std::f32::consts::TAU;
+            let amount = ease((p.speed / t.rig.scale - 4.35) / 1.75);
+            let drive = -sign * phi.cos();
+            let a = (-3. + 61. * drive).to_radians();
+            let b = (86. - sign * 65. * (phi - 0.18).cos()).to_radians();
+            let guide = |q: Q, start: usize, end: usize, d: V3| {
+                // Both endpoints are in bind-world coordinates. Apply the
+                // world delta, not the absolute joint rotation.
+                let from = (q * rest[start].0.conj())
+                    .rotate((rest[end].1 - rest[start].1).normalized().unwrap_or(right));
+                let to = yaw.rotate(d.normalized().unwrap_or(right));
+                let target = from.lerp(to, 0.84 * amount).normalized().unwrap_or(from);
+                Q::between(from, target) * q
+            };
+            upper = guide(
+                upper,
+                u,
+                e,
+                v3(
+                    sign * (0.195 + (if sign < 0. { 0.106 } else { 0.071 }) * (-drive).max(0.)),
+                    a.sin(),
+                    -a.cos(),
+                ),
+            );
+            fore = guide(fore, e, h, v3(-sign * 0.155, b.sin(), -b.cos()));
+        }
+        let axis =
+            (fore * rest[e].0.conj()).rotate((rest[h].1 - rest[e].1).normalized().unwrap_or(right));
+        let radial = rest[j].1 - rest[l].1;
+        let (Some(bind_fore), Some(bind_hand), Some(want)) = (
+            arm_frame(rest[h].1 - rest[e].1, radial),
+            arm_frame(rest[k].1 - rest[h].1, radial),
+            arm_frame(axis, right.cross(axis)),
+        ) else {
+            continue;
+        };
+        // Roll around the forearm's own axis. No changes to the elbow,
+        // wrist position or the distance to the advancing knee.
+        let neutral = want * bind_fore.conj() * rest[e].0;
+        let lower = fore.nlerp(neutral, 0.76);
+        let hand = want * bind_hand.conj() * rest[h].0;
+        for (i, rotation) in [
+            (cl, world[parent].0.conj() * collar),
+            (u, collar.conj() * upper),
+            (e, upper.conj() * lower),
+            (h, lower.conj() * hand),
+        ] {
+            pose[i].0 = rotation.normalized();
+        }
+    }
+}
+
+/// Ensures the free left arm in a 1H pistol stance never clips into the belt,
+/// pelvis, torso, or left thigh when not aiming or reloading.
+pub(super) fn clear_left_pistol_arm(
+    t: &Target,
+    pose: &mut [(Q, V3)],
+    p: &super::Pending,
+    blend: f32,
+) {
+    if blend <= 0.001 || !super::ONE_HANDED_GUNS.contains(&p.weapon_type.as_str()) {
+        return;
+    }
+    let idx = |name: &str| t.names.iter().position(|n| n == name);
+    let (Some(pel), Some(sp1), Some(th), Some(cl), Some(u), Some(e), Some(h)) = (
+        idx("Bip01 Pelvis"),
+        idx("Bip01 Spine1"),
+        idx("Bip01 L Thigh"),
+        idx("Bip01 L Clavicle"),
+        idx("Bip01 L UpperArm"),
+        idx("Bip01 L Forearm"),
+        idx("Bip01 L Hand"),
+    ) else {
+        return;
+    };
+    let Some(parent) = t.rig.parent(cl) else {
+        return;
+    };
+    let world = t.rig.world_pose(pose);
+    let rest = t.rig.rest_world();
+    let scale = t.rig.scale;
+    let right = t.rig.right(p.adjust.yaw);
+    let up = v3(0., 0., 1.);
+    let front = up.cross(right);
+    let torso_mid = world[pel].1.lerp(world[sp1].1, 0.35);
+    let th_pos = world[th].1;
+
+    let mut min_body_lat = f32::MAX;
+    let mut min_th_lat = f32::MAX;
+    for pt in [world[e].1, world[e].1.lerp(world[h].1, 0.5), world[h].1] {
+        let lat = (pt - torso_mid).dot(-right) / scale;
+        let fwd = (pt - torso_mid).dot(front) / scale;
+        let body_req = if fwd > 0.22 { 0.165 } else { 0.225 };
+        min_body_lat = min_body_lat.min(lat + (0.225 - body_req));
+        if pt.z < th_pos.z + 0.24 * scale && fwd > -0.10 {
+            min_th_lat = min_th_lat.min((pt - th_pos).dot(-right) / scale);
+        }
+    }
+    let deficit = (0.235 - min_body_lat).max(0.135 - min_th_lat).max(0.);
+    if deficit <= 0.001 {
+        return;
+    }
+    let k = deficit / 0.085;
+    let u_ease = k.clamp(0., 1.);
+    let need = u_ease * u_ease * (3. - 2. * u_ease) * blend.clamp(0., 1.);
+    if need <= 0.001 {
+        return;
+    }
+    let direction = |i: usize, child: usize, d: V3| {
+        let bind = (rest[child].1 - rest[i].1).normalized().unwrap_or(right);
+        Q::between(bind, d.normalized().unwrap_or(bind)) * rest[i].0
+    };
+    let collar = world[cl].0.nlerp(
+        direction(cl, u, -right * 0.96 + front * 0.09 - up * 0.24),
+        0.35 * need,
+    );
+    let upper = world[u].0.nlerp(
+        direction(u, e, -right * 0.28 + front * 0.08 - up * 0.96),
+        (0.82 * need).min(1.),
+    );
+    let fore = world[e].0.nlerp(
+        direction(e, h, -right * 0.12 + front * 0.42 - up * 0.90),
+        (0.88 * need).min(1.),
+    );
+    let hand = (fore * world[e].0.conj() * world[h].0).normalized();
+    for (i, rotation) in [
+        (cl, world[parent].0.conj() * collar),
+        (u, collar.conj() * upper),
+        (e, upper.conj() * fore),
+        (h, fore.conj() * hand),
+    ] {
+        pose[i].0 = rotation.normalized();
+    }
+}
+
+// Match the loaded foot to a grounded frame of the actual sprint cycle.
 pub(super) fn touch_phase(clip: &motion_core::bank::Clip, side: usize) -> f32 {
     clip.feet
         .iter()
@@ -1397,6 +1628,50 @@ pub(super) fn touch_phase(clip: &motion_core::bank::Clip, side: usize) -> f32 {
 /// SOMA's predicted joints stop at the wrist. Close the rest-pose
 /// fingers toward the palm around the anatomical knuckle axis, and
 /// leave the support hand free to reach for a beam.
+pub(super) fn grip(t: &Target, pose: &mut [(Q, V3)], p: &super::Pending, mask: &mut Vec<u32>) {
+    if p.plant.is_some() || !p.lock_feet {
+        return;
+    }
+    let w = (0.34 + 0.66 * ((p.speed / t.rig.scale - 3.2) / 2.1).clamp(0., 1.))
+        .max(0.34 + 0.47 * p.sneak_mix);
+    let rest = t.rig.rest_world();
+    for (side, sign) in [("L", -1.), ("R", 1.)] {
+        let prefix = format!("Bip01 {side} Finger");
+        let index = |s: &str| t.names.iter().position(|n| n == &format!("{prefix}{s}"));
+        let (Some(a), Some(b)) = (index("1"), index("4")) else {
+            continue;
+        };
+        let Some(axis) = (rest[a].1 - rest[b].1).normalized() else {
+            continue;
+        };
+        for finger in 1..=4 {
+            for (suffix, degrees) in [("", 37.0_f32), ("1", 56.), ("2", 32.)] {
+                let Some(i) = index(&format!("{finger}{suffix}")) else {
+                    continue;
+                };
+                let Some(parent) = t.rig.parent(i) else {
+                    continue;
+                };
+                if !mask.contains(&(i as u32)) {
+                    mask.push(i as u32);
+                }
+                let curl = Q::from_axis_angle(
+                    axis,
+                    sign * (degrees
+                        + if p.sprint {
+                            8.
+                        } else {
+                            (finger as f32 - 2.) * 2. * p.sneak_mix
+                        })
+                    .to_radians(),
+                );
+                let goal = rest[parent].0.conj() * curl * rest[i].0;
+                pose[i].0 = pose[i].0.nlerp(goal.normalized(), w);
+            }
+        }
+    }
+}
+
 pub(super) fn sweep(t: &Target, pose: &[(Q, V3)], anchor: V3, time: f32) {
     let w = t.rig.world_pose(pose);
     for side in ["L", "R"] {
@@ -1955,8 +2230,54 @@ mod tests {
     }
 
     #[test]
-    fn plant_hand_open_palm_populates_mask_within_bounds() {
+    fn clear_left_pistol_arm_separates_clipping_offhand() {
         let (t, mut pose) = test_human();
+        let p = Pending {
+            arms_to_game: true,
+            weapon_type: "1hp".to_string(),
+            ..Pending::default()
+        };
+        // Pull left upper arm & forearm inward (+X, -Z) across the pelvis/thigh.
+        let lu = idx(&t, "Bip01 L UpperArm");
+        let le = idx(&t, "Bip01 L Forearm");
+        pose[lu].0 = Q::between(v3(-1., 0., 0.), v3(0.25, 0.15, -0.95).normalized().unwrap());
+        pose[le].0 = Q::from_axis_angle(v3(0., 1., 0.), -0.35);
+        let before = t.rig.world_pose(&pose);
+        let lh = idx(&t, "Bip01 L Hand");
+        let pel = idx(&t, "Bip01 Pelvis");
+        let before_lat = (before[pel].1.x - before[lh].1.x) / t.rig.scale;
+        assert!(
+            before_lat < 0.20,
+            "test setup should start clipped inward: before_lat={before_lat:.3}"
+        );
+
+        clear_left_pistol_arm(&t, &mut pose, &p, 1.0);
+        let after = t.rig.world_pose(&pose);
+        let after_lat = (after[pel].1.x - after[lh].1.x) / t.rig.scale;
+        assert!(
+            after_lat > before_lat + 0.04,
+            "offhand clearance did not move arm outward: before={before_lat:.3} after={after_lat:.3}"
+        );
+
+        // Non-1H weapon leaves the pose untouched.
+        let mut p2 = p.clone();
+        p2.weapon_type = "2hrifle".to_string();
+        let snapshot = pose.clone();
+        clear_left_pistol_arm(&t, &mut pose, &p2, 1.0);
+        assert_eq!(pose, snapshot);
+    }
+
+    #[test]
+    fn plant_hand_open_palm_and_grip_populate_masks_within_bounds() {
+        let (t, mut pose) = test_human();
+        let p = Pending {
+            speed: 4.5 * t.rig.scale,
+            lock_feet: true,
+            ..Pending::default()
+        };
+        let mut mask = Vec::new();
+        grip(&t, &mut pose, &p, &mut mask);
+        assert!(!mask.is_empty(), "grip should mask curled finger joints");
 
         let mut palm_mask = Vec::new();
         open_palm(&t, &mut pose, 0.35, &mut palm_mask, false);

@@ -2,7 +2,7 @@
 //! Local player layers, evaluated after locomotion and before final terrain IK.
 use super::{info, spatial_query, Pending, Target, Vec3, Q, V3};
 use motion_core::{
-    athletic::{self, smooth, Spring, Turn},
+    athletic::{self, smooth, Carry, Spring, Turn},
     math::v3,
     retarget::two_bone,
     sim::wrap,
@@ -53,11 +53,28 @@ pub(super) struct Layers {
     lateral_dir: Spring,
     air_age: f32,
     clock: f32,
+    reverse_swing: bool,
+    head_relative: Option<Q>,
+    neck_relative: Option<Q>,
+    passing: Spring,
+    previous_feet: Option<[V3; 2]>,
+    step_lift: [Spring; 2],
+    clearance_lift: [f32; 2],
     tip: Option<u32>,
     look: [Spring; 2],
     last_view: Option<f32>,
     orbit_idle: f32,
+    lean: Spring,
+    wall: Spring,
     slope: Spring,
+    ready: Spring,
+    aim: Spring,
+    attack: Option<f32>,
+    cover_pin: Option<(usize, V3)>,
+    cover_pins: [Option<V3>; 2],
+    last_mode: Option<(Carry, bool, bool)>,
+    touch: Option<V3>,
+    reloading: Spring,
     roll_plant: Option<V3>,
     roll_handoff_pin: Option<(V3, Q)>,
     post_roll_age: Option<f32>,
@@ -76,7 +93,10 @@ fn cast(root: V3, yaw: f32, scale: f32, start: V3, end: V3) -> Option<(V3, V3)> 
 }
 impl Layers {
     pub(super) fn lifts(&self) -> [f32; 2] {
-        self.turn.height
+        [
+            self.turn.height[0].max(self.clearance_lift[0]),
+            self.turn.height[1].max(self.clearance_lift[1]),
+        ]
     }
     fn orient(
         &mut self,
@@ -235,11 +255,160 @@ impl Layers {
             }
         }
     }
-    fn slope_posture(&mut self, t: &Target, pose: &mut [Pose], p: &Pending, dt: f32) {
+    fn environment(
+        &mut self,
+        t: &Target,
+        pose: &mut [Pose],
+        p: &Pending,
+        root: V3,
+        yaw: f32,
+        dt: f32,
+    ) {
         let scale = t.rig.scale;
         let speed = p.speed / scale;
+        let low = p.crouched || p.aiming;
+        let mut edge = 0.;
+        let mut touch = 0.;
+        if p.lock_feet && speed < 2.1 {
+            let z = if p.crouched { 1.03 } else { 1.36 };
+            if low {
+                let d = [-0.40, 0., 0.40].map(|x| {
+                    cast(root, yaw, scale, v3(x, 0., z), v3(x, 1.15, z))
+                        .filter(|(_, n)| n.z.abs() < 0.35)
+                        .map(|(h, _)| h.y)
+                });
+                edge = athletic::corner(d);
+            }
+            if speed > 0.18 && !p.aiming && !p.reload && edge == 0. {
+                for sign in [-1., 1.] {
+                    if p.carry.hands(false, false)[usize::from(sign > 0.)] {
+                        continue;
+                    }
+                    if let Some((at, n)) =
+                        cast(root, yaw, scale, v3(0., 0.12, z), v3(sign * 0.59, 0.12, z))
+                    {
+                        if n.z.abs() < 0.3 && n.x * sign < -0.55 && at.x.abs() > 0.22 {
+                            touch = sign;
+                            self.touch = Some((at + n * 0.065) * scale);
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        let lean = self.lean.step(edge, dt, 9.0);
+        let wall = self.wall.step(touch, dt, 14.);
         let right = t.rig.right(p.adjust.yaw);
         let forward = UP.cross(right);
+        if lean.abs() > 0.01 {
+            let breath_wave = (self.clock * 2.25).sin();
+            let breath_hi = (self.clock * 4.5).cos();
+            let angle = lean * (0.34 + 0.030 * breath_wave + 0.009 * breath_hi);
+            let turn = Q::from_axis_angle(UP, -yaw);
+            let base_w = t.rig.world_pose(pose);
+            let base_feet = t.rig.ankles(&base_w);
+            if speed < 0.45 {
+                for i in 0..2 {
+                    if let Some(at) = base_feet[i] {
+                        let pin = *self.cover_pins[i].get_or_insert_with(|| root + turn.rotate(at));
+                        let dest = turn.conj().rotate(pin - root);
+                        if (dest - at).length() >= 0.22 * scale {
+                            self.cover_pins[i] = None;
+                        }
+                    }
+                }
+            } else {
+                self.cover_pins = [None; 2];
+            }
+            shift(
+                t,
+                pose,
+                right
+                    * (lean * scale * (0.076 + 0.013 * lean.signum() * (self.clock * 1.85).sin()))
+                    - UP * (scale * (0.028 * lean.abs() + 0.006 * breath_hi)),
+            );
+            let mut pin_goals = base_feet;
+            for i in 0..2 {
+                if let (Some(at), Some(pin)) = (base_feet[i], self.cover_pins[i]) {
+                    let dest = turn.conj().rotate(pin - root);
+                    if (dest - at).length() < 0.22 * scale {
+                        pin_goals[i] = Some(v3(dest.x, dest.y, at.z));
+                    }
+                }
+            }
+            t.rig.place_ankles(pose, pin_goals, right);
+            for (bone, k) in [
+                ("Bip01 Spine", 0.43),
+                ("Bip01 Spine1", 0.36),
+                ("Bip01 Spine2", 0.21),
+            ] {
+                rotate(t, pose, bone, Q::from_axis_angle(forward, angle * k));
+            }
+            let chest_breath = 0.036 * lean.abs() * (self.clock * 2.25 + 0.6).sin();
+            rotate(
+                t,
+                pose,
+                "Bip01 Spine2",
+                Q::from_axis_angle(right, chest_breath),
+            );
+            let asym = 0.020 * lean.abs() * breath_wave;
+            for (sign, bone) in [
+                (-1.0_f32, "Bip01 L Clavicle"),
+                (1.0_f32, "Bip01 R Clavicle"),
+            ] {
+                rotate(
+                    t,
+                    pose,
+                    bone,
+                    Q::from_axis_angle(right, -0.42 * chest_breath + sign * asym)
+                        * Q::from_axis_angle(forward, -0.18 * angle),
+                );
+            }
+            rotate(
+                t,
+                pose,
+                "Bip01 Neck",
+                Q::from_axis_angle(forward, -0.14 * angle),
+            );
+            rotate(
+                t,
+                pose,
+                "Bip01 Head",
+                Q::from_axis_angle(forward, -0.38 * angle)
+                    * Q::from_axis_angle(right, -0.55 * chest_breath),
+            );
+            if speed < 0.45 && edge != 0. {
+                let leg = usize::from(edge < 0.);
+                let w = t.rig.world_pose(pose);
+                if let Some(at) = t.rig.ankles(&w)[leg] {
+                    if self.cover_pin.is_none_or(|(i, _)| i != leg) {
+                        self.cover_pin = Some((leg, root + turn.rotate(at)));
+                        info(&format!("peek side={edge}"));
+                    }
+                    if let Some((_, pin)) = self.cover_pin {
+                        let dest = turn.conj().rotate(pin - root);
+                        if (dest - at).length() < 0.19 * scale {
+                            let mut targets = [None; 2];
+                            targets[leg] = Some(at.lerp(dest, lean.abs()));
+                            t.rig.place_ankles(pose, targets, right);
+                        } else {
+                            self.cover_pin = None;
+                        }
+                    }
+                }
+            } else {
+                self.cover_pin = None;
+            }
+        } else {
+            self.cover_pin = None;
+            self.cover_pins = [None; 2];
+        }
+        if let Some(at) = self
+            .touch
+            .filter(|_| wall.abs() > 0.025 && !p.reload && !p.aiming)
+        {
+            reach(t, pose, wall > 0., at, 0.86 * wall.abs());
+        }
         let grade = self.slope.step(
             if p.lock_feet && !p.crouched && speed > 0.6 {
                 p.grade
@@ -266,6 +435,192 @@ impl Layers {
             t.rig.place_ankles(pose, feet, right);
         }
     }
+    fn combat(&mut self, t: &Target, pose: &mut [Pose], p: &Pending, dt: f32) {
+        let mode = (p.carry, p.aiming, p.reload);
+        if self.last_mode != Some(mode) {
+            self.last_mode = Some(mode);
+            info(&format!(
+                "layer carry={:?} ads={} reload={}",
+                p.carry, p.aiming, p.reload
+            ));
+        }
+        let ready = self.ready.step(if p.combat { 1. } else { 0. }, dt, 12.);
+        let aim = self.aim.step(if p.aiming { 1. } else { 0. }, dt, 27.);
+        let reload = self.reloading.step(if p.reload { 1. } else { 0. }, dt, 16.);
+        if p.melee {
+            self.reverse_swing = !self.reverse_swing;
+            self.attack = Some(0.);
+            info("melee windup");
+        }
+        let right = t.rig.right(p.adjust.yaw);
+        let front = UP.cross(right);
+        let tuck = if p.sprint || p.sliding || p.plant.is_some() {
+            1.
+        } else {
+            0.
+        };
+        // Preserve the engine hand-to-prop transforms as a unit. ADS and
+        // reloading hand control pass continuously to the authored game pose.
+        if p.arms_to_game {
+            let carry = match p.carry {
+                Carry::Single => -0.31 + 0.24 * ready + 0.15 * tuck,
+                Carry::Long => -0.14 + 0.09 * ready + 0.24 * tuck,
+                Carry::Guard | Carry::HeavyGuard => 0.11 + 0.09 * ready,
+                Carry::Free => 0.,
+            };
+            let q = Q::from_axis_angle(right, carry * (1. - aim) * (1. - reload));
+            if matches!(p.carry, Carry::Long | Carry::HeavyGuard) {
+                rotate(t, pose, "Bip01 Spine2", q);
+            } else {
+                rotate(t, pose, "Bip01 R UpperArm", q);
+            }
+            if reload > 0.01 && !p.aiming {
+                rotate(
+                    t,
+                    pose,
+                    "Bip01 Spine1",
+                    Q::from_axis_angle(right, -0.055 * reload * (1. - aim)),
+                );
+                rotate(
+                    t,
+                    pose,
+                    "Bip01 Neck",
+                    Q::from_axis_angle(right, 0.035 * reload * (1. - aim)),
+                );
+            }
+            if p.carry == Carry::Long && p.plant.is_none() && !p.reacting && self.attack.is_none() {
+                let move_w = ((p.speed / t.rig.scale - 0.12) / 2.0).clamp(0., 1.);
+                let stride = match t.rig.ankles(&t.rig.world_pose(pose)) {
+                    [Some(l), Some(r)] => ((r - l).dot(front) / t.rig.scale).clamp(-0.5, 0.5),
+                    _ => 0.,
+                };
+                let soft = (1. - 0.72 * aim) * (1. - 0.85 * reload);
+                let breath = (self.clock * 2.45).sin() * (0.4 + 0.6 * move_w);
+                rotate(
+                    t,
+                    pose,
+                    "Bip01 Spine1",
+                    Q::from_axis_angle(UP, 0.048 * stride * move_w * soft)
+                        * Q::from_axis_angle(right, 0.022 * breath * soft),
+                );
+                rotate(
+                    t,
+                    pose,
+                    "Bip01 Spine2",
+                    Q::from_axis_angle(UP, 0.035 * stride * move_w * soft)
+                        * Q::from_axis_angle(front, 0.024 * stride * move_w * soft),
+                );
+                for (sign, bone) in [
+                    (-1.0_f32, "Bip01 L Clavicle"),
+                    (1.0_f32, "Bip01 R Clavicle"),
+                ] {
+                    rotate(
+                        t,
+                        pose,
+                        bone,
+                        Q::from_axis_angle(
+                            front,
+                            (sign * 0.026 * stride * move_w + 0.014 * breath) * soft,
+                        ),
+                    );
+                }
+            }
+        }
+        if let Some(raw_age) = self.attack {
+            let first = self.reverse_swing;
+            let (w, settle, step_u) = athletic::melee_profile(raw_age, first);
+            let opening_coil = if !first {
+                smooth(raw_age / 0.10) * smooth((0.26 - raw_age) / 0.14)
+            } else {
+                0.
+            };
+            let heavy = p.carry == Carry::HeavyGuard;
+            let angle = w * if heavy {
+                if first {
+                    0.62
+                } else {
+                    -0.58
+                }
+            } else if first {
+                0.54
+            } else {
+                -0.52
+            };
+            let pitch = if first { -0.18 } else { 0.10 };
+            let chest_pitch = if first { -0.16 } else { 0.16 };
+            let chest_roll = if first { -0.18 } else { 0.25 };
+            let feet = t.rig.ankles(&t.rig.world_pose(pose));
+            rotate(
+                t,
+                pose,
+                "Bip01 Pelvis",
+                Q::from_axis_angle(UP, angle * if first { 0.52 } else { 0.48 }),
+            );
+            rotate(
+                t,
+                pose,
+                "Bip01 Spine1",
+                Q::from_axis_angle(UP, angle * if first { 0.62 } else { 0.64 })
+                    * Q::from_axis_angle(right, pitch * w - 0.11 * opening_coil),
+            );
+            rotate(
+                t,
+                pose,
+                "Bip01 Spine2",
+                Q::from_axis_angle(
+                    UP,
+                    angle * if first { 0.34 } else { 0.46 }
+                        + (if first { -0.11 } else { 0.14 }) * settle,
+                ) * Q::from_axis_angle(front, chest_roll * w - 0.12 * opening_coil)
+                    * Q::from_axis_angle(
+                        right,
+                        chest_pitch * w
+                            - if first { 0.08 } else { 0.11 } * settle
+                            - 0.08 * opening_coil,
+                    ),
+            );
+            if !first {
+                rotate(
+                    t,
+                    pose,
+                    "Bip01 Neck",
+                    Q::from_axis_angle(UP, -0.24 * angle)
+                        * Q::from_axis_angle(right, 0.12 * opening_coil),
+                );
+            }
+            if p.lock_feet && p.speed < 2.5 * t.rig.scale {
+                let mut targets = feet;
+                let lead = usize::from(!first);
+                if let Some(at) = feet[lead] {
+                    targets[lead] = Some(
+                        at + ((front * (if first { 0.34 } else { 0.19 })
+                            + right * if lead == 0 { -0.085 } else { 0.155 })
+                            * step_u
+                            + UP * ((if first { 0.095 } else { 0.072 })
+                                * (std::f32::consts::PI * step_u).sin()))
+                            * t.rig.scale,
+                    );
+                }
+                if let Some(b) = index(t, "Bip01 NonAccum") {
+                    if let Some(parent) = t.rig.parent(b) {
+                        let wld = t.rig.world_pose(pose);
+                        let lunge = if first {
+                            front * 0.145 - right * 0.060 - UP * 0.062
+                        } else {
+                            front * 0.070 + right * 0.115 - UP * (0.036 + 0.042 * opening_coil)
+                        };
+                        pose[b].1 = pose[b].1
+                            + wld[parent].0.conj().rotate(
+                                lunge * ((step_u + 0.65 * opening_coil).min(1.0) * t.rig.scale),
+                            );
+                    }
+                }
+                t.rig.place_ankles(pose, targets, right);
+            }
+            let max_age = if first { 0.70 } else { 0.72 };
+            self.attack = (raw_age + dt < max_age).then_some(raw_age + dt);
+        }
+    }
     #[allow(clippy::too_many_arguments)]
     pub(super) fn apply(
         &mut self,
@@ -282,9 +637,49 @@ impl Layers {
         }
         if p.lock_feet && !p.sliding && p.plant.is_none() && p.slide_blend > 0.95 {
             self.orient(t, pose, p, yaw, dt, bank);
-            self.slope_posture(t, pose, p, dt);
+            self.environment(t, pose, p, root, yaw, dt);
         } else {
             self.turn = Turn::default();
+            self.cover_pin = None;
+            self.cover_pins = [None; 2];
+        }
+        self.combat(t, pose, p, dt);
+        if p.carry == Carry::Long && p.plant.is_none() {
+            if let Some(chest) = index(t, "Bip01 Spine2") {
+                if let Some(neck) = index(t, "Bip01 Neck") {
+                    let world = t.rig.world_pose(pose);
+                    let rel = world[chest].0.conj() * world[neck].0;
+                    let follow = self
+                        .neck_relative
+                        .unwrap_or(rel)
+                        .nlerp(rel, 1. - (-dt * 11.5).exp());
+                    self.neck_relative = Some(follow);
+                    rotate(
+                        t,
+                        pose,
+                        "Bip01 Neck",
+                        world[chest].0 * follow * world[neck].0.conj(),
+                    );
+                }
+                if let Some(head) = index(t, "Bip01 Head") {
+                    let world = t.rig.world_pose(pose);
+                    let rel = world[chest].0.conj() * world[head].0;
+                    let follow = self
+                        .head_relative
+                        .unwrap_or(rel)
+                        .nlerp(rel, 1. - (-dt * 9.0).exp());
+                    self.head_relative = Some(follow);
+                    rotate(
+                        t,
+                        pose,
+                        "Bip01 Head",
+                        world[chest].0 * follow * world[head].0.conj(),
+                    );
+                }
+            }
+        } else {
+            self.head_relative = None;
+            self.neck_relative = None;
         }
         if p.absorb > 0. && p.lock_feet {
             let w = smooth((0.56 - p.absorb + dt) / 0.14) * smooth(p.absorb / 0.42);
@@ -300,7 +695,7 @@ impl Layers {
             }
             rotate(t, pose, "Bip01 Spine", Q::from_axis_angle(right, -0.52 * w));
             t.rig.place_ankles(pose, feet, right);
-            if !p.arms_to_game {
+            if p.carry == Carry::Free {
                 for side in [-1., 1.] {
                     reach(
                         t,
@@ -315,6 +710,94 @@ impl Layers {
         if let Some((points, phase)) = p.ledge {
             mantle(t, pose, root, yaw, points, phase);
         }
+    }
+
+    /// Run after all of the horizontal locks, including the cover pin.
+    pub(super) fn passing_feet(
+        &mut self,
+        t: &Target,
+        pose: &mut [Pose],
+        p: &Pending,
+        dt: f32,
+        root: V3,
+        yaw: f32,
+    ) {
+        let scale = t.rig.scale;
+        let lateral = p.lock_feet
+            && !p.sprint
+            && p.plant.is_none()
+            && !p.sliding
+            && !p.reacting
+            && p.arms_to_game
+            && p.carry == Carry::Single
+            && p.aiming;
+        let amount = self.passing.step(if lateral { 1. } else { 0. }, dt, 32.);
+        self.clearance_lift = [0.; 2];
+        if !lateral && (amount < 0.01 || !p.lock_feet || p.sprint || p.reacting) {
+            self.previous_feet = None;
+            self.step_lift = Default::default();
+            return;
+        }
+        let right = t.rig.right(p.adjust.yaw);
+        let mut measured = [0.; 2];
+        for iteration in 0..3 {
+            let w = t.rig.world_pose(pose);
+            let [Some(l), Some(r)] = t.rig.ankles(&w) else {
+                return;
+            };
+            let toes = ["Bip01 L Toe0", "Bip01 R Toe0"].map(|name| index(t, name).map(|i| w[i].1));
+            let [Some(lt), Some(rt)] = toes else { return };
+            // Include forefoot and an extrapolated toe cap on both tracks.
+            let lo = l.dot(right).max((lt + (lt - l) * 0.25).dot(right));
+            let hi = r.dot(right).min((rt + (rt - r) * 0.25).dot(right));
+            let gap = (hi - lo) / scale;
+            if iteration == 0 {
+                measured[0] = gap;
+            }
+            measured[1] = gap;
+            let mid = (lo + hi) * 0.5 / scale;
+            let center = (mid.clamp(-0.103, 0.103) - mid) * smooth(p.lateral.abs() / 0.5);
+            if (gap >= 0.146 && center.abs() < 0.001) || iteration == 2 {
+                break;
+            }
+            let [a, b] = athletic::passing_offsets(gap, [l.z / scale, r.z / scale]);
+            // Resolve the rare case where the raw step has already passed the
+            // centre line. Split the residual so the pelvis stays over support.
+            let residual =
+                (mid + center + (a + b) * 0.5).clamp(-0.103, 0.103) - mid - (a + b) * 0.5;
+            let weight = if lateral { 1. } else { amount };
+            t.rig.place_ankles(
+                pose,
+                [
+                    Some(l + right * ((a + residual) * weight * scale)),
+                    Some(r + right * ((b + residual) * weight * scale)),
+                ],
+                right,
+            );
+        }
+        if let [Some(l), Some(r)] = t.rig.ankles(&t.rig.world_pose(pose)) {
+            let world = [l, r].map(|v| root + Q::from_axis_angle(UP, -yaw).rotate(v));
+            if let Some(old) = self.previous_feet.replace(world) {
+                let [a, b] = [0, 1].map(|i| {
+                    (world[i] - old[i])
+                        .dot(Q::from_axis_angle(UP, -yaw).rotate(right))
+                        .abs()
+                        / (dt.max(0.001) * scale)
+                });
+                let v = smooth((p.lateral.abs() - 0.08) / 0.51);
+                let mut lift = [0.; 2];
+                for i in 0..2 {
+                    let free = if i == 0 { a - b } else { b - a };
+                    lift[i] = self.step_lift[i].step(v * smooth(free / 1.35), dt, 32.);
+                }
+                let free = usize::from(lift[1] > lift[0]);
+                self.clearance_lift[free] = 0.067 * (lift[free] - lift[1 - free]).max(0.);
+            }
+        }
+        info(&format!(
+            "PASS2 {:.4} {:.4} {:.4}",
+            measured[0], measured[1], p.lateral
+        ));
     }
 
     pub(super) fn shape_steps(
@@ -758,7 +1241,7 @@ impl Layers {
             pose,
             (right * (support * 0.044 * rev_soft) - UP * 0.036) * (weight * scale),
         );
-        if side > 0.01 && !p.aiming {
+        if side > 0.01 && !p.aiming && !p.reload {
             let armed_soft = if p.arms_to_game { 0.40 } else { 1.0 };
             let sway_roll = -0.085 * support * side * armed_soft * rev_soft;
             let twist = 0.095 * stride_fb * side * armed_soft;
@@ -1239,7 +1722,7 @@ fn clear_lip(t: &Target, pose: &mut [Pose], edge: V3, front: V3, right: V3) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_human;
+    use crate::{test_human, Pending};
 
     fn idx(t: &Target, name: &str) -> usize {
         t.names.iter().position(|n| n == name).unwrap()
@@ -1280,5 +1763,68 @@ mod tests {
             clearance >= 0.185,
             "clear_lip left knee too close to edge: clearance={clearance:.4} p={p:?}"
         );
+    }
+
+    #[test]
+    fn passing_feet_separates_narrow_ads_stance() {
+        let (t, mut pose) = test_human();
+        let lt = idx(&t, "Bip01 L Thigh");
+        let rt = idx(&t, "Bip01 R Thigh");
+        // Cross both thighs inward so lateral foot gap < 0.146 m.
+        pose[lt].0 = Q::from_axis_angle(v3(0., 1., 0.), 0.16);
+        pose[rt].0 = Q::from_axis_angle(v3(0., 1., 0.), -0.16);
+        let mut layers = Layers::default();
+        let p = Pending {
+            arms_to_game: true,
+            carry: Carry::Single,
+            aiming: true,
+            lock_feet: true,
+            lateral: 1.0,
+            ..Pending::default()
+        };
+        for _ in 0..8 {
+            layers.passing_feet(&t, &mut pose, &p, 0.025, V3::ZERO, 0.0);
+        }
+        let w = t.rig.world_pose(&pose);
+        let [Some(l), Some(r)] = t.rig.ankles(&w) else {
+            panic!("missing test ankles");
+        };
+        assert!(
+            (r.x - l.x) / t.rig.scale >= 0.144,
+            "passing_feet failed to widen narrow stance: gap={}",
+            (r.x - l.x) / t.rig.scale
+        );
+    }
+
+    #[test]
+    fn combat_alternates_melee_swing_and_layers_lifts_take_max() {
+        let (t, mut pose) = test_human();
+        let mut layers = Layers {
+            clearance_lift: [0.04, 0.01],
+            ..Default::default()
+        };
+        layers.turn.height = [0.02, 0.05];
+        assert_eq!(layers.lifts(), [0.04, 0.05]);
+
+        let mut p = Pending {
+            combat: true,
+            melee: true,
+            arms_to_game: true,
+            carry: Carry::Guard,
+            ..Pending::default()
+        };
+        layers.combat(&t, &mut pose, &p, 0.025);
+        assert!(layers.reverse_swing);
+        assert!(layers.attack.is_some());
+
+        p.melee = false;
+        layers.combat(&t, &mut pose, &p, 0.08);
+        layers.combat(&t, &mut pose, &p, 0.08);
+        let first_pelvis = pose[idx(&t, "Bip01 Pelvis")].0;
+        assert!(first_pelvis.dot(Q::IDENTITY).abs() < 0.9999);
+
+        p.melee = true;
+        layers.combat(&t, &mut pose, &p, 0.025);
+        assert!(!layers.reverse_swing);
     }
 }
