@@ -16,7 +16,10 @@ pub(super) fn plant_hand(
         let a = x.clamp(0., 1.);
         a * a * (3. - 2. * a)
     };
-    let w = ramp((time - 0.12) / 0.10) * ramp((0.685 - time) / 0.135);
+    // The support ends as the elbow extends. Let the shoulder follow
+    // the takeoff instead of dragging a straight arm back to the rail.
+    let release = if right { 0.43 } else { 0.35 };
+    let w = ramp((time - 0.14) / 0.12) * ramp((release + 0.16 - time) / 0.16);
     if w <= 0.0 {
         return None;
     }
@@ -34,16 +37,16 @@ pub(super) fn plant_hand(
     let p = t.rig.parent(a)?;
     // Load through the shoulder, then extend into the release. Keep the
     // fingertips nearly horizontal at contact, pivoting around the pad.
-    let load = ramp((time - 0.205) / 0.125) * ramp((0.48 - time) / 0.15);
-    let push = ramp((time - 0.37) / 0.135) * ramp((0.665 - time) / 0.16);
+    let load = ramp((time - 0.22) / 0.14) * ramp((0.58 - time) / 0.15);
+    let push = ramp((time - 0.46) / 0.14) * ramp((0.82 - time) / 0.16);
     let roll = Q::from_axis_angle(
         v3(1., 0., 0.),
-        0.24 * ramp((0.24 - time) / 0.12) - 0.37 * ramp((time - 0.45) / 0.17),
+        0.24 * ramp((0.26 - time) / 0.12) - 0.37 * ramp((time - 0.60) / 0.17),
     );
     let mut world = t.rig.world_pose(local);
     let carrier = find("Bip01 NonAccum")?;
     let parent = t.rig.parent(carrier)?;
-    let weight = v3(0., 0., 0.019 * push - 0.032 * load) * t.rig.scale;
+    let weight = v3(0., 0., 0.019 * push) * t.rig.scale;
     local[carrier].1 = local[carrier].1 + world[parent].0.conj().rotate(weight);
     world = t.rig.world_pose(local);
     // The hand bone is the wrist. Offset to the heel of the gloved palm,
@@ -51,10 +54,9 @@ pub(super) fn plant_hand(
     let pad = roll.rotate(v3(0., 0.054, -0.051)) * t.rig.scale;
     let goal = anchor - pad;
     let reach = (world[b].1 - world[a].1).length() + (world[c].1 - world[b].1).length()
-        - (0.024 + 0.106 * load - 0.020 * push) * t.rig.scale;
+        - (0.024 + 0.080 * load - 0.020 * push) * t.rig.scale;
     let to_grip = goal - world[a].1;
-    // Lean the shoulder over the planted palm before moving the
-    // carrier. This keeps the generated leg and foot arc above the rail.
+    // Lean the shoulder toward the planted palm when extra reach is needed.
     let excess = (to_grip.length() - reach).max(0.);
     if excess > 0.0 || right {
         let spine = find("Bip01 Spine")?;
@@ -78,30 +80,69 @@ pub(super) fn plant_hand(
     let to_grip = goal - world[a].1;
     let shift = (to_grip.length() - reach).clamp(0., 0.19 * t.rig.scale);
     if shift > 0. {
-        // Near a taller post the rail under the palm can be lower
-        // than the central probe. Transfer weight through the carrier,
-        // preserving bone lengths and the solved scissor.
+        // Keep horizontal rail alignment without ever pulling hips/legs
+        // downward into the fence beam.
         let carrier = find("Bip01 NonAccum")?;
         let parent = t.rig.parent(carrier)?;
-        let delta = to_grip.normalized()? * (w * shift);
+        let mut delta = to_grip.normalized()? * (w * shift);
+        delta.z = delta.z.max(0.0);
         local[carrier].1 = local[carrier].1 + world[parent].0.conj().rotate(delta);
         world = t.rig.world_pose(local);
     }
-    let (upper, lower) = two_bone(
+    // On the outside approach the rail can be offset sideways. Move
+    // horizontally into the arm's reach disk without dropping either boot.
+    if !right {
+        let grip = goal - world[a].1;
+        let lateral = v3(grip.x, grip.y, 0.);
+        let span = reach + 0.035 * t.rig.scale;
+        let radius = (span * span - grip.z * grip.z).max(0.).sqrt();
+        if let Some(dir) = lateral.normalized() {
+            let delta = dir * ((lateral.length() - radius).clamp(0., 0.13 * t.rig.scale) * w);
+            local[carrier].1 = local[carrier].1 + world[parent].0.conj().rotate(delta);
+            world = t.rig.world_pose(local);
+        }
+    }
+    let elbow_pole = v3(if right { 0.35 } else { -0.35 }, -0.70, -0.60)
+        .normalized()
+        .unwrap_or(v3(0., -1., -0.5));
+    let (mut upper, mut lower) = two_bone(
         [world[a].1, world[b].1, world[c].1],
         goal,
         (world[a].0, world[b].0),
-        v3(0., 1., 0.),
+        elbow_pole,
     );
     let rest = t.rig.rest_world();
     let y = (rest[find("Bip01 L Finger2")?].1 - rest[c].1).normalized()?;
     let across = rest[find("Bip01 L Finger1")?].1 - rest[find("Bip01 L Finger4")?].1;
     let z = across.cross(y).normalized()? * if right { -1. } else { 1. };
     let hand = roll * Q::from_basis(y.cross(z), y, z).conj() * rest[c].0;
+    // Wrist flexion changes the lever from wrist to glove pad. Re-solve
+    // for that offset rather than planting the unconstrained wrist.
+    let mut goal = goal;
+    let mut hand_local = Q::IDENTITY;
+    for _ in 0..5 {
+        let rest_c = t.rig.rest()[c].0;
+        let desired = (lower.conj() * hand).normalized();
+        let d = rest_c.conj() * desired;
+        let limit = 74.0_f32.to_radians();
+        hand_local = if d.angle() > limit {
+            let axis = v3(d.x, d.y, d.z).normalized()?;
+            (rest_c * Q::from_axis_angle(axis, limit)).normalized()
+        } else {
+            desired
+        };
+        goal = anchor - (lower * hand_local * hand.conj()).rotate(pad);
+        (upper, lower) = two_bone(
+            [world[a].1, world[b].1, world[c].1],
+            goal,
+            (world[a].0, world[b].0),
+            elbow_pole,
+        );
+    }
     for (i, q) in [
         (a, world[p].0.conj() * upper),
         (b, upper.conj() * lower),
-        (c, lower.conj() * hand),
+        (c, hand_local),
     ] {
         local[i].0 = local[i].0.nlerp(q.normalized(), w);
     }
@@ -323,6 +364,7 @@ pub(super) struct Transfer {
     stop_yaw: f32,
     departure: Option<V3>,
     roll_trace: f32,
+    prev_knee_pole: [Option<V3>; 2],
 }
 
 impl Transfer {
@@ -508,7 +550,8 @@ impl Transfer {
                 let (swing_u, sole) = motion_core::athletic::recover_step_arc(age, 0.14);
                 let reach = -0.175 + 0.315 * swing_u;
                 let goal = (front * reach + right * (side * 0.13) + v3(0., 0., sole)) * scale;
-                ankles[i] = goal;
+                let w = ease(age / 0.06);
+                ankles[i] = ankles[i].lerp(goal, w);
                 super::info(&format!(
                     "RECOVER {age:.3} side={i} ahead={:.3} height={:.3}",
                     ankles[i].dot(front) / scale,
@@ -1274,7 +1317,10 @@ pub(super) fn posture(t: &Target, pose: &mut [(Q, V3)], p: &super::Pending, brea
     if mix > 0.001 {
         if let Some(i) = find("Bip01 Pelvis") {
             if let Some(parent) = t.rig.parent(i) {
-                let desired = yaw * Q::from_axis_angle(v3(1., 0., 0.), -0.555) * rest[i].0;
+                let desired = yaw
+                    * Q::from_axis_angle(vertical, 0.16 * sway)
+                    * Q::from_axis_angle(v3(1., 0., 0.), -0.555)
+                    * rest[i].0;
                 turn[i] = world[i].0.nlerp(desired, mix);
                 pose[i].0 = (turn[parent].conj() * turn[i]).normalized();
                 for n in ["Bip01 L Thigh", "Bip01 R Thigh"] {
@@ -1288,11 +1334,11 @@ pub(super) fn posture(t: &Target, pose: &mut [(Q, V3)], p: &super::Pending, brea
         }
     }
     for (name, degrees, twist) in [
-        ("Bip01 Spine", 3.0_f32 + 36. * hinge, 0.074),
-        ("Bip01 Spine1", 4. + 44. * hinge, 0.152),
-        ("Bip01 Spine2", 3. + 49. * hinge, 0.219),
-        ("Bip01 Neck", 2. + 17. * hinge, 0.06),
-        ("Bip01 Neck1", 1. + 5. * hinge, 0.03),
+        ("Bip01 Spine", 3.0_f32 + 36. * hinge, 0.09),
+        ("Bip01 Spine1", 4. + 44. * hinge, 0.19),
+        ("Bip01 Spine2", 3. + 49. * hinge, 0.28),
+        ("Bip01 Neck", 2. + 17. * hinge, 0.08),
+        ("Bip01 Neck1", 1. + 5. * hinge, 0.04),
         ("Bip01 Head", 1., 0.),
     ] {
         let Some(i) = find(name) else { continue };
@@ -1300,8 +1346,8 @@ pub(super) fn posture(t: &Target, pose: &mut [(Q, V3)], p: &super::Pending, brea
             continue;
         };
         let desired = yaw
-            * Q::from_axis_angle(vertical, twist * sway)
-            * Q::from_axis_angle(forward, twist * 0.5 * sway)
+            * Q::from_axis_angle(vertical, -twist * sway)
+            * Q::from_axis_angle(forward, twist * 0.45 * sway)
             * Q::from_axis_angle(v3(1., 0., 0.), -degrees.to_radians())
             * rest[i].0;
         let w = if i == head {
@@ -1336,7 +1382,7 @@ pub(super) fn posture(t: &Target, pose: &mut [(Q, V3)], p: &super::Pending, brea
                     let relaxed = v3(sign, 0.035, -0.31 + sign * 0.035 * sway)
                         .normalized()
                         .unwrap_or(bind);
-                    yaw * Q::from_axis_angle(vertical, 0.13 * sway)
+                    yaw * Q::from_axis_angle(vertical, -0.16 * sway)
                         * Q::between(bind, relaxed)
                         * rest[cl].0
                 },
@@ -1358,13 +1404,23 @@ pub(super) fn posture(t: &Target, pose: &mut [(Q, V3)], p: &super::Pending, brea
             // Absolute segment directions relative to down. Elbows
             // trail the rib cage, wrists clear the outside of the knees.
             let swing = 0.44 * swing - 0.62 * sign * stride + 0.028 * (breath + sign).sin();
-            let lift = -0.255 + 0.086 * sign + swing;
-            let fold = 0.86 - 0.055 * sign - 0.11 * swing;
-            let upper = arm(a, b, v3(sign * 0.235, lift.sin(), -lift.cos()));
+            let pip_clear = if sign < 0. { 0.045 } else { 0.0 };
+            let idle_crouch = 1.0 - (speed / (0.8 * t.rig.scale)).clamp(0.0, 1.0);
+            let lift = -0.255 + 0.086 * sign + pip_clear + 0.09 * idle_crouch + swing;
+            let fold = 0.86 - 0.055 * sign + 0.24 * idle_crouch - 0.11 * swing;
+            let upper = arm(
+                a,
+                b,
+                v3(sign * (0.31 + pip_clear * 0.5), lift.sin(), -lift.cos()),
+            );
             let lower = arm(
                 b,
                 c,
-                v3(-sign * 0.07, (lift + fold).sin(), -(lift + fold).cos()),
+                v3(
+                    sign * (0.20 + pip_clear),
+                    (lift + fold).sin(),
+                    -(lift + fold).cos(),
+                ),
             );
             turn[a] = world[a].0.nlerp(upper, mix);
             turn[b] = world[b].0.nlerp(lower, mix);
@@ -1686,92 +1742,64 @@ pub(super) fn sweep(t: &Target, pose: &[(Q, V3)], anchor: V3, time: f32) {
     }
 }
 
-// Preserve the captured scissor timing and leg lengths. Lead with the
-// tucked knee, then sweep the heel through while opening the knee again.
-pub(super) fn tuck(t: &Target, pose: &mut [(Q, V3)], time: f32, right: bool, diverted: bool) {
+/// Clamp the unarmed vault free hand to <= +80 mm above shoulder height so it
+/// acts as an athletic counterbalance instead of shooting +456 mm straight up.
+pub(super) fn vault_free_arm(t: &Target, pose: &mut [(Q, V3)], p: &super::Pending, time: f32) {
+    if p.arms_to_game {
+        return;
+    }
+    let free_side = if p.right_palm { "L" } else { "R" };
+    let sign = if p.right_palm { -1.0_f32 } else { 1.0_f32 };
+    let find = |s: &str| {
+        t.names
+            .iter()
+            .position(|n| n == &format!("Bip01 {free_side} {s}"))
+    };
+    let (Some(u), Some(e), Some(h)) = (find("UpperArm"), find("Forearm"), find("Hand")) else {
+        return;
+    };
+    let Some(parent) = t.rig.parent(u) else {
+        return;
+    };
+    let w = t.rig.world_pose(pose);
+    let scale = t.rig.scale;
+    let right = t.rig.right(p.adjust.yaw);
+    let up = v3(0., 0., 1.);
+    let front = up.cross(right);
+    let sh = w[u].1;
+    let ha = w[h].1;
+    let max_z = sh.z + 0.08 * scale;
+    if ha.z <= max_z && w[e].1.z <= sh.z + 0.03 * scale {
+        return;
+    }
     let smooth = |x: f32| {
         let u = x.clamp(0., 1.);
         u * u * (3. - 2. * u)
     };
-    // Lift the lead thigh while its foot is still on the approach
-    // side. Keep the boot pitch from the captured take.
-    let lead = smooth((time - 0.185) / 0.135) * smooth((0.53 - time) / 0.115);
-    if lead > 0. {
-        let side = if right { "L" } else { "R" };
-        let find = |s: &str| {
-            t.names
-                .iter()
-                .position(|n| n == &format!("Bip01 {side} {s}"))
-        };
-        if let (Some(a), Some(b), Some(c)) = (find("Thigh"), find("Calf"), find("Foot")) {
-            if let Some(parent) = t.rig.parent(a) {
-                let w = t.rig.world_pose(pose);
-                let spread = if right { 1. } else { -1. };
-                let q = Q::from_axis_angle(
-                    v3(0., 0., 1.),
-                    spread * 0.32 * lead * smooth((0.425 - time) / 0.09),
-                ) * Q::from_axis_angle(
-                    v3(1., 0., 0.),
-                    (if diverted { 0.68 } else { 0.42 }) * lead,
-                );
-                pose[a].0 = (w[parent].0.conj() * q * w[a].0).normalized();
-                pose[b].0 = ((q * w[a].0).conj() * w[b].0).normalized();
-                let lift = Q::from_axis_angle(v3(1., 0., 0.), -0.13 * lead);
-                pose[c].0 = (w[b].0.conj() * lift * w[c].0).normalized();
-            }
-        }
-    }
-    let bend = smooth((time - 0.195) / 0.151)
-        * smooth(((if right { 0.68 } else { 0.61 }) - time) / if right { 0.18 } else { 0.16 });
-    let heel = smooth((time - 0.29) / 0.16)
-        * smooth(((if right { 0.74 } else { 0.675 }) - time) / if right { 0.14 } else { 0.115 });
-    if bend + heel <= 0. {
+    let w_vault = smooth((time - 0.04) / 0.12) * smooth((0.90 - time) / 0.14);
+    if w_vault <= 0.001 {
         return;
     }
-    let side = if right { "R" } else { "L" };
-    let sign = if right { 1. } else { -1. };
-    let find = |s: &str| {
-        t.names
-            .iter()
-            .position(|n| n == &format!("Bip01 {side} {s}"))
-    };
-    let (Some(a), Some(b), Some(c)) = (find("Thigh"), find("Calf"), find("Foot")) else {
-        return;
-    };
-    let Some(parent) = t.rig.parent(a) else {
-        return;
-    };
-    let w = t.rig.world_pose(pose);
-    let thigh = w[b].1 - w[a].1;
-    let shin = w[c].1 - w[b].1;
-    let align = |v: V3, d: V3, weight: f32| {
-        Q::IDENTITY.nlerp(
-            Q::between(
-                v.normalized().unwrap_or_default(),
-                d.normalized().unwrap_or_default(),
-            ),
-            weight,
-        )
-    };
-    let knee = v3(
-        sign * (0.086 + 0.21 * smooth((0.413 - time) / 0.093)),
-        0.42,
-        (if right { 0.124 } else { 0.078 })
-            - (if right { 0.13 } else { 0.15 })
-                * smooth((time - if right { 0.42 } else { 0.38 }) / 0.11),
+    let rel = ha - sh;
+    let lat = (rel.dot(right) * sign).max(0.18 * scale);
+    let fwd = rel.dot(front).clamp(-0.18 * scale, 0.28 * scale);
+    let clamped_z = (ha.z - sh.z).min(0.06 * scale).max(-0.24 * scale);
+    let goal = sh + right * (sign * lat) + front * fwd + up * clamped_z;
+    let elbow_bend = (-front * 0.75 - up * 0.65 + right * (sign * 0.25))
+        .normalized()
+        .unwrap_or(-front);
+    let (ua, fa) = motion_core::retarget::two_bone(
+        [w[u].1, w[e].1, w[h].1],
+        w[h].1.lerp(goal, w_vault),
+        (w[u].0, w[e].0),
+        elbow_bend,
     );
-    let qa = align(thigh, knee, bend) * w[a].0;
-    let target = shin
-        + v3(
-            -sign * 0.075 * heel * t.rig.scale,
-            0.,
-            ((if right { 0.195 } else { 0.14 }) * heel - (if right { 0.135 } else { 0.16 }) * bend)
-                * t.rig.scale,
-        );
-    let qb = align(shin, target, 1.) * w[b].0;
-    pose[a].0 = (w[parent].0.conj() * qa).normalized();
-    pose[b].0 = (qa.conj() * qb).normalized();
-    pose[c].0 = (qb.conj() * w[c].0).normalized();
+    let ua = w[u].0.nlerp(ua, w_vault);
+    let fa = w[e].0.nlerp(fa, w_vault);
+    let rel_hand = w[e].0.conj() * w[h].0;
+    pose[u].0 = (w[parent].0.conj() * ua).normalized();
+    pose[e].0 = (ua.conj() * fa).normalized();
+    pose[h].0 = rel_hand.normalized();
 }
 
 // Sample the finished pose with the same sole reference as braking.
@@ -1886,7 +1914,11 @@ impl Transfer {
         let slide_ground = p.sliding || p.slide_blend < 0.999;
         let active = p.plant.is_none()
             && !p.reacting
-            && (p.lock_feet || p.descent > 0. || roll_ground || slide_ground);
+            && (p.lock_feet
+                || p.descent > 0.
+                || roll_ground
+                || slide_ground
+                || p.step_phase.is_some());
         let state = if p.roll_time.is_some() {
             "roll"
         } else if p.sliding {
@@ -1986,14 +2018,28 @@ impl Transfer {
         if goals.iter().any(Option::is_some) {
             t.rig.place_ankles(pose, goals, t.rig.right(p.adjust.yaw));
         }
+        if !p.reacting && !p.sliding && p.roll_time.is_none() {
+            t.rig.align_thigh_hinges(pose);
+        }
         let world = t.rig.world_pose(pose);
-        let knee_guard = !p.reacting && p.pivot.abs() < 3.8 && !p.sliding && p.ledge.is_none();
-        let world = if knee_guard {
-            guard_knees(t, pose, p, &world, self.landing > 0. || p.touchdown);
-            t.rig.world_pose(pose)
+        let knee_guard = !p.reacting
+            && p.pivot.abs() < 3.8
+            && !p.sliding
+            && p.ledge.is_none()
+            && p.roll_time.is_none();
+        if knee_guard {
+            guard_knees(
+                t,
+                pose,
+                p,
+                &world,
+                self.landing > 0. || p.touchdown,
+                &mut self.prev_knee_pole,
+            );
         } else {
-            world
-        };
+            self.prev_knee_pole = [None; 2];
+        }
+        let world = t.rig.world_pose(pose);
         let after = [0, 1].map(|i| boot_heights(t, &world, root, turn, i));
         // The sole measurements and ankle XY must be from the same
         // final solve. The older brake trace precedes vertical projection.
@@ -2028,6 +2074,47 @@ impl Transfer {
     }
 }
 
+/// Compute the anatomical knee pole in the pelvis/thigh frame without
+/// flipping upward on backward-lifted sprint heels (`axis.dot(fwd) < -0.2`).
+fn anatomical_knee_base(
+    axis: V3,
+    fwd: V3,
+    pel_up: V3,
+    leg_right: V3,
+    side_idx: usize,
+    lat_flare: f32,
+) -> V3 {
+    let s = axis.dot(fwd);
+    let lift_bias = if s >= 0.0 {
+        0.55 * motion_core::athletic::smooth(s / 0.35)
+    } else {
+        -0.65 * motion_core::athletic::smooth((-s - 0.10) / 0.35)
+    };
+    fwd + pel_up * lift_bias + leg_right * if side_idx == 0 { -lat_flare } else { lat_flare }
+}
+
+fn clamp_pole_slew(prev: Option<V3>, desired: V3, axis: V3, max_rad: f32) -> V3 {
+    let Some(p_raw) = prev else {
+        return desired;
+    };
+    let Some(p) = (p_raw - axis * p_raw.dot(axis)).normalized() else {
+        return desired;
+    };
+    let dot = p.dot(desired).clamp(-1.0, 1.0);
+    let ang = dot.acos();
+    if ang <= max_rad || ang < 1e-5 {
+        return desired;
+    }
+    let Some(rot_ax) = p.cross(desired).normalized() else {
+        // Antiparallel: rotate deterministically about `axis` by `max_rad`.
+        return Q::from_axis_angle(axis, max_rad).rotate(p);
+    };
+    Q::from_axis_angle(rot_ax, max_rad)
+        .rotate(p)
+        .normalized()
+        .unwrap_or(desired)
+}
+
 /// Keep a positive forward bend through the IK singularity. Lower the
 /// carrier only by the reach deficit and solve both legs to their existing
 /// world ankle targets, including their original boot pitch and roll.
@@ -2037,19 +2124,19 @@ fn guard_knees(
     p: &super::Pending,
     w: &[(Q, V3)],
     landing_active: bool,
+    prev_poles: &mut [Option<V3>; 2],
 ) {
     let scale = t.rig.scale;
     let body_right = t.rig.right(p.adjust.yaw);
     let up = v3(0., 0., 1.);
-    let rolling = p.roll_time.is_some();
     let vaulting = p.plant.is_some();
-    let airborne_only = (p.in_air && !p.touchdown && !landing_active && !rolling) || vaulting;
-    let jump_or_roll = p.in_air || landing_active || rolling;
-    let active_mode = (p.sprint && p.lock_feet && !p.stopping) || jump_or_roll;
-    let min_deg = if jump_or_roll { 15.0 } else { 14.5 };
+    let airborne_only = (p.in_air && !p.touchdown && !landing_active) || vaulting;
+    let jump_or_land = p.in_air || landing_active;
+    let active_mode = (p.sprint && p.lock_feet && !p.stopping) || jump_or_land;
+    let min_deg = if jump_or_land { 15.0 } else { 14.5 };
     let reach_for = |u: f32, v: f32| {
         let base = motion_core::athletic::leg_reach(u, v, min_deg).min((u + v) * 0.992);
-        if p.in_air && !p.touchdown && !landing_active && !rolling && !vaulting {
+        if p.in_air && !p.touchdown && !landing_active && !vaulting {
             base.min((u + v) * 0.97)
         } else {
             base
@@ -2071,7 +2158,8 @@ fn guard_knees(
         let v = (w[c].1 - w[b].1).length();
         let d = w[a].1 - w[c].1;
         let limit = reach_for(u, v);
-        let fwd_i = t.rig.leg_forward_hint(w, a, c, body_right);
+        let (fwd_i, pel_up) = t.rig.leg_anatomical_frame(w, a, c, body_right);
+        let leg_right = fwd_i.cross(pel_up).normalized().unwrap_or(body_right);
         if !airborne_only && d.z > 0.32 * scale {
             drop = drop.max(d.z - (limit * limit - d.x * d.x - d.y * d.y).max(0.).sqrt());
         }
@@ -2080,28 +2168,23 @@ fn guard_knees(
                 any_violation = true;
             } else if let Some(axis) = (w[c].1 - w[a].1).normalized() {
                 let raw = (w[b].1 - w[a].1) - axis * (w[b].1 - w[a].1).dot(axis);
-                let ref_pole = if axis.z < -0.25 {
-                    fwd_i
-                } else {
-                    (fwd_i + up * 0.55).normalized().unwrap_or(fwd_i)
-                };
+                let ref_pole = anatomical_knee_base(axis, fwd_i, pel_up, leg_right, i, 0.0);
                 let pref = (ref_pole - axis * ref_pole.dot(axis))
                     .normalized()
                     .unwrap_or(fwd_i);
                 let rn = raw.normalized();
-                if rn
-                    .is_none_or(|n| n.dot(pref) <= 0.30 || (axis.z < -0.25 && n.dot(fwd_i) <= 0.25))
-                {
+                if rn.is_none_or(|n| n.dot(pref) <= 0.30) {
                     any_violation = true;
                 }
             }
         }
-        chains.push((a, b, c, u, v, i, fwd_i));
+        chains.push((a, b, c, u, v, i, fwd_i, pel_up, leg_right));
     }
     if !any_violation {
+        *prev_poles = [None; 2];
         return;
     }
-    let max_drop = if jump_or_roll { 0.060 } else { 0.024 };
+    let max_drop = if jump_or_land { 0.060 } else { 0.024 };
     let drop = if airborne_only {
         0.0
     } else {
@@ -2114,8 +2197,9 @@ fn guard_knees(
             }
         }
     }
-    let lat_flare = if rolling { 0.145 } else { 0.082 };
-    for (a, b, c, u, v, i, fwd_i) in chains {
+    let lat_flare = 0.082;
+    let max_slew = 25.0_f32.to_radians();
+    for (a, b, c, u, v, i, fwd_i, pel_up, leg_right) in chains {
         let Some(parent) = t.rig.parent(a) else {
             continue;
         };
@@ -2125,36 +2209,22 @@ fn guard_knees(
         let Some(axis) = delta.normalized() else {
             continue;
         };
-        let leg_right = fwd_i.cross(up).normalized().unwrap_or(body_right);
-        let base_pole = if axis.z < -0.25 {
-            fwd_i + leg_right * if i == 0 { -lat_flare } else { lat_flare }
-        } else {
-            fwd_i + up * 0.55 + leg_right * if i == 0 { -lat_flare } else { lat_flare }
-        };
+        let base_pole = anatomical_knee_base(axis, fwd_i, pel_up, leg_right, i, lat_flare);
         let Some(preferred) = (base_pole - axis * base_pole.dot(axis)).normalized() else {
             continue;
         };
         let raw = old - axis * old.dot(axis);
         let signed = raw.dot(preferred) / scale;
-        let mut blend = motion_core::athletic::smooth((0.092 - signed) / 0.063);
-        if axis.z < -0.25 {
-            if let Some(rn) = raw.normalized() {
-                if rn.dot(fwd_i) <= 0.25 {
-                    blend = blend.max(motion_core::athletic::smooth((0.35 - rn.dot(fwd_i)) / 0.35));
-                }
-            }
-        }
-        if rolling && p.roll_time.is_some_and(|rt| rt >= 0.76) {
-            let lat_in = (raw.dot(leg_right) * if i == 0 { 1. } else { -1. }) / scale;
-            blend = blend.max(motion_core::athletic::smooth((lat_in + 0.005) / 0.045) * 0.90);
-        }
+        let blend = motion_core::athletic::smooth((0.092 - signed) / 0.063);
         let mut direction = raw.normalized().unwrap_or(preferred);
         if blend > 0. {
             direction = direction
                 .lerp(preferred, blend)
                 .normalized()
                 .unwrap_or(preferred);
+            direction = clamp_pole_slew(prev_poles[i], direction, axis, max_slew);
         }
+        prev_poles[i] = Some(direction);
         let len = delta.length().clamp((u - v).abs() + 0.001, reach_for(u, v));
         let f = (len * len + u * u - v * v) / (2. * len);
         let first = axis * f + direction * (u * u - f * f).max(0.).sqrt();
@@ -2182,6 +2252,49 @@ fn guard_knees(
     }
 }
 
+/// The outgoing sprint and incoming action can disagree about thigh twist.
+/// Align the hinge around the femur without moving either joint. At
+/// maximum flexion keep the heel out of the hip before the bend reverses.
+pub(super) fn align_hinges(t: &Target, local: &mut [(Q, V3)]) {
+    let world = t.rig.world_pose(local);
+    for side in ["L", "R"] {
+        let bone = |part: &str| {
+            let name = format!("Bip01 {side} {part}");
+            t.names.iter().position(|n| n == &name)
+        };
+        let (Some(a), Some(b), Some(c)) = (bone("Thigh"), bone("Calf"), bone("Foot")) else {
+            continue;
+        };
+        let Some(axis) = (world[b].1 - world[a].1).normalized() else {
+            continue;
+        };
+        let Some(shin) = (world[c].1 - world[b].1).normalized() else {
+            continue;
+        };
+        let bend = shin - axis * axis.dot(shin);
+        let back = world[a].0.rotate(v3(0., -1., 0.));
+        if axis.dot(shin) < -0.80 {
+            let Some(pole) = (back - axis * back.dot(axis)).normalized() else {
+                continue;
+            };
+            let target = pole * 0.60 - axis * 0.80;
+            let correction = world[a].0.conj() * Q::between(shin, target) * world[a].0;
+            local[b].0 = (correction * local[b].0).normalized();
+            continue;
+        }
+        if bend.length() < 0.25 {
+            continue;
+        }
+        let angle = axis.dot(back.cross(bend)).atan2(back.dot(bend));
+        let excess = angle - angle.clamp(-0.40, 0.40);
+        if excess.abs() > 0.001 {
+            let twist = Q::from_axis_angle(world[a].0.conj().rotate(axis), excess);
+            local[a].0 = (local[a].0 * twist).normalized();
+            local[b].0 = (twist.conj() * local[b].0).normalized();
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2205,7 +2318,7 @@ mod tests {
         pose[lt].0 = Q::from_axis_angle(v3(1., 0., 0.), -0.05);
         pose[lc].0 = Q::from_axis_angle(v3(1., 0., 0.), 0.10);
         let w = t.rig.world_pose(&pose);
-        guard_knees(&t, &mut pose, &p, &w, false);
+        guard_knees(&t, &mut pose, &p, &w, false, &mut [None; 2]);
 
         let after = t.rig.world_pose(&pose);
         for (a_n, b_n, c_n) in [
@@ -2320,5 +2433,35 @@ mod tests {
         };
         assert!((touch_phase(&clip, 0) - 2.0 / 30.0).abs() < 1e-6);
         assert!((touch_phase(&clip, 1) - 3.0 / 30.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn guard_knees_never_flips_pole_on_backward_trailing_heel() {
+        let fwd = v3(0.0, 1.0, 0.0);
+        let pel_up = v3(0.0, 0.0, 1.0);
+        let leg_right = v3(1.0, 0.0, 0.0);
+        for axis in [
+            v3(0.0, -0.95, -0.22).normalized().unwrap(),
+            v3(0.0, -0.98, -0.10).normalized().unwrap(),
+            v3(0.0, -0.80, -0.60).normalized().unwrap(),
+        ] {
+            let base = anatomical_knee_base(axis, fwd, pel_up, leg_right, 0, 0.082);
+            let pref = (base - axis * base.dot(axis)).normalized().unwrap();
+            assert!(
+                pref.z < 0.0,
+                "pole flipped upward (+Z) on backward axis {axis:?}: pref={pref:?}"
+            );
+            assert!(
+                pref.dot(fwd) > 0.0,
+                "pole pointed backward on {axis:?}: pref={pref:?}"
+            );
+        }
+        // Slew cap strictly enforces <= 25 deg per tick even against an opposite input.
+        let axis = v3(0.0, 0.0, -1.0);
+        let prev = v3(0.0, 1.0, 0.0);
+        let opposite = v3(0.0, -1.0, 0.0);
+        let clamped = clamp_pole_slew(Some(prev), opposite, axis, 25.0_f32.to_radians());
+        let deg = prev.dot(clamped).clamp(-1.0, 1.0).acos().to_degrees();
+        assert!((deg - 25.0).abs() < 0.1, "expected 25 deg cap, got {deg}");
     }
 }

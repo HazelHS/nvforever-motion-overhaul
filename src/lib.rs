@@ -427,17 +427,22 @@ impl SlideClips {
                 .position(|c| c.gait == Gait::Air && c.name.contains(part))
                 .map(|i| i as u32)
         };
-        let exit=find("Slide_Exit").or_else(||find("Slide_End"));
+        let p4 = find("phase4_slide_L");
+        let exit = find("Slide_Exit").or_else(|| find("Slide_End")).or(p4);
         SlideClips {
-            into: find("Slide_KneesOut_Into_Lfoot").or_else(||find("Slide_Start")),
-            looped: find("Slide_KneesOut_Loop").or_else(||find("Slide_Loop")),
+            into: p4
+                .or_else(|| find("Slide_KneesOut_Into_Lfoot"))
+                .or_else(|| find("Slide_Start")),
+            looped: p4
+                .or_else(|| find("Slide_KneesOut_Loop"))
+                .or_else(|| find("Slide_Loop")),
             out: [
                 "Slide_KneesOut_Out_Idle_Crouch",
                 "Slide_KneesOut_Out_Moving_Crouch",
                 "Slide_KneesOut_Out_Idle_Stand",
                 "Slide_KneesOut_Out_Moving_Run",
             ]
-            .map(|part|find(part).or(exit)),
+            .map(|part| find(part).or(exit)),
         }
     }
 
@@ -520,7 +525,30 @@ fn slide_step(
             };
             let line = match (player.as_deref_mut(), into) {
                 (Some(p), Some(into)) => {
-                    p.play(bank, into, if bank.clips[into as usize].length()>1. {SLIDE_INTO_FROM}else{0.}, f32::MAX);
+                    if bank.clips[into as usize].name.starts_with("phase4_slide") {
+                        p.play_shaped(
+                            bank,
+                            into,
+                            0.03,
+                            f32::MAX,
+                            mm::Shape {
+                                mix: None,
+                                rate: 0.72,
+                                reach: 1.0,
+                            },
+                        );
+                    } else {
+                        p.play(
+                            bank,
+                            into,
+                            if bank.clips[into as usize].length() > 1. {
+                                SLIDE_INTO_FROM
+                            } else {
+                                0.
+                            },
+                            f32::MAX,
+                        );
+                    }
                     format!("slide at {speed:.0} units/s: {}", name(into))
                 }
                 _ => format!("slide at {speed:.0} units/s (first person)"),
@@ -545,7 +573,19 @@ fn slide_step(
                 let a = from + turn;
                 slide.dir = [a.cos(), a.sin()];
             }
-            if slide.phase == SlidePhase::Into && slide.time >= SLIDE_INTO_FOR {
+            let p4_slide = clips
+                .into
+                .is_some_and(|c| bank.clips[c as usize].name.starts_with("phase4_slide"));
+            if p4_slide {
+                if let Some(p) = player.as_deref_mut() {
+                    if slide.phase == SlidePhase::Into && p.time >= 0.36 {
+                        slide.phase = SlidePhase::Loop;
+                        p.set_rate(0.28);
+                    } else if slide.phase == SlidePhase::Loop && p.time >= 0.62 {
+                        p.set_rate(0.05);
+                    }
+                }
+            } else if slide.phase == SlidePhase::Into && slide.time >= SLIDE_INTO_FOR {
                 if let (Some(p), Some(l)) = (player.as_deref_mut(), clips.looped) {
                     p.play(bank, l, 0.0, f32::MAX);
                 }
@@ -560,7 +600,11 @@ fn slide_step(
                 let over = format!("slide over after {:.2} s at {:.0} units/s", slide.time, slide.speed);
                 let line = match (player, clips.out[way]) {
                     (Some(p), Some(c)) => {
-                        p.play(bank, c, 0.0, SLIDE_OUT_HOLD[way]);
+                        if bank.clips[c as usize].name.starts_with("phase4_slide") {
+                            p.play(bank, c, 0.67, SLIDE_OUT_HOLD[way].max(0.36));
+                        } else {
+                            p.play(bank, c, 0.0, SLIDE_OUT_HOLD[way]);
+                        }
                         Some(format!("{over}: {}", name(c)))
                     }
                     (Some(_), None) => None,
@@ -878,9 +922,54 @@ struct CrossClips {
     clips: [[Option<(u32, Timing)>; 3]; 3],
 }
 
+fn is_palm_vault(name: &str) -> bool {
+    name.ends_with("_Palm") || name.starts_with("phase4_vault")
+}
+
+fn is_right_palm(name: &str) -> bool {
+    name.starts_with("Opposite_") || (name.starts_with("phase4_vault") && name.ends_with("_R"))
+}
+
+fn mirror_vault_name(name: &str) -> Option<String> {
+    if let Some(stem) = name.strip_suffix("_L") {
+        Some(format!("{stem}_R"))
+    } else if let Some(stem) = name.strip_suffix("_R") {
+        Some(format!("{stem}_L"))
+    } else {
+        Some(format!("Opposite_{name}"))
+    }
+}
+
 impl CrossClips {
     fn new(bank: &Bank) -> CrossClips {
         let find = |kind: Kind, gait: &str| {
+            if kind == Kind::Vault {
+                let p4 = if gait == "run" {
+                    "phase4_vault_L"
+                } else {
+                    "phase4_vault_std_L"
+                };
+                if let Some(i) = bank
+                    .clips
+                    .iter()
+                    .position(|c| c.gait == Gait::Air && c.name == p4)
+                {
+                    if let Some(t) = traverse::timing(&bank.clips[i], kind) {
+                        return Some((i as u32, t));
+                    }
+                }
+            }
+            if kind == Kind::Hurdle {
+                if let Some(i) = bank
+                    .clips
+                    .iter()
+                    .position(|c| c.gait == Gait::Air && c.name == "phase4_stepover_L")
+                {
+                    if let Some(t) = traverse::timing(&bank.clips[i], kind) {
+                        return Some((i as u32, t));
+                    }
+                }
+            }
             let part = format!(
                 "Traversal_{}_1_0_{gait}",
                 match kind {
@@ -905,11 +994,19 @@ impl CrossClips {
         }
     }
 
-    fn select(&self,bank:&Bank,kind:Kind,gait:usize,top:f32)->Option<(u32,Timing)>{
-        let key=match kind {
-            Kind::Mantle=>Some(if top<1.4 {"parkour_mantle_12m_ual2"} else if top<1.67 {"parkour_mantle_15m_ual2"} else if top<2.0 {"parkour_mantle_18m_ual2"} else {"parkour_mantle_22m_ual2"}),
-            Kind::Hurdle if gait<2 && top<0.42=>Some("parkour_hurdle_03m_walk"),
-            _=>None
+    fn select(&self, bank: &Bank, kind: Kind, gait: usize, top: f32) -> Option<(u32, Timing)> {
+        let key = match kind {
+            Kind::Mantle => Some(if top < 1.4 {
+                "parkour_mantle_12m_ual2"
+            } else if top < 1.67 {
+                "parkour_mantle_15m_ual2"
+            } else if top < 2.0 {
+                "parkour_mantle_18m_ual2"
+            } else {
+                "parkour_mantle_22m_ual2"
+            }),
+            Kind::Hurdle if gait < 2 && top < 0.42 => Some("phase4_stepover_L"),
+            _ => None,
         };
         key.and_then(|name|bank.clips.iter().position(|c|c.name==name))
             .and_then(|i|traverse::timing(&bank.clips[i],kind).map(|t|(i as u32,t)))
@@ -931,7 +1028,7 @@ impl CrossClips {
 
 /// A crossing under way.
 struct Cross {
-    ledge:Option<[V3;2]>,
+    ledge: Option<([V3; 2], f32)>,
     palm: Option<V3>,
     lane:[f32;2],
     clip: u32,
@@ -1205,18 +1302,16 @@ struct Pending {
     melee:bool,
     reload:bool,
     sliding:bool,
-    slide_pre: f32,
     slide_blend: f32,
     roll_time: Option<f32>,
-    roll_moving: bool,
     step_phase: Option<f32>,
     post_mantle: Option<f32>,
     side_jump: f32,
     jump_dir: Direction,
     lateral: f32,
-    grade:f32,
-    ledge:Option<([V3;2],f32)>,
-    sneak_mix:f32,
+    grade: f32,
+    ledge: Option<([V3; 2], f32, f32)>,
+    sneak_mix: f32,
     descent: f32,
     pivot: f32,
     bank:f32,
@@ -1225,7 +1320,6 @@ struct Pending {
     stride_scale: f32,
     plant: Option<(V3, f32)>,
     right_palm: bool,
-    diverted:bool,
     drive: Option<f32>,
     rot: Vec<Q>,
     pelvis: V3,
@@ -3290,18 +3384,44 @@ fn air_step(
         }
         (AirPhase::Rising | AirPhase::Falling, false) => {
             air.flailing = false;
-            let drop=(air.peak-frame.root.pos.z)/scale;
-            let heavy = usize::from(air.fall_speed > HEAVY_LANDING || drop>2.2);
-            if drop>2.2 {
-                let roll=bank.clips.iter().position(|c|c.gait==Gait::Air && (c.name.contains("ParkourRoll") || c.name.contains("Fall_Roll") || c.name.contains("Roll_Fwd")));
-                if let Some(i)=roll.filter(|_|air.carried>1.8*scale && !frame.intent.weapon_drawn){
-                    let from=athletic::ROLL_IN;
-                    let span=(athletic::ROLL_OUT.min(bank.clips[i].length())-from).max(0.);
-                    player.play_shaped(bank,i as u32,from,span,mm::Shape{rate:athletic::ROLL_RATE,reach:1.,mix:None});
-                    player.pace=None;
-                    air.rolling=span/athletic::ROLL_RATE;
-                    air.phase=AirPhase::Ground;
-                    return (vec![format!("high fall {drop:.2} m: {}",name(i as u32))],false);
+            let drop = (air.peak - frame.root.pos.z) / scale;
+            let heavy = usize::from(air.fall_speed > HEAVY_LANDING || drop > 2.2);
+            if drop > 2.2 {
+                let roll = bank
+                    .clips
+                    .iter()
+                    .position(|c| c.gait == Gait::Air && c.name == "phase4_roll_L")
+                    .or_else(|| {
+                        bank.clips.iter().position(|c| {
+                            c.gait == Gait::Air
+                                && (c.name.contains("ParkourRoll")
+                                    || c.name.contains("Fall_Roll")
+                                    || c.name.contains("Roll_Fwd"))
+                        })
+                    });
+                if let Some(i) =
+                    roll.filter(|_| air.carried > 1.8 * scale && !frame.intent.weapon_drawn)
+                {
+                    let from = athletic::ROLL_IN;
+                    let span = (athletic::ROLL_OUT.min(bank.clips[i].length()) - from).max(0.);
+                    player.play_shaped(
+                        bank,
+                        i as u32,
+                        from,
+                        span,
+                        mm::Shape {
+                            rate: athletic::ROLL_RATE,
+                            reach: 1.,
+                            mix: None,
+                        },
+                    );
+                    player.pace = None;
+                    air.rolling = span / athletic::ROLL_RATE;
+                    air.phase = AirPhase::Ground;
+                    return (
+                        vec![format!("high fall {drop:.2} m: {}", name(i as u32))],
+                        false,
+                    );
                 }
                 air.absorb=0.56;
                 lines.push(format!("high fall {drop:.2} m: absorb"));
@@ -3787,7 +3907,6 @@ impl CodeModV04 for MotionOverhaul {
             let mut plant = None;
             let mut ledge=None;
             let mut right_palm = false;
-            let mut diverted=false;
             let mut landing_side = 0;
             let mut crossing_end = 1.0;
             let mut vault_lift = 0.0;let mut step_phase=None;
@@ -3868,19 +3987,32 @@ impl CodeModV04 for MotionOverhaul {
                             if fits {
                                 // Original and reflected paths have identical
                                 // timing. Prefer the side with a reachable top.
-                                let mut c=c;
-                                let mut palm=None;
-                                let carry=Carry::class(frame.intent.weapon_drawn,&frame.intent.weapon_type);
-                                let hands=if f.kind==Kind::Mantle {
-                                    layers::ledge(frame.root.pos,dir,scale,f.face,f.top)
-                                }else{None};
-                                if clip.name.ends_with("_Palm") {
-                                    let right=carry.right_support(f.oblique);
-                                    for side in [right,!right] {
-                                        if side && carry!=Carry::Free {continue;}
-                                        let id=if side {
-                                            let other=format!("Opposite_{}",clip.name);
-                                            let Some(i)=bank.clips.iter().position(|x|x.name==other)else{continue};
+                                let mut c = c;
+                                let mut palm = None;
+                                let carry = Carry::class(
+                                    frame.intent.weapon_drawn,
+                                    &frame.intent.weapon_type,
+                                );
+                                let hands = if f.kind == Kind::Mantle {
+                                    layers::ledge(frame.root.pos, dir, scale, f.face, f.top)
+                                } else {
+                                    None
+                                };
+                                if is_palm_vault(&clip.name) {
+                                    let right = carry.right_support(f.oblique);
+                                    for side in [right, !right] {
+                                        if side && carry != Carry::Free {
+                                            continue;
+                                        }
+                                        let id = if side {
+                                            let Some(other) = mirror_vault_name(&clip.name) else {
+                                                continue;
+                                            };
+                                            let Some(i) =
+                                                bank.clips.iter().position(|x| x.name == other)
+                                            else {
+                                                continue;
+                                            };
                                             i as u32
                                         } else {c};
                                         if let Some(hit)=speed::support(frame.root.pos,dir,scale,f.face,f.top,side){
@@ -3888,32 +4020,55 @@ impl CodeModV04 for MotionOverhaul {
                                         }
                                     }
                                 }
-                                if (clip.name.ends_with("_Palm") && palm.is_none()) || (f.kind==Kind::Mantle && hands.is_none()) {
-                                    *rest=0.65;
+                                if (is_palm_vault(&clip.name) && palm.is_none())
+                                    || (f.kind == Kind::Mantle && hands.is_none())
+                                {
+                                    *rest = 0.65;
                                     info("vault rejected: no clear hand and boot corridor");
                                 } else {
-                                let clip=&bank.clips[c as usize];
-                                let player = motion.players.entry(frame.actor).or_default();
-                                if f.kind == Kind::Mantle && f.top > 1.35 {
-                                    let tempo = athletic::mantle_tempo(0.0, f.top);
-                                    player.play_shaped(bank, c, from, f32::MAX, mm::Shape { mix: None, rate: tempo, reach: 1.0 });
-                                } else {
-                                    player.play(bank, c, from, f32::MAX);
-                                }
-                                motion.crossings.insert(
-                                    frame.actor,
-                                    Cross {
-                                        ledge:hands,
-                                        palm:palm.map(|x|x.0),
-                                        lane:palm.map_or([0.;2],|(_,x,y)|[x,y]),
-                                        clip: c,
-                                        x: Crossing::new(timing, from, warp, f.top,
-                                            if f.kind==Kind::Vault && !clip.name.ends_with("_Palm"){0.0}else{f.land}),
-                                        dir,
-                                        started: from,
-                                    },
-                                );
-                                info(&format!(
+                                    let clip = &bank.clips[c as usize];
+                                    let player = motion.players.entry(frame.actor).or_default();
+                                    if f.kind == Kind::Mantle && f.top > 1.35 {
+                                        let tempo = athletic::mantle_tempo(0.0, f.top);
+                                        player.play_shaped(
+                                            bank,
+                                            c,
+                                            from,
+                                            f32::MAX,
+                                            mm::Shape {
+                                                mix: None,
+                                                rate: tempo,
+                                                reach: 1.0,
+                                            },
+                                        );
+                                    } else {
+                                        player.play(bank, c, from, f32::MAX);
+                                    }
+                                    motion.crossings.insert(
+                                        frame.actor,
+                                        Cross {
+                                            ledge: hands,
+                                            palm: palm.map(|x| x.0),
+                                            lane: palm.map_or([0.; 2], |(_, x, y)| [x, y]),
+                                            clip: c,
+                                            x: Crossing::new(
+                                                timing,
+                                                from,
+                                                warp,
+                                                f.top,
+                                                if f.kind == Kind::Vault
+                                                    && !is_palm_vault(&clip.name)
+                                                {
+                                                    0.0
+                                                } else {
+                                                    f.land
+                                                },
+                                            ),
+                                            dir,
+                                            started: from,
+                                        },
+                                    );
+                                    info(&format!(
                                     "motion-overhaul: {:08X}: {} over {:.2} m, {:.2} m ahead{}: {} from {from:.2} s (run-up x{warp:.2})",
                                     frame.actor,
                                     f.kind.name(),
@@ -3932,7 +4087,7 @@ impl CodeModV04 for MotionOverhaul {
                     // The camera follows the capsule. During pass-through carry
                     // the athlete's hip arc, not the full height of the beam.
                     // Put the remaining rise back on the skeleton in metres.
-                    let palm_clip = clip.name.ends_with("_Palm");
+                    let palm_clip = is_palm_vault(&clip.name);
                     let previous = if palm_clip { 0.70 * c.x.risen } else { 0.0 };
                     let old_time=c.x.time;
                     let tempo = if c.x.timing.kind == Kind::Mantle {
@@ -3946,13 +4101,16 @@ impl CodeModV04 for MotionOverhaul {
                     };
                     let ([mut ahead, mut up], done) = c.x.step(clip, dt * tempo);
                     if palm_clip {
-                        // Gather before the beam and return the displaced
-                        // distance during the extension, with C1 endpoints.
-                        let gather=|t:f32| {
-                            let u=((t-0.105)/0.505).clamp(0.,1.);
-                            0.205*(std::f32::consts::PI*u).sin().powi(2)
-                        };
-                        ahead+=gather(old_time)-gather(c.x.time);
+                        let p4_vault = clip.name.starts_with("phase4_vault");
+                        if !p4_vault {
+                            // Gather before the beam and return the displaced
+                            // distance during the extension, with C1 endpoints.
+                            let gather = |t: f32| {
+                                let u = ((t - 0.105) / 0.505).clamp(0., 1.);
+                                0.205 * (std::f32::consts::PI * u).sin().powi(2)
+                            };
+                            ahead += gather(old_time) - gather(c.x.time);
+                        }
                         // Accelerate along the travel axis after the hand releases.
                         let advance=|time:f32| 0.64*(time-(c.x.timing.done-0.28)).max(0.).powi(2)/0.28;
                         if frame.intent.speed_class==SpeedClass::Sprint && length(wanted)>0. {
@@ -3960,28 +4118,39 @@ impl CodeModV04 for MotionOverhaul {
                         }
                         vault_lift = if done { 0.0 } else { 0.70 * c.x.risen };
                         up += previous - vault_lift;
-                        let settle=|t:f32| {
-                            let u=((t-0.61)/(c.x.timing.done-0.61).max(0.01)).clamp(0.,1.);
-                            u*u*(3.-2.*u)
+                        let settle_from = if p4_vault {
+                            (c.x.timing.done - 0.28).max(0.0)
+                        } else {
+                            0.61
                         };
-                        up += c.x.end*(settle(c.x.time)-settle(old_time)-if done {1.}else{0.});
+                        let settle = |t: f32| {
+                            let u = ((t - settle_from) / (c.x.timing.done - settle_from).max(0.01))
+                                .clamp(0., 1.);
+                            u * u * (3. - 2. * u)
+                        };
+                        up += c.x.end
+                            * (settle(c.x.time) - settle(old_time) - if done { 1. } else { 0. });
                     }
-                    diverted=c.lane[0]!=0.;
-                    right_palm=clip.name.starts_with("Opposite_");
-                    crossing_end=c.x.timing.done;
-                    if c.x.timing.kind==Kind::Hurdle {step_phase=Some(c.x.time/crossing_end.max(0.01));}
-                    if let Some(feet)=clip.feet.get((crossing_end*clip.rate).round() as usize) {
-                        landing_side=usize::from(feet[1].z<feet[0].z);
+                    right_palm = is_right_palm(&clip.name);
+                    crossing_end = c.x.timing.done;
+                    if c.x.timing.kind == Kind::Hurdle {
+                        step_phase = Some(c.x.time / crossing_end.max(0.01));
                     }
-                    ledge=c.ledge.map(|points|(points,c.x.time/c.x.timing.done.max(0.01)));
-                    plant = c.palm.map(|point| (point,c.x.time));
-                    let lane=|t:f32| {
-                        let u=((t-c.started)/(0.30-c.started).max(0.01)).clamp(0.,1.);
-                        u*u*(3.-2.*u)
+                    if let Some(feet) = clip.feet.get((crossing_end * clip.rate).round() as usize) {
+                        landing_side = usize::from(feet[1].z < feet[0].z);
+                    }
+                    ledge = c.ledge.map(|(points, depth)| {
+                        (points, depth, c.x.time / c.x.timing.done.max(0.01))
+                    });
+                    plant = c.palm.map(|point| (point, c.x.time));
+                    let lane = |t: f32| {
+                        let u = ((t - c.started) / (0.30 - c.started).max(0.01)).clamp(0., 1.);
+                        u * u * (3. - 2. * u)
                     };
-                    let step=lane(c.x.time)-lane(old_time);
-                    let lateral=c.lane[0]*step;
-                    ahead+=c.lane[1]*step;
+                    let step = lane(c.x.time) - lane(old_time);
+                    let lateral = c.lane[0] * step;
+                    ahead += c.lane[1] * step;
+                    let diverted = c.lane[0] != 0.;
                     if diverted {
                         // Defer the extra forward distance on a sloped rail
                         // until the raised lead knee has crossed the post.
@@ -4221,6 +4390,10 @@ impl CodeModV04 for MotionOverhaul {
                         let player = motion.players.entry(frame.actor).or_default();
                         let air = motion.air.entry(frame.actor).or_default();
                         let was_rolling = air.rolling > 0.0;
+                        let was_p4_roll = was_rolling
+                            && bank.clips[player.clip as usize]
+                                .name
+                                .starts_with("phase4_roll");
                         let jumped = frame.intent.actions.contains(ActionFlags::JUMP);
                         // A crossing's clip is its own, and a get-up's: no
                         // jump, no fall.
@@ -4235,11 +4408,31 @@ impl CodeModV04 for MotionOverhaul {
                         let lines = if crossing.is_some() || rising.is_some() || exiting {
                             Vec::new()
                         } else {
-                            touchdown = !airborne && matches!(air.phase,AirPhase::Rising | AirPhase::Falling);
-                            let (lines, stumbled) = air_step(air, player, bank, &motion.air_clips, &frame, dt, jumped, motion.landing_stumble,scale);
-                            absorb=air.absorb;
-                            rolling=air.rolling>0.;
-                            if was_rolling && !rolling && !airborne && length(wanted) >= 1.0 {
+                            touchdown = !airborne
+                                && matches!(air.phase, AirPhase::Rising | AirPhase::Falling);
+                            let (lines, stumbled) = air_step(
+                                air,
+                                player,
+                                bank,
+                                &motion.air_clips,
+                                &frame,
+                                dt,
+                                jumped,
+                                motion.landing_stumble,
+                                scale,
+                            );
+                            absorb = air.absorb;
+                            rolling = air.rolling > 0.;
+                            if rolling {
+                                let fade = (FOOT_FOLLOW * dt).min(1.0);
+                                feet = feet.map(|f| f * (1.0 - fade));
+                            }
+                            if was_rolling
+                                && !rolling
+                                && !was_p4_roll
+                                && !airborne
+                                && length(wanted) >= 1.0
+                            {
                                 let score = |ft: &[V3; 2]| {
                                     (ft[1].y - 0.284).abs() * 3.0
                                         + ft[1].z
@@ -4572,15 +4765,16 @@ impl CodeModV04 for MotionOverhaul {
                         }
                         let (mut blend, _) = player.update(bank, db, dt, &ahead, sim.yaw, scale);
                         if rolling {
-                            roll_time=Some(player.time);
-                            // Feed the grounded crouch at the head of the roll into
-                            // the shoulder contact. The authored running dive between
-                            // the two samples would introduce a second flight.
-                            let w=athletic::smooth((player.time-athletic::ROLL_IN)/0.145);
-                            if w<1. {
-                                let (load,pelvis)=mm::pose_at(bank,player.clip,0.);
-                                for (r,from) in blend.rot.iter_mut().zip(load){*r=from.nlerp(*r,w);}
-                                blend.pelvis=pelvis.lerp(blend.pelvis,w);
+                            roll_time = Some(player.time);
+                            if athletic::ROLL_IN > 0.01 {
+                                let w = athletic::smooth((player.time - athletic::ROLL_IN) / 0.145);
+                                if w < 1. {
+                                    let (load, pelvis) = mm::pose_at(bank, player.clip, 0.);
+                                    for (r, from) in blend.rot.iter_mut().zip(load) {
+                                        *r = from.nlerp(*r, w);
+                                    }
+                                    blend.pelvis = pelvis.lerp(blend.pelvis, w);
+                                }
                             }
                         }
                         if airborne && crossing.is_none() {
@@ -4670,7 +4864,13 @@ impl CodeModV04 for MotionOverhaul {
                             }
                         } else if rolling {
                             let roll_want = length(wanted) >= 1.0;
-                            if let Some(target_mps) = athletic::roll_speed(player.time, roll_want) {
+                            let p4_roll = bank.clips[player.clip as usize]
+                                .name
+                                .starts_with("phase4_roll");
+                            if let Some(target_mps) = (!p4_roll)
+                                .then(|| athletic::roll_speed(player.time, roll_want))
+                                .flatten()
+                            {
                                 let (sn, cs) = body_before.sin_cos();
                                 let spd = target_mps * scale;
                                 moved = [spd * sn * dt, spd * cs * dt];
@@ -4839,7 +5039,13 @@ impl CodeModV04 for MotionOverhaul {
                     // Where the clip puts the ankles in the world: the model's +X
                     // is the actor's right, +Y its heading (clockwise from north).
                     let (s, c) = frame.root.yaw.sin_cos();
-                    if frame.ground.grounded && crossing.is_none() && !reduced && rising.is_none() {
+                    if frame.ground.grounded
+                        && !rolling
+                        && crossing.is_none()
+                        && sliding.is_none()
+                        && !reduced
+                        && rising.is_none()
+                    {
                         let (_, world) =
                             target.rig.pose_adjusted(&blend.rot, blend.pelvis, &adjust);
                         let z = frame.root.pos.z;
@@ -4944,7 +5150,6 @@ impl CodeModV04 for MotionOverhaul {
                         frame.actor,
                         Pending {
                             carry,ledge,absorb,roll_time,
-                            roll_moving: length(wanted) >= 1.0,
                             step_phase,
                             post_mantle: post_mantle_age,
                             side_jump,
@@ -4956,11 +5161,6 @@ impl CodeModV04 for MotionOverhaul {
                             combat:frame.flags.contains(FrameFlags::IN_COMBAT),
                             melee:frame.events.iter().any(|e|matches!(e,AnimEvent::MeleeStart)),
                             reload:reloading,sliding:sliding.is_some(),
-                            slide_pre: if sliding.is_some() {
-                                motion.slides.get(&frame.actor).map_or(0.0, |s| athletic::slide_pre_exit(s.speed, s.time, SLIDE_MOST, SLIDE_UNTIL))
-                            } else {
-                                0.0
-                            },
                             slide_blend: if sliding.is_some() {
                                 0.0
                             } else if let Some(&rem) = motion.slide_exit.get(&frame.actor) {
@@ -4972,14 +5172,22 @@ impl CodeModV04 for MotionOverhaul {
                                 let (sn,cs)=frame.root.yaw.sin_cos();
                                 (-(frame.ground.normal.x*sn+frame.ground.normal.y*cs)).clamp(-0.55,0.55)
                             },
-                            plant, right_palm, diverted,
+                            plant,
+                            right_palm,
                             drive,
-                            sneak_mix:crouch,
-                            pivot, descent,
-                            bank:bank_turn,
-                            stopping:length(wanted)<0.5,
-                            touchdown:touchdown && !rolling,
-                            stride_scale:if sneaking && sim.speed()>25. {0.84} else {stride_scale},
+                            sneak_mix: crouch,
+                            pivot,
+                            descent,
+                            bank: bank_turn,
+                            stopping: length(wanted) < 0.5,
+                            touchdown: touchdown && !rolling,
+                            // The crouch stride adjustment shortens a walking step.
+                            // The slide owns its full heel reach until recovery.
+                            stride_scale: if sneaking && sliding.is_none() && sim.speed() > 25. {
+                                0.84
+                            } else {
+                                stride_scale
+                            },
                             rot: blend.rot,
                             pelvis: blend.pelvis,
                             arms_to_game,
@@ -5253,12 +5461,26 @@ impl CodeModV04 for MotionOverhaul {
             let Some(Some(target)) = motion.targets.get(&post.skeleton_id) else {
                 continue;
             };
-            let (mut local, mut grounded) = target.rig.pose_grounded(
-                &pending.rot,
-                pending.pelvis,
-                pending.ground,
-                &pending.adjust,
-            );
+            let ground = if pending.roll_time.is_some() || pending.sliding || pending.in_air {
+                [0.0; 2]
+            } else {
+                let (_, adj_world) =
+                    target
+                        .rig
+                        .pose_adjusted(&pending.rot, pending.pelvis, &pending.adjust);
+                let mut g = pending.ground;
+                for (i, a) in target.rig.ankles(&adj_world).into_iter().enumerate() {
+                    if let Some(p) = a {
+                        let fade = athletic::smooth((p.z / target.rig.scale - 0.28) / 0.16);
+                        g[i] *= 1.0 - fade;
+                    }
+                }
+                g
+            };
+            let (mut local, mut grounded) =
+                target
+                    .rig
+                    .pose_grounded(&pending.rot, pending.pelvis, ground, &pending.adjust);
             // Scale reach along the body heading before foot locks are
             // evaluated. Keep the lateral track, foot pitch and sole height.
             if (pending.stride_scale - 1.0).abs() > 0.002 {
@@ -5541,8 +5763,24 @@ impl CodeModV04 for MotionOverhaul {
             // The head turns toward where the actor looks (for the player, where
             // the camera looks), on top of the pose.
             if let Some(set) = &target.look {
-                let want = pending.look.filter(|_|post.actor!=PLAYER || (pending.plant.is_none() && (pending.arms_to_game || pending.speed>0.6*target.rig.scale))).and_then(|t| target.rig.look_angles(&local, set, t));
+                let suppress_look = post.actor == PLAYER
+                    && (pending.plant.is_some()
+                        || pending.roll_time.is_some()
+                        || pending.sliding
+                        || pending.ledge.is_some());
+                let want = pending
+                    .look
+                    .filter(|_| {
+                        !suppress_look
+                            && (post.actor != PLAYER
+                                || pending.arms_to_game
+                                || pending.speed > 0.6 * target.rig.scale)
+                    })
+                    .and_then(|t| target.rig.look_angles(&local, set, t));
                 let state = motion.looks.entry(post.actor).or_default();
+                if suppress_look {
+                    *state = Default::default();
+                }
                 let (yaw, pitch) = match motion.host_look.get(&post.actor) {
                     // Co-op, a guest: where the host's AI has it look, eased.
                     Some(&[hy, hp]) => {
@@ -5677,11 +5915,8 @@ impl CodeModV04 for MotionOverhaul {
                 if let Some(e)=plant_hand(target,&mut local,anchor,time,pending.right_palm) {
                     info(&format!("palm t={time:.3} wrist residual={e:.4} m, anchor {:?}",anchor.to_array()));
                 }
-                speed::tuck(target,&mut local,time,pending.right_palm,pending.diverted);
-                if pending.right_palm {
-                    layers::outside_clearance(target,&mut local,time,target.rig.right(pending.adjust.yaw));
-                }
-                speed::sweep(target,&local,anchor,time);
+                speed::vault_free_arm(target, &mut local, &pending, time);
+                speed::sweep(target, &local, anchor, time);
             }
             if post.actor == PLAYER {
                 if pending.sliding || pending.roll_time.is_some() || pending.step_phase.is_some() || pending.ledge.is_some(){
@@ -5691,17 +5926,62 @@ impl CodeModV04 for MotionOverhaul {
                         info(&format!("ACTION2 {} {:.4} {:?}",player.clip,player.time,pts));
                     }
                 }
-                motion.layers.passing_feet(target,&mut local,&pending,dt,v3(post.root.pos),post.root.yaw);
-                motion.transfer.tip_lift=motion.layers.lifts();
-                motion.transfer.clear_boots(target,&mut local,&pending,v3(post.root.pos),post.root.yaw,dt);
-                if pending.stopping && pending.lock_feet && pending.sneak_mix<0.01 {
-                    let w=target.rig.world_pose(&local);
-                    let right=target.rig.right(pending.adjust.yaw);
-                    let fw=V3{x:-right.y,y:right.x,z:0.};
-                    let scale=target.rig.scale;
-                    let point=|n:&str| target.names.iter().position(|a|a==n).map(|i|[w[i].1.dot(fw)/scale,w[i].1.z/scale]).unwrap_or_default();
-                    let pts=["Bip01 NonAccum","Bip01 Pelvis","Bip01 L Thigh","Bip01 R Thigh","Bip01 L Calf","Bip01 R Calf","Bip01 L Foot","Bip01 R Foot","Bip01 Spine2"].map(point);
-                    info(&format!("SUPPORT {:.4} {:.3} {:.3} {:?}",pending.speed/scale,post.root.pos.x,post.root.pos.y,pts));
+                motion.layers.passing_feet(
+                    target,
+                    &mut local,
+                    &pending,
+                    dt,
+                    v3(post.root.pos),
+                    post.root.yaw,
+                );
+                motion.transfer.tip_lift = motion.layers.lifts();
+                motion.transfer.clear_boots(
+                    target,
+                    &mut local,
+                    &pending,
+                    v3(post.root.pos),
+                    post.root.yaw,
+                    dt,
+                );
+                if pending.sprint || pending.sliding || pending.ledge.is_some() {
+                    speed::align_hinges(target, &mut local);
+                }
+                if pending.stopping && pending.lock_feet && pending.sneak_mix < 0.01 {
+                    let w = target.rig.world_pose(&local);
+                    let right = target.rig.right(pending.adjust.yaw);
+                    let fw = V3 {
+                        x: -right.y,
+                        y: right.x,
+                        z: 0.,
+                    };
+                    let scale = target.rig.scale;
+                    let point = |n: &str| {
+                        target
+                            .names
+                            .iter()
+                            .position(|a| a == n)
+                            .map(|i| [w[i].1.dot(fw) / scale, w[i].1.z / scale])
+                            .unwrap_or_default()
+                    };
+                    let pts = [
+                        "Bip01 NonAccum",
+                        "Bip01 Pelvis",
+                        "Bip01 L Thigh",
+                        "Bip01 R Thigh",
+                        "Bip01 L Calf",
+                        "Bip01 R Calf",
+                        "Bip01 L Foot",
+                        "Bip01 R Foot",
+                        "Bip01 Spine2",
+                    ]
+                    .map(point);
+                    info(&format!(
+                        "SUPPORT {:.4} {:.3} {:.3} {:?}",
+                        pending.speed / scale,
+                        post.root.pos.x,
+                        post.root.pos.y,
+                        pts
+                    ));
                 }
             }
             if post.actor == PLAYER && pending.stopping && pending.speed<1. {
@@ -5802,10 +6082,8 @@ impl Default for Pending {
             melee: false,
             reload: false,
             sliding: false,
-            slide_pre: 0.0,
             slide_blend: 1.0,
             roll_time: None,
-            roll_moving: false,
             step_phase: None,
             post_mantle: None,
             side_jump: 0.0,
@@ -5822,7 +6100,6 @@ impl Default for Pending {
             stride_scale: 1.0,
             plant: None,
             right_palm: false,
-            diverted: false,
             drive: None,
             rot: Vec::new(),
             pelvis: V3::ZERO,
