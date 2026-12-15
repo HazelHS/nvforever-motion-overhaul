@@ -1,0 +1,73 @@
+# Retarget profile: NVIDIA MotionBricks SOMA skeleton (77-joint USD rest pose,
+# 30-joint predicted motion + rest fingers, Y-up, meters, +Z forward) onto the
+# New Vegas human skeleton (Bip01).
+#
+# Generated clips exported via soma2glb.py place a synthetic ground-projected
+# "root" node above "Hips" carrying horizontal translation and +Y yaw.
+
+name = "soma"
+up = "+y"
+root = "root"
+pelvis = "Hips"
+arm-l = "LeftShoulder"
+arm-r = "RightShoulder"
+leg-l = ["LeftLeg", "LeftShin", "LeftFoot", "LeftToeBase"]
+leg-r = ["RightLeg", "RightShin", "RightFoot", "RightToeBase"]
+target-leg-l = ["Bip01 L Thigh", "Bip01 L Calf", "Bip01 L Foot", "Bip01 L Toe0"]
+target-leg-r = ["Bip01 R Thigh", "Bip01 R Calf", "Bip01 R Foot", "Bip01 R Toe0"]
+bones = [
+  ["Hips", "Bip01 Pelvis"],
+  ["Spine1", "Bip01 Spine"],
+  ["Spine2", "Bip01 Spine1"],
+  ["Chest", "Bip01 Spine2"],
+  ["Neck1", "Bip01 Neck"],
+  ["Neck2", "Bip01 Neck1"],
+  ["Head", "Bip01 Head"],
+  ["LeftLeg", "Bip01 L Thigh", "LeftShin", "Bip01 L Calf"],
+  ["LeftShin", "Bip01 L Calf", "LeftFoot", "Bip01 L Foot"],
+  ["LeftFoot", "Bip01 L Foot", "LeftToeBase", "Bip01 L Toe0"],
+  ["LeftToeBase", "Bip01 L Toe0"],
+  ["LeftShoulder", "Bip01 L Clavicle"],
+  ["LeftArm", "Bip01 L UpperArm", "LeftForeArm", "Bip01 L Forearm"],
+  ["LeftForeArm", "Bip01 L Forearm", "LeftHand", "Bip01 L Hand"],
+  ["LeftHand", "Bip01 L Hand", "LeftHandMiddle1", "Bip01 L Finger2"],
+  ["LeftHandThumb1", "Bip01 L Thumb1", "LeftHandThumb2", "Bip01 L Thumb11"],
+  ["LeftHandThumb2", "Bip01 L Thumb11", "LeftHandThumb3", "Bip01 L Thumb12"],
+  ["LeftHandThumb3", "Bip01 L Thumb12"],
+  ["LeftHandIndex1", "Bip01 L Finger1", "LeftHandIndex2", "Bip01 L Finger11"],
+  ["LeftHandIndex2", "Bip01 L Finger11", "LeftHandIndex3", "Bip01 L Finger12"],
+  ["LeftHandIndex3", "Bip01 L Finger12"],
+  ["LeftHandMiddle1", "Bip01 L Finger2", "LeftHandMiddle2", "Bip01 L Finger21"],
+  ["LeftHandMiddle2", "Bip01 L Finger21", "LeftHandMiddle3", "Bip01 L Finger22"],
+  ["LeftHandMiddle3", "Bip01 L Finger22"],
+  ["LeftHandRing1", "Bip01 L Finger3", "LeftHandRing2", "Bip01 L Finger31"],
+  ["LeftHandRing2", "Bip01 L Finger31", "LeftHandRing3", "Bip01 L Finger32"],
+  ["LeftHandRing3", "Bip01 L Finger32"],
+  ["LeftHandPinky1", "Bip01 L Finger4", "LeftHandPinky2", "Bip01 L Finger41"],
+  ["LeftHandPinky2", "Bip01 L Finger41", "LeftHandPinky3", "Bip01 L Finger42"],
+  ["LeftHandPinky3", "Bip01 L Finger42"],
+  ["RightLeg", "Bip01 R Thigh", "RightShin", "Bip01 R Calf"],
+  ["RightShin", "Bip01 R Calf", "RightFoot", "Bip01 R Foot"],
+  ["RightFoot", "Bip01 R Foot", "RightToeBase", "Bip01 R Toe0"],
+  ["RightToeBase", "Bip01 R Toe0"],
+  ["RightShoulder", "Bip01 R Clavicle"],
+  ["RightArm", "Bip01 R UpperArm", "RightForeArm", "Bip01 R Forearm"],
+  ["RightForeArm", "Bip01 R Forearm", "RightHand", "Bip01 R Hand"],
+  ["RightHand", "Bip01 R Hand", "RightHandMiddle1", "Bip01 R Finger2"],
+  ["RightHandThumb1", "Bip01 R Thumb1", "RightHandThumb2", "Bip01 R Thumb11"],
+  ["RightHandThumb2", "Bip01 R Thumb11", "RightHandThumb3", "Bip01 R Thumb12"],
+  ["RightHandThumb3", "Bip01 R Thumb12"],
+  ["RightHandIndex1", "Bip01 R Finger1", "RightHandIndex2", "Bip01 R Finger11"],
+  ["RightHandIndex2", "Bip01 R Finger11", "RightHandIndex3", "Bip01 R Finger12"],
+  ["RightHandIndex3", "Bip01 R Finger12"],
+  ["RightHandMiddle1", "Bip01 R Finger2", "RightHandMiddle2", "Bip01 R Finger21"],
+  ["RightHandMiddle2", "Bip01 R Finger21", "RightHandMiddle3", "Bip01 R Finger22"],
+  ["RightHandMiddle3", "Bip01 R Finger22"],
+  ["RightHandRing1", "Bip01 R Finger3", "RightHandRing2", "Bip01 R Finger31"],
+  ["RightHandRing2", "Bip01 R Finger31", "RightHandRing3", "Bip01 R Finger32"],
+  ["RightHandRing3", "Bip01 R Finger32"],
+  ["RightHandPinky1", "Bip01 R Finger4", "RightHandPinky2", "Bip01 R Finger41"],
+  ["RightHandPinky2", "Bip01 R Finger41", "RightHandPinky3", "Bip01 R Finger42"],
+  ["RightHandPinky3", "Bip01 R Finger42"],
+]
+
