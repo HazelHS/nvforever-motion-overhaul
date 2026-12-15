@@ -1,0 +1,485 @@
+# MGS_Motion — Metal Gear Solid V animation and gameplay overhaul (design, living document)
+
+> Branch: `MGS_Motion`, created from `main` on 2026-12-15.
+> Status: **design drafted; no implementation yet.** This document is updated as work
+> proceeds. Nothing on the NVForever engine side has been drafted, committed on an engine
+> branch, or submitted for a pull request. Engine work stays blocked until the owner has
+> manually tested the completed mod in engine and approved it.
+
+Tags: **[observed]** read from files in this workspace or the directories listed in
+`Directory_Lookups.md`; **[documented]** stated by an existing doc in this repository;
+**[hypothesis]** needs checking in a bake report/preview or in game; **[design]** a choice
+this document makes.
+
+> **Local path lookup.** `Directory_Lookups.md` is present on this machine and is ignored
+> by git (`.gitignore` has `/Directory_Lookups.md`). This document therefore refers to its
+> entries by role rather than repeating personal absolute paths:
+>
+> | Lookup entry | Role in this work |
+> |---|---|
+> | `nvforever main repo` | Engine checkout (`NVForever_main`), used to read the engine's current codemod API/schemas and, only if later required, host an engine-side branch. |
+> | `Fallout new vegas game files` | Local game install, for reading the player's own skeleton/clips and engine assets during testing; never redistributed. |
+> | `MGS5 animations glb folder` | Converted MGSV animation-only `.glb` files (`output/anims/<archive>/<index>_<clip>.glb`) plus `output/manifest.csv`. Primary animation source for this branch. |
+> | `MGS5 animation extractor and conversion repo` | Source of the MGSV → GLB pipeline and docs describing skeleton, root motion, frame rate and archive contents. |
+> | `UE5 GASPALS mocap .gltf folder` | Existing GASP/GASPALS mocap source used by the current bank; retained as fallback/reference and for clips not covered by MGSV. |
+> | `Blender 4.5 install location` | Offline GLB/FBX inspection, previews and any conversion/format checks. |
+> | `FoxBrowser Files` | Third-party MGSV archive browser (upstream of the extraction pipeline); not called by this mod at runtime. |
+
+---
+
+## 1. Goal
+
+Build on the existing motion-overhaul code mod (NVForever Code Mod API `0.4`) so that:
+
+1. **The baked animation bank is replaced with MGSV's converted `.glb` clips** — Snake's
+   locomotion, stances, combat, reactions and traversal — retargeted onto NVForever's
+   humanoid skeleton at bake time and at run time as today.
+2. **Gameplay features move as close to Metal Gear Solid V: The Phantom Pain as practical
+   inside NVForever**, across:
+   - **Stealth**: crouch/prone movement, quieter stealth locomotion, hold-ups, CQC
+     takedowns/throws, body handling, awareness-friendly movement; whatever the engine can
+     support now without engine changes, and a clearly separated list of engine API needs
+     for the rest.
+   - **Combat**: weapon-ready locomotion and aiming stance, MGSV upper-body handling layers
+     where feasible, CQC/melee, recoil/flinch/hit reactions/deaths, and downed/get-up states
+     using MGSV clips.
+   - **Locomotion**: stand/crouch/prone stance machine, MGSV walk/run/sprint, starts, stops,
+     turns, pivots, strafes and transitions, with motion matching over the new bank.
+   - **Traversal**: MGSV jumps/landings, dive/roll, vault/hurdle/mantle, ladders and pipes,
+     and ledge climbing, using the converted MGSV clips.
+3. **The code-mod API structure may change** where the mod needs new capability. Mod-side
+   API/ABI use is ours to change; engine-side changes are **designed and queued here only**
+   until manual in-engine testing is complete and the owner approves.
+
+### 1.1 Provenance and non-distribution [observed]
+
+The MGSV `.glb` files are extracted from the owner's own copy of the game by the
+`mgsv-anim-pipeline` repo. That repo's README is explicit: the exported animations are
+Konami's copyrighted assets; do not redistribute the exported files. The existing mod's
+design (§3 of `docs/anim-overhaul-mod.md`) also says no game files are committed. Therefore:
+
+- The MGSV clips, retargeted bank, previews generated from them and any package built from
+  them stay **local** (under ignored `source/`, `package/clips/`, `target/` or similar).
+- Source clip lists (`clips-mgs*.toml`) contain **names only**, like the existing
+  `clips-matching.toml`.
+- The repository commits only code, profiles, name lists, tooling and this design.
+- The retained UE5 GASP/GASPALS source remains the fallback if a clip family is missing or
+  a licence question arises.
+
+---
+
+## 2. Current baseline (what exists on `main`) [documented/observed]
+
+- Rust workspace at the repo root:
+  - `core/` — `motion-core` (no dependencies): math, bank format, run-time retarget,
+    clip graph, simulation, motion matching (`mm.rs`), foot locking, air states, physical
+    reactions (`react.rs`, `fall.rs`, `death.rs`, `balance.rs`, `stumble.rs`), head look,
+    breathing, recoil, stick curve, traversal probes, LOD.
+  - `bake/` — `motion-bake` CLI: imports glTF/GLB through a TOML profile, resamples at
+    30 Hz into a version-4 `.nvmb` bank, builds the motion-matching database, validates
+    slide/root speed, reports and previews.
+  - `src/lib.rs` — the API `0.4` Wasm code mod (`codemod.toml` id `motion-overhaul`,
+    `mod.wasm`, permissions include `anim.pose`, `anim.movement`, `anim.assets`,
+    `physics.rig`, `events`, `debug.draw`, etc.).
+  - `profiles/ue5-mannequin.toml` — UE5 mannequin → NV Biped-style skeleton.
+  - `config.toml` — 50+ settings with labels/categories (Camera, Weapon sling, Aiming,
+    Hits and falls, Style, Head look, People, Movement, Controller, Tools).
+- Current bank composition from GASP/GASPALS: 878 clips, 68,684 matching frames, ~52 MB
+  (near the 64 MiB package-file limit); 326-clip earlier bank; fallback graph bank uses
+  in-place loops. Motion matching searches the full database with block bounds pruning.
+- Existing systems to reuse:
+  - Runtime retarget from canonical world-rotation deltas onto the target skeleton.
+  - Character simulation (desired velocity → capsule, body yaw lag, lean).
+  - Motion matching features: ankle places/velocities, hip velocity, root trajectory
+    (`1/3, 2/3, 1 s`), stance bit, sprint bit; inertialization transitions.
+  - Foot lock + height-only ground IK.
+  - Animation layers: locomotion → game weapon clips via `vanilla-as-input` and arm IK,
+    aim offset, authored look poses, breathing, recoil, flinch, hit reactions, stumbles,
+    falls/get-ups, death hold, balance steps, slide, hurdle/vault/mantle traversal, LOD,
+    co-op clip following.
+- Known engine-side constraints (see `docs/engine-features-proposal.md`):
+  - Free-aim turn, pad sprint toggle, camera shoulder/lag/zoom, dot crosshair and sling
+    holster are **not in upstream API 0.4** (they were dropped in review); the mod README
+    tells players to use engine settings where equivalent rows exist.
+  - Batched rays and co-op motion channel are pending upstream.
+  - Engine camera/motion API details must be rechecked against the local
+    `NVForever_main` checkout before designing new engine requests.
+
+At inspection time `NVForever_main` was on `main` with an unrelated untracked folder
+(`examples/B42 Optics - ESPless/`); it was left untouched. No engine branch was created.
+
+---
+
+## 3. MGSV source animation data [observed]
+
+From `MGS_Animation/output/anims`, `manifest.csv` and a sample `.glb` header:
+
+- **Layout**: 132 archive folders under `output/anims/`; files are named
+  `<index>_<clip name>.glb` (e.g. `player2_resident/0000_snapasr_q_fre0ed_wk_90_90l.glb`).
+  `manifest.csv` has columns: `mtar, index, gani_name, gani_hash, frames, fps,
+  direct_match, rig_match, bones_moved, root_travel_m, static_posed_bones, fbx_path,
+  status, error`. All 3,282 manifest rows currently have `status = ok`.
+- **Counts**: 3,282 clips total, of which `player2_resident` alone has 1,285. 1,842 clips
+  overall have `root_travel_m > 0.01` (935 in `player2_resident`). Useful archive families
+  observed:
+  - `player2_resident` (1,285): Snake's core locomotion, stances, ready/armed movement,
+    damage, CQC-related pieces, jumps reference, etc.
+  - `player2_jump` (37): standing/crouch/run jump take-offs, landings, falls (`jmp`,
+    `lnd`, `fal`, `rn`, `wk`, `dh`, distances/speeds `100/250/450`).
+  - `player2_cqc` (94): CQC grabs, throws, strikes, knife/threat interactions (`chk`,
+    `thw`, `stg`, `ver1`, `com`, `knf`, `cke`, `hld`).
+  - `player2_ladder` (23) and `player2_pipe` (52): ladder and pipe mount/climb/dismount/turn.
+  - `player2_elude` (35): evasive (including `snapeld` wall/ledge and `snapclf` climb).
+  - `player2_cypr` (184): `snapp21` family with `wal`, `bnc`, `shg`, `hnr`, `gllp`
+    (likely cover/cypr-related; needs preview/name verification) [hypothesis].
+  - `player2_behind` (146): `snapbeh` (behind/stealth? `idle/wk/rn/stp/thr/pep`).
+  - `player2_carry` (31): carrying bodies/carry actions.
+  - `player2_vram_resident` (191): downed/hit/death/CQC/carry (`snapdam`-like reactions,
+    `snapcue`, `snapcry`, `snapfnd` etc.) mixed with special interactions.
+  - `player2_camera`, `player2_horse`, `player2_vehicle`, `player2_heli`, `player2_online`,
+    `player2_cbox`, `player2_paz`, etc.: out of the first scope, except maybe cosmetic
+    specials later.
+  - `pl_rcvr_*`, `pl_brrl_*`, `pl_mgzn_*`, `pl_stock_*`, `pl_ubrrl_*`: weapon-handling /
+    attachment clips, mostly **upper-body layers** (legs stay at rest in many), plus
+    single-frame grip poses (`pl_brrl_*`, some `frames = 1`). E.g. `pl_rcvr_ar00` has
+    `snapar00_aw0_s_fre_rld` (180 frames), `snapcqc_s_chk_fre_rld` in `pl_rcvr_hg00`,
+    sight alignment (`_aw1_s_fre_max`) etc.
+- **GLB structure**: Y-up, metres, 59.94 fps, one animation per file named after the clip.
+  Node count ~155: `Armature` → `[Root]` → `SKL_000_WAIST` and 153 `SKL_*` bones (plus
+  face/help/sim bones). Root motion is keyed on `[Root]` relative to the first frame;
+  every clip starts at origin facing glTF +Z. The skeleton is identical across clips.
+- **Skeleton hierarchy** (relevant bones):
+  - Root/trunk: `[Root]` → `SKL_000_WAIST` → `SKL_001_SPINE` → `SKL_002_CHEST` →
+    `SKL_003_NECK` → `SKL_004_HEAD`.
+  - Left arm: `SKL_002_CHEST` → `SKL_010_LSHLD` → `SKL_011_LUARM` → `SKL_012_LFARM` →
+    `SKL_013_LHAND`; fingers `SKL_101..103_LF10..12` (thumb chain), `LF21..23`,
+    `LF31..33`, `LF40..43`, `LF51..53`.
+  - Right arm: mirror `SKL_020_RSHLD` → `SKL_021_RUARM` → `SKL_022_RFARM` →
+    `SKL_023_RHAND`; fingers `SKL_201..216_RF*`.
+  - Left leg: `SKL_000_WAIST` → `SKL_030_LTHIGH` → `SKL_031_LLEG` → `SKL_032_LFOOT` →
+    `SKL_033_LTOE`; right leg mirror `SKL_040_RTHIGH` → `SKL_041_RLEG` →
+    `SKL_042_RFOOT` → `SKL_043_RTOE`.
+  - Many help/twist/sim/belt/weapon bones (`*_HLP`, `SKL_300_ASRROOT`, `BELT_*`,
+    `ITEM_SIM*`, face bones) are present and should be ignored by the retarget mapping
+    unless needed for attachment.
+- **Naming vocabulary** [observed tokens, interpretation partly hypothesis]:
+  - Prefixes: `snapnon` (unarmed/normal movement), `snaprdy` (ready/weapon-out),
+    `snapasr` (assault-rifle/aimed), `snapcqc`, `snapdam` (damage), `snapclf` (climb),
+    `snapeld` (elude), `snapbeh` (behind/stealth), `snapc4`, `snapstr`, `snapcry`,
+    `snapplv`, `snapwlf`, `snaplsd` (ladder), `snappip` (pipe), `snapar00`/`snaphg00`/
+    `snapsm00` (weapon-specific handling).
+  - Stance-like single tokens: `s`, `q`, `p`, `c` (likely stand / crouch / prone / crawl or
+    combination; **must be confirmed from clip previews before baking** [hypothesis]).
+  - Motion tokens: `idl` (idle), `wk` (walk), `rn` (run), `st` (start/stop or straight?),
+    `tn` (turn), `lp` (loop), `ed` (end/edge), `blc` (blend/balance with `0..225` degree
+    values), `fre0/fre` (free/upper body?), `jmp`, `lnd`, `fal`, `thw`, `chk`, `ver1`.
+  - Turn angles are explicit: `_l45`, `_r90`, `_180`, `_-135`, etc. Many clips have
+    `_l`/`_r` variants (left/right or mirrored), and `_rev` variants.
+- **Frame rate**: 59.94 fps source; `motion-bake` resamples to 30 Hz today. Check fast
+  turns/landings after downsampling or raise bank rate if foot contacts need it.
+
+---
+
+## 4. Retargeting and bake changes
+
+### 4.1 New profile: `profiles/mgs5-snake.toml` [design]
+
+Add a profile mapping the MGSV skeleton onto the NV human skeleton. Draft mapping
+(source → target, with aims to be chosen after preview):
+
+| Body part | MGSV source | NV target | Notes |
+|---|---|---|---|
+| Root motion | `[Root]` | (root/`Bip01`) | ground-level root on `[Root]`; `root = "[Root]"` in profile |
+| Pelvis | `SKL_000_WAIST` | `Bip01 Pelvis` | root/waist is parent of spine and both legs in MGSV |
+| Spine | `SKL_001_SPINE`, `SKL_002_CHEST` | `Bip01 Spine`, `Bip01 Spine1`, `Bip01 Spine2` | NV has 3 spine bones vs MGSV 2 + waist. Choose either `SPINE→Spine`, `CHEST→Spine2` with `Spine1` distributed, or add a small chain-distribution mode to the profile/retarget (the old design had `distribute`, current profile format does not) [hypothesis/design] |
+| Neck/head | `SKL_003_NECK`, `SKL_004_HEAD` | `Bip01 Neck`, `Bip01 Neck1`, `Bip01 Head` | NV has `Neck1`; either map `NECK→Neck`, `HEAD→Head` and leave `Neck1`/distribute |
+| Left arm | `SKL_010_LSHLD`, `SKL_011_LUARM`, `SKL_012_LFARM`, `SKL_013_LHAND` | `Bip01 L Clavicle`, `UpperArm`, `Forearm`, `Hand` | aim chain shoulder→upper arm→forearm→hand |
+| Right arm | `SKL_020_RSHLD`, `SKL_021_RUARM`, `SKL_022_RFARM`, `SKL_023_RHAND` | `Bip01 R Clavicle`, … | |
+| Left leg | `SKL_030_LTHIGH`, `SKL_031_LLEG`, `SKL_032_LFOOT`, `SKL_033_LTOE` | `Bip01 L Thigh`, `Calf`, `Foot`, `Toe0` | `leg-l` / `target-leg-l` |
+| Right leg | `SKL_040_RTHIGH`, `SKL_041_RLEG`, `SKL_042_RFOOT`, `SKL_043_RTOE` | `Bip01 R Thigh`, `Calf`, `Foot`, `Toe0` | |
+| Fingers | `SKL_101..103_LF10..12` (thumb), `LF21..23`, `LF31..33`, `LF40..43`, `LF51..53`; right `SKL_201..216_RF*` | `Bip01 L Thumb1/11/12`, Finger1/11/12, Finger2/21/22, Finger3/31/32, Finger4/41/42; right mirror | map all finger chains like the UE profile |
+
+- `up = "+y"` (glTF Y-up) [observed].
+- `arm-l = "SKL_010_LSHLD"`, `arm-r = "SKL_020_RSHLD"` (arm regions).
+- Rest pose: verify MGSV's bind pose and whether it is A-pose/T-pose; set aims per bone
+  from preview. `motion-bake preview` will report scale, missing bones and ankle heights.
+- Scale: `unit-scale = "auto"` from leg length; check against game units (74.8 units/m on
+  the male NV skeleton) and MGSV metres.
+- Root motion: `[Root]` has ground translation plus yaw; keep root height for jumps/climbs
+  (bank v4 already stores root height). Clip starts at origin facing +Z; the canonical
+  retarget frame (+X right, +Y forward, +Z up) should absorb that, verify direction and
+  `angle` warnings in bake report.
+
+### 4.2 Bake tool changes for MGSV files [design]
+
+1. **Clip lookup.** Current `find_clip_file` only tries
+   `<source>/<file>/<file>.gltf|glb` and `<source>/<file>.gltf|glb`. MGSV files live at
+   `<source>/<archive>/<index>_<clip>.glb`. Extend `ClipEntry` with optional `archive`
+   (or accept `file = "player2_resident/0000_snapasr_..."` / `source = .../output/anims`
+   plus manifest lookup) while keeping old lists working.
+2. **Manifest-aware clip list generator/validator** (new `motion-bake scan-mgs` or a
+   small tool) that reads `manifest.csv`, filters by archive/prefix/token/root travel/
+   frame range and writes a candidate `clips-mgs.toml` with observed frame/duration/root
+   travel metadata for manual review. The committed list keeps names/gait/stance/angle
+   only.
+3. **Clip metadata.** Extend `ClipEntry` fields:
+   - `gait`: existing `idle|walk|run|sprint|air|other` plus MGS distinctions if needed
+     (`prone`, `crawl`, `climb`, `layer`); `Stance` currently only `stand|crouch`, so add
+     `prone` (bank format bump v5 / enum extension).
+   - `style` (unarmed/ready/aimed/assault, etc.), `tags` (stealth, prone, weapon class,
+     traversal kind), `events`/`curves` sidecars where needed. Keep bank/matching schema
+     hash updated when feature layout changes.
+   - `layer = "upper"` / `base = ...` marker for `pl_rcvr_*`/`pl_brrl_*` upper-body layers
+     so they are not baked as full-body locomotion clips.
+4. **Frame rate / sampling.** Resample 59.94 → 30 Hz as today; add optional
+   `rate = 60` if preview shows lost foot plants/fast pivots.
+5. **Validation.** Run `motion-bake import` + `report` + `preview` on a small stand/walk/
+   run/jump/ladder set; check slide/root metrics, ankle heights, bone direction and
+   foot contact detection on feasible MGS clips. MGS root travel is often large (e.g.
+   jump 100/250/450 clips travel 1–4.6 m); calibration of angle/travel thresholds needed.
+6. **Mirroring.** MGSV often ships both `_l`/`_r` variants already; decide per clip family
+   whether to also auto-mirror (e.g. auto-mirror only clips lacking an explicit mirror),
+   avoid doubling database entries blindly.
+
+---
+
+## 5. New clip bank and motion matching
+
+### 5.1 Clip selection strategy [design/hypothesis]
+
+Start with a focused, high-value subset, measure the bank size/load time/per-frame cost,
+then widen. Candidate families (verify names/stances via preview):
+
+| Purpose | Candidate archives / patterns | Notes |
+|---|---|---|
+| Idles / breathing / idle breaks | `player2_resident/snapnon_*_idl*`, `snaprdy_*_idl*`, `snapasr_*_idl*` | stand/crouch/prone idles; ready/aimed variants |
+| Unarmed locomotion | `snapnon_{s,q,p,c}_*_{wk,rn,st,tns,tn,lp,ed,blc}*` | walk, run, starts/stops, turns, loops, blends |
+| Ready/weapon-out locomotion | `snaprdy_{s,q}_*_{wk,rn,st,tn,lp,blc}*` | replaces GASP Relaxed/Neutral split with MGS ready posture |
+| Aimed/assault-rifle movement | `snapasr_{s,q,p}_*_{wk,rn,st,tn,lp}*` | aim strafes/stealth rifle movement |
+| Crouch / prone / crawl | `snapnon_c_*`, `snapnon_p_*` | crawl and prone turns/crawl loops; confirm `c` vs `q` meaning |
+| Jump/fall/land | `player2_jump/snapnon_*_{jmp,lnd,fal}*` | take-off/land by gait and height/speed; roll/dive landing variants |
+| Traversal | `player2_elude/snapclf_*`, `snapeld_*`; `player2_ladder/snaplsd_*`; `player2_pipe/snappip*` | vault/mantle/ledge/drop; ladder/pipe held clips |
+| Cover/stealth interactions | `player2_cypr/snapp21_*` (`wal`, `bnc`, `shg`, …); `player2_behind/snapbeh_*` | verify whether cover/stealth; may need new systems |
+| CQC/melee | `player2_cqc/snapcqc_*` | grabs, throws, strikes, knife, choke/hold; needs gameplay hooks |
+| Combat reactions | `player2_resident/snapdam_*`, `player2_vram_resident/snapdam_*` + knockdown/getup | replace GASP hit reactions/deaths/falls/get-ups |
+| Upper-body weapon layers | `pl_rcvr_*`, `pl_mgzn_*`, `pl_ubrrl_*`, `pl_brrl_*` | reloads, mag change, sight/aim, grip poses; layer support required |
+
+The old GASP bank clips remain available in a separate bank/folder as fallback for any
+feature MGSV lacks, but the default `package/clips/locomotion.nvmb` on this branch becomes
+the MGSV bank.
+
+### 5.2 Bank format and feature changes [design]
+
+- **Stance**: extend `Stance` from `Stand | Crouch` to `Stand | Crouch | Prone` (and
+  crawl as stance or gait), with fallback graph and matching support.
+- **Style**: replace GASP's Neutral/Relaxed name-based split with MGSV styles:
+  - `Unarmed` (`snapnon`), `Ready` (`snaprdy`), `AimedAssault`/`WeaponReady` (`snapasr`),
+    optionally `Crouch`/`Prone` combined with stance bits. Style derived from clip name and
+    selected by game state (weapon drawn/aiming/sneaking/prone).
+- **Features**: 29-dim feature layout currently uses stance bit + sprint bit; extend with
+  prone bit and weapon/aim style bits, normalisation weights retuned on the MGSV bank.
+  Preserve schema hash checking.
+- **Events/curves**: foot contacts, weapon ready transitions, CQC hit frames, climb/ladder
+  events, and root path landmarks needed by traversal fitted clips (`face`, top, landing,
+  mantle stand) — reuse/extend the existing `air`/`traverse` clip metadata.
+- **Budget**: current GASP bank is ~52 MB/878 clips at the 64 MiB package limit and 4 ms
+  frame budget; MGSV has far more clips. Plan:
+  - curate a first bank (likely 200–500 clips) and measure load time (first-call 1 s
+    budget) and per-frame memory/time on 6–20 actors;
+  - keep clips compressed (rotations already quantised); consider bank splitting/streaming
+    or an engine package-limit increase only if required;
+  - keep the search block-bounds pruning; consider KD-tree/kernel search if brute force
+    exceeds budget with the larger feature set.
+- **Fallback graph**: build from MGSV in-place/idle/walk/run/crouch/prone loops; starts/
+  stops/pivots come from matching when root motion exists. If a loop's root is dropped by
+  conversion, use manifest/root inspection.
+
+---
+
+## 6. Gameplay features aligned with MGSV
+
+Priority order: first make movement/stealth/combat **feel** like MGSV using existing
+engine primitives and clip swaps; then add engine API needs behind guarded capability
+checks. Each item is tagged with engine status: **[mod-only]** can be done in this repo
+with current API 0.4; **[engine-needed]** requires later engine work after approval.
+
+### 6.1 Locomotion and stances
+
+| MGSV behaviour | Mod design | Clips | Status |
+|---|---|---|---|
+| Stand / crouch / prone stance cycle | Extend stance state machine in simulation + matching styles; transitions use MGSV clips; speed limits per stance; stay crouched when aiming/moving | `snapnon_s/q/p/c_*`, transitions/idles | prone needs engine stance/capsule support [engine-needed for true prone height/collision]; mod-only pose/stance logic first |
+| Walk / run / sprint with weight | Existing simulation + motion matching over MGSV gait clips; tune spring half-lives, root motion mix, play-rate matching; MGSV pace classes | `snapnon`/`snaprdy` `wk/rn`, sprint clips (identify tokens) | [mod-only] |
+| Sneak/crouch-walk speed | MGSV crouched sneak speed lower than walk; noise reduction hook; movement pace by stance | `snapnon_q_*` / `snapnon_c_*` | [mod-only] speed; noise modifier may need engine [engine-needed] |
+| Prone crawl | Crawl loops/turns and stand↔prone transitions, slower speed, lower profile | `snapnon_p_*`, `snapnon_c_*` | engine stance/prone state [engine-needed], pose clips local |
+| Stops/turns/pivots/strafes | Motion matching + inertialization; MGSV turn angle clips (`tn`, `l/r`, `blc`) | resident/unarmed/ready sets | [mod-only] |
+| Sprint feel / stamina | Tune acceleration, lean, play rates; optional AP/stamina drain via existing game stats if exposed | MGSV sprint clips | [mod-only] tuning; stamina engine-dependent |
+
+### 6.2 Stealth
+
+| MGSV behaviour | Mod design | Clips | Status |
+|---|---|---|---|
+| Low-noise movement, enemy awareness states | Movement noise scaled by stance/speed; expose noise/visibility to AI; awareness meter/suspicion states (Clear/Caution/Alert) if engine exposes AI perception; otherwise gameplay hooks only | no special clips needed | mostly [engine-needed] for AI; mod can set movement stance/speed and optional hook events [mod-only] |
+| Hold-up ("Freeze!") | At close range behind/beside enemy with weapon aimed: play hold-up arm pose, enemy surrender idle, disarm/interrogate interactions; needs actor interaction + AI state | `player2_cqc` (`chk`, `hld`?), `player2_behind`?, `snapdam` reactions | pose/clip [mod-only]; interaction/engine AI [engine-needed] |
+| CQC takedown / grab / throw / choke / knife | Trigger on interact while close; play paired/solo CQC clip on actors, suppress AI briefly, apply knockout/damage; existing physical rigs for reactions | `player2_cqc/snapcqc_*`, `player2_vram_resident` | [mod-only] animation/hit timing; interaction trigger & damage rules [engine-needed] unless existing events suffice |
+| Body carry / drag | Carry/drop downed actor; attach body pose/position; constrains player movement/aim | `player2_carry/snapcry_*` | [mod-only] pose; attachment/carry physics [engine-needed] |
+| Cardboard box / Fulton / marking / reflex mode | Later stretch: box is a held special pose/gadget; Fulton/marking/reflex require UI/game systems; reflex needs time dilation+detection API | `player2_cbox` etc. | [engine-needed] / out of initial scope |
+| Cover / wall peek | Detect nearby cover with raycasts, pose lean/peek, cover move; verify `player2_cypr` clips | `player2_cypr/snapp21_*`, `snapbeh_*` | partial [mod-only] pose; movement/AI cover [engine-needed] |
+
+### 6.3 Combat
+
+| MGSV behaviour | Mod design | Clips | Status |
+|---|---|---|---|
+| Weapon-ready locomotion | Add `Ready`/`Aimed` styles to matching; body already holds gun as MGSV does instead of GASP relaxed; aiming turns body toward camera | `snaprdy_*`, `snapasr_*` | [mod-only] |
+| Aiming, strafing, crouched/prone aiming | Aim offset/look poses from MGSV aim clips or retargeted GASP look grid as fallback; strafe/step clips from `snapasr`/`snaprdy`; existing hand IK to game's weapon clips | `snapasr_*`, `snaprdy_*` | [mod-only] |
+| Reloads/equip/fire upper-body handling | Keep game's own weapon clips through `vanilla-as-input` + IK first; later add MGSV `pl_rcvr_*`/`pl_mgzn_*` upper-body layers with timing matched to engine reload events; weapon models/attachment differ so calibrate hands/grip | `pl_rcvr_*`, `pl_mgzn_*`, `pl_brrl_*` | layer pipeline + calibration [mod-only]; weapon attachment API maybe [engine-needed] |
+| Recoil / flinch / hit reactions | Reuse existing recoil/flinch; swap reaction/fall/death clips to MGSV `snapdam`/`snapcry`/`vram_resident` families; retune weights/springs | `snapdam_*`, `snapdam` knockdown/getup | [mod-only] |
+| CQC / knife / melee | Use MGSV CQC clips for unarmed/knife melee; pair with hit timing/damage events from game | `player2_cqc/*` | [mod-only] clip playback; damage triggers via existing melee hooks if available [engine-needed otherwise] |
+| Downed, stunned, dead | MGSV knockdown/getup/death clips in physical rig fall/get-up/death states; keep balance/stumble logic | `player2_vram_resident`, `player2_resident/snapdam*` | [mod-only] |
+| Weapon lowering at sprint / ready states | MGSV has lowered/ready poses; blend between Ready/Relaxed styles by speed/aim/combat; existing sling/holster settings adapt | `snaprdy` vs `snapnon` | [mod-only] |
+
+### 6.4 Traversal
+
+| MGSV behaviour | Mod design | Clips | Status |
+|---|---|---|---|
+| Jump take-off / fall / land | Replace GASP jump clips with `player2_jump` standing/walk/run/crouch jumps, falls and landings; keep existing `air_step` state machine; map distance/speed variants (`100/250/450`) to pace/drop | `player2_jump/snapnon_*` | [mod-only] |
+| Dive / roll (replaces or complements slide) | MGSV forward dive/roll at sprint; reframe existing `slide` system as dive/roll into crouch/prone; steer/friction timing; first-person view handling | `player2_elude`/`snapnon` dive-roll clips (identify) | [mod-only] |
+| Hurdle / vault / mantle | Reuse raycast probing and `pass-through`; fit MGSV climb/elude clips (`snapclf`, `snapeld`) with root path face/top/landing; retune max heights | `player2_elude/snapclf_*`, `snapeld_*` | [mod-only] using existing engine pass-through; new constraints may need [engine-needed] |
+| Ladders and pipes | Detect ladder/pipe surfaces; enter/exit, climb up/down, turn, dismount; play held clips while moving capsule along path | `player2_ladder/snaplsd_*`, `player2_pipe/snappip*` | path-following capsule mode / animation movement override [engine-needed] |
+| Ledge climbing / drops / rolls | Ledge grab/climb up/down; landing rolls from height/speed | `player2_elude`, `player2_ladder/sld`, `snapnon` rolls | ledge probing [mod-only] partly; movement path [engine-needed] |
+
+### 6.5 Settings / style / feel
+
+- Keep the existing settings that still make sense (camera, aiming spine, recoil, flinch,
+  hit push, falls, balance, deaths, breathing, look, NPC count/LOD, debug, foot lock,
+  controller stick curve), and add groups for **Stealth**, **Stance**, **CQC**, **Traversal**
+  and **MGS style**.
+- Replace `relaxed` / `relaxed_player` GASP style semantics with MGS unarmed/ready style
+  selection (or keep as compatibility alias if useful).
+- Adjust movement defaults to MGSV feel: sneak speed, sprint, stance transitions, turn
+  responsiveness, aim strafe speed, dive/roll thresholds, jump variants.
+- File naming: keep `config.toml` keys stable where possible; new keys with labels,
+  categories, ranges, descriptions as existing.
+
+---
+
+## 7. API and engine-side plan (deferred, no drafts until manual test)
+
+### 7.1 Mod-side changes allowed now
+
+- Extend bank format/profile/clip list, matching features and style/stance enums.
+- Add new `core` modules: `stance.rs` (stand/crouch/prone/crawl state), `stealth.rs`
+  (movement profile/noise/visibility intent), `combat.rs` (CQC/hold-up/melee intent and
+  clip selection), `layer.rs` (upper-body handling layers), extend `traverse.rs` for
+  dive/roll/ladders/pipes; extend `src/lib.rs` orchestration and `config.toml`.
+- Use existing API 0.4 capabilities as far as possible and degrade gracefully when an
+  engine primitive is absent (feature flags/capability checks, log once).
+
+### 7.2 Engine capabilities desired (design only; no engine edits/PRs yet)
+
+Listed for later review against the actual `NVForever_main` schemas:
+1. **Prone stance** (crouch-like state with lower capsule/eye height, movement speed,
+   collision) and transition hooks.
+2. **Movement modes / path-following** for ladders, pipes, ledge climbs and scripted
+   traversal (capsule path or constraint; current `pass-through` only covers vaults).
+3. **Stealth perception interface**: read/modify actor detection/noise/visibility, alert
+   state, suspicion meter; optional reflex mode time dilation.
+4. **Interaction/takedown hooks**: hold-up/CQC trigger, paired animation state, temporary
+   AI suspension, knock-out/carry attachment.
+5. **Weapon layer / attachment override**: upper-body layer blending hooks and
+   weapon-in-hand placement calibration for retargeted MGSV layers.
+6. **Cover detection/movement state** if cover gameplay is added beyond pose/lean.
+7. Any package-size/memory budget adjustment only if the MGSV bank cannot fit with
+   curation/compression.
+
+Process: when implementation needs engine changes, first finish and test mod-side behavior
+and document exact API needs here; only then create an engine branch in `NVForever_main`
+(likely named `MGS_Motion`) locally, iterate with the owner's manual testing, and do not
+open/draft PRs until the owner approves after testing.
+
+---
+
+## 8. Implementation architecture (planned)
+
+```
+core/src/
+  bank.rs      + Stance::Prone, style/tags, version 5, layer bank support
+  mm.rs        + MGS styles/features (prone, aimed/ready), tuning, mirror policy
+  retarget.rs  + optional chain distribution if needed for MGSV spine/neck
+  stance.rs    new: stand/crouch/prone/crawl state + speed limits
+  stealth.rs   new: noise/visibility profile, detection intent, hold-up/CQC requests
+  combat.rs    new: weapon-ready/aim intent, CQC clip selection, hit timings
+  layer.rs     new: upper-body MGSV handling layers over locomotion
+  traverse.rs  + dive/roll, MGS climb/vault/mantle fitting, ladder/pipe state
+  air.rs       + retuned for MGSV jump family
+  fall.rs/react.rs/death.rs/balance.rs/stumble.rs: clip name mapping/retuning
+  graph.rs/lod.rs/follow.rs: update for new stances/styles/bank
+bake/src/
+  main.rs      + MGSV file lookup, manifest scan/filter, new clip metadata, rate option
+bake/src/mgs.rs new (optional): manifest reader/name classifier
+profiles/mgs5-snake.toml new
+clips-mgs-locomotion.toml / clips-mgs-matching.toml / clips-mgs-layers.toml new
+src/lib.rs     + wire new systems, settings, capability checks
+config.toml    + new groups/settings; retire/alias GASP-only ones
+docs/mgs-motion-design.md this living design
+```
+
+---
+
+## 9. Milestones and validation
+
+| Milestone | Deliverable | Validation |
+|---|---|---|
+| **M0. Branch & design** | `MGS_Motion` branch, this document, lookup review | Done (this commit) |
+| **M1. Retarget spike** | `profiles/mgs5-snake.toml`; bake tool reads MGSV `archive/index_name.glb`; bake a tiny set (idle, walk, run, crouch walk, prone crawl, jump) | `motion-bake report/preview` on NV skeleton JSON; check bone mapping, scale, forward, ankle heights, slide/root, contact sheet |
+| **M2. Locomotion bank** | Curated `clips-mgs-matching.toml` (stand/crouch/prone, unarmed/ready/aimed, starts/stops/turns/pivots/loops, jumps); style/stance features; tuning | In-game smoke scenarios adapted from existing smokes (inertia, wall, air, crowd); frame budget and bank load checks |
+| **M3. Stances & stealth movement** | Stand/crouch/prone state machine, transitions, speeds, stealth movement profile, settings | Unit tests for stance transitions; in-game movement and stance smoke; manual feel check |
+| **M4. Combat clips** | MGSV hit reactions/deaths/get-ups; CQC melee clip playback; weapon-ready/aimed styles; optional MGSV upper-body layers | Existing flinch/stumble/fall/balance/death smokes pass with MGSV clips; CQC/aim tests; manual visual check |
+| **M5. Traversal** | MGSV jump/fall/land, dive/roll, hurdle/vault/mantle; ladder/pipe if engine primitive available (else staged behind capability flag) | Traverse/hard-landing/slide smokes adapted; raycast/geometry tests; manual in-game check |
+| **M6. Stealth gameplay hooks** | Noise/visibility intent, hold-up/CQC/carry state where possible with API 0.4; graceful fallbacks | Unit tests + in-game interaction tests; log assertions |
+| **M7. Engine branch (only if needed)** | Minimal engine-side changes on local `NVForever_main` branch for prone/modes/perception/interactions | Manual in-engine testing by owner; no PR/draft until owner approves |
+| **M8. Polish** | Settings, docs update, README, defaults, performance with 20 actors, final manual test | Full test suite + clippy + wasm build; owner sign-off |
+
+### 9.1 Test/check plan
+
+- `cargo test --workspace --locked`, clippy native + wasm32-wasip2, release `mod.wasm`
+  build per `.github/workflows/ci.yml`.
+- Bake checks on every curated clip: root motion presence, foot contact detection, slide
+  cm/s and root speed error thresholds, angle warning; inspect with `preview` PNG sheets
+  and compare MGSV vs UE mocap.
+- Keep existing smoke scenarios working by remapping clip names/log expectations, add
+  MGS-specific scenarios (crouch/prone, CQC, dive, ladder, stealth) once running in game.
+- Since MGSV clips are not committed, CI can run unit tests/build with no bank as today;
+  local bake/test commands documented in README/this doc.
+
+---
+
+## 10. Risks and open questions [hypothesis]
+
+1. **Clip naming/stance semantics**: need to verify `s/q/p/c`, `st` vs `tn`, `blc` and
+   `_rev` meanings by previewing representative clips; mis-tagging breaks matching.
+2. **Skeleton rest shape**: MGSV bind pose vs NV T/A-pose; aims/distribution for 2-bone
+   spine/neck must be verified; proportions (Snake vs NV bodies) affect feet/hands.
+3. **MGSV `29.97/59.94` fast motion**: 30 Hz bank may lose sharp pivots/landings; test
+   higher bank rate if needed.
+4. **Upper-body layer clips**: many `pl_rcvr_*` have legs at rest and are not full-body;
+   must not enter the locomotion database as base clips. Hand positions won't match NV
+   weapons without calibration.
+5. **Bank size/budget**: full 3,282 clips will not fit; curation, compression, load/frame
+   budget and package limit must be measured early (M2).
+6. **Existing engine API gaps**: prone, stealth perception, hold-up/CQC interactions,
+   ladder/pipe path following, cover, weapon layer hooks are not in API 0.4 as far as this
+   repo documents; must be designed/staged and engine-tested only after mod-side work.
+7. **Legal/policy**: MGSV assets remain local, unreleased; keep the no-game-data rule for
+   committed files and consider whether the package can be shared at all.
+8. **Scope**: gameplay alignment spans animation, AI, interaction and UI; keep MGSV-feel
+   priorities staged and log every engine dependency rather than silently assuming it.
+
+---
+
+## 11. Directory/work log
+
+- 2026-12-15: inspected `Directory_Lookups.md`, MGSV `manifest.csv` and sample GLB
+  skeleton, `mgsv-anim-pipeline` README, current mod docs/source, and `NVForever_main`
+  status. Created branch `MGS_Motion` from `main` in this repo; added this design document.
+  No engine files changed; no engine branch created; `Directory_Lookups.md` and the
+  existing local `.gitignore` edit left alone.
