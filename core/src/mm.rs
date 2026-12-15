@@ -1029,7 +1029,12 @@ impl Player {
         if !self.offset.is_empty() {
             // A critically damped envelope starts with zero slope. Fade the
             // approach completely by the first supported vault frame.
-            let w = if bank.clips[self.clip as usize].name.ends_with("_Palm") {
+            let name = &bank.clips[self.clip as usize].name;
+            let w = if name.starts_with("phase4_roll") || name.starts_with("phase4_slide") {
+                // Release the approach offsets before the rapid change of support.
+                let t = (self.offset_age / 0.14).min(1.0);
+                1.0 - t * t * (3.0 - 2.0 * t)
+            } else if name.ends_with("_Palm") {
                 let t = (self.offset_age / 0.19).min(1.0);
                 1.0 - t * t * (3.0 - 2.0 * t)
             } else {

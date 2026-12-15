@@ -7,3 +7,4 @@
 mod.wasm
 # Sounds (the slide's, assets/audio/slide.wav) are added on your own machine.
 /assets/audio/
+/tools/soma/__pycache__/

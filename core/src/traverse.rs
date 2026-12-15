@@ -196,7 +196,15 @@ pub fn timing(clip: &Clip, kind: Kind) -> Option<Timing> {
         }
         Kind::Hurdle | Kind::Vault => {
             let down = (top..n).find(|&f| clip.rise[f] <= peak * RISE_EDGE)?;
-            ((y(from) + y(down)) / 2.0 - HALF_DEPTH, down)
+            let mid = if clip.name.starts_with("phase4_vault") {
+                let peak_f = (from..=down)
+                    .max_by(|&a, &b| clip.rise[a].total_cmp(&clip.rise[b]))
+                    .unwrap_or(top);
+                y(peak_f) + 0.10
+            } else {
+                (y(from) + y(down)) / 2.0
+            };
+            (mid - HALF_DEPTH, down)
         }
     };
     let rise_from = at(from);

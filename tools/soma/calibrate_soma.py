@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 """Reproduce calibrated SOMA traversal/jump clips, UAL1 CC0 forward roll, and normalized UAL2 mantles.
 
-This script builds the remaining clip families referenced by `clips-mega-soma.toml`
+This script builds calibration inputs for `clips-mega-soma.toml`
 outside `motionbricks/mega_bank_glbs/`:
 1. `motionbricks/calibrated/` (20 entries): calibrated SOMA dash, one-handed vaults
    with preserved approach/run-out momentum, and jump takeoff/land/fall slices.
-2. `mega-curated/parkour_Roll_Fwd.glb` (1 entry): CC0 UAL 1 `Roll` retargeted into
+2. `mega-curated/parkour_Roll_Fwd.glb` (optional legacy export): CC0 UAL 1 `Roll` retargeted into
    the SOMA skeleton bind space.
 3. `mega-curated/parkour_mantle_*_ual2*.glb` (10 entries): normalizes UAL2 mantle
    root vs Hips Y curves so capsule rise is not subtracted twice during baking.
@@ -194,16 +194,17 @@ def normalize_ual2_mantles(mega_bank_dir: Path, out_curated_dir: Path) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--motionbricks-root", type=Path, required=True, help="Path to NVlabs/motionbricks checkout")
-    parser.add_argument("--ual1-glb", type=Path, required=True, help="Path to UAL1_Standard_RM.glb (CC0 1.0)")
+    parser.add_argument("--ual1-glb", type=Path, help="Path to UAL1_Standard_RM.glb (CC0 1.0)")
     parser.add_argument("--clip-root", type=Path, default=None, help="Root folder containing motionbricks/ and mega-curated/")
     args = parser.parse_args()
     clip_root = (args.clip_root or args.motionbricks_root.parent).resolve()
     mb_dir = clip_root / "motionbricks"
     curated_dir = clip_root / "mega-curated"
     export_calibrated_soma(args.motionbricks_root.resolve(), mb_dir / "calibrated")
-    export_ual1_roll(args.ual1_glb.resolve(), mb_dir / "mega_bank_glbs", curated_dir)
+    if args.ual1_glb:
+        export_ual1_roll(args.ual1_glb.resolve(), mb_dir / "mega_bank_glbs", curated_dir)
     normalize_ual2_mantles(mb_dir / "mega_bank_glbs", curated_dir)
-    print(f"Calibrated SOMA clips, UAL1 roll, and UAL2 mantles written under {clip_root}")
+    print(f"Calibrated clips written under {clip_root}")
 
 
 if __name__ == "__main__":

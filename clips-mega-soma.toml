@@ -12,54 +12,6 @@ loop = true
 angle = 0.0
 
 [[clip]]
-file = "motionbricks/calibrated/M_Neutral_Traversal_Vault_1_0_stand_Palm"
-name = "M_Neutral_Traversal_Vault_1_0_stand_Palm"
-gait = "air"
-stance = "stand"
-loop = false
-angle = 0.0
-
-[[clip]]
-file = "motionbricks/calibrated/Opposite_M_Neutral_Traversal_Vault_1_0_stand_Palm"
-name = "Opposite_M_Neutral_Traversal_Vault_1_0_stand_Palm"
-gait = "air"
-stance = "stand"
-loop = false
-angle = 0.0
-
-[[clip]]
-file = "motionbricks/calibrated/M_Neutral_Traversal_Vault_1_0_walk_Palm"
-name = "M_Neutral_Traversal_Vault_1_0_walk_Palm"
-gait = "air"
-stance = "stand"
-loop = false
-angle = 0.0
-
-[[clip]]
-file = "motionbricks/calibrated/Opposite_M_Neutral_Traversal_Vault_1_0_walk_Palm"
-name = "Opposite_M_Neutral_Traversal_Vault_1_0_walk_Palm"
-gait = "air"
-stance = "stand"
-loop = false
-angle = 0.0
-
-[[clip]]
-file = "motionbricks/calibrated/M_Neutral_Traversal_Vault_1_0_run_Palm"
-name = "M_Neutral_Traversal_Vault_1_0_run_Palm"
-gait = "air"
-stance = "stand"
-loop = false
-angle = 0.0
-
-[[clip]]
-file = "motionbricks/calibrated/Opposite_M_Neutral_Traversal_Vault_1_0_run_Palm"
-name = "Opposite_M_Neutral_Traversal_Vault_1_0_run_Palm"
-gait = "air"
-stance = "stand"
-loop = false
-angle = 0.0
-
-[[clip]]
 file = "motionbricks/calibrated/M_Neutral_Jump_F_Start_Stand"
 name = "M_Neutral_Jump_F_Start_Stand"
 gait = "air"
@@ -5755,170 +5707,38 @@ angle = -45.0
 loop = false
 
 [[clip]]
-file = "motionbricks/mega_bank_glbs/parkour_hurdle_03m_walk"
-name = "parkour_hurdle_03m_walk"
+file = "motionbricks/phase4_parkour_glbs/phase4_stepover_L"
+name = "phase4_stepover_L"
 gait = "air"
 loop = false
 
 [[clip]]
-file = "motionbricks/mega_bank_glbs/parkour_hurdle_03m_walk_M"
-name = "parkour_hurdle_03m_walk_M"
+file = "motionbricks/phase4_parkour_glbs/phase4_stepover_R"
+name = "phase4_stepover_R"
 gait = "air"
 loop = false
 
 [[clip]]
-file = "motionbricks/mega_bank_glbs/parkour_hurdle_05m_walk"
-name = "parkour_hurdle_05m_walk"
+file = "motionbricks/phase4_parkour_glbs/phase4_vault_L"
+name = "phase4_vault_L"
 gait = "air"
 loop = false
 
 [[clip]]
-file = "motionbricks/mega_bank_glbs/parkour_hurdle_05m_walk_M"
-name = "parkour_hurdle_05m_walk_M"
+file = "motionbricks/phase4_parkour_glbs/phase4_vault_R"
+name = "phase4_vault_R"
 gait = "air"
 loop = false
 
 [[clip]]
-file = "motionbricks/mega_bank_glbs/parkour_hurdle_05m_jog"
-name = "parkour_hurdle_05m_jog"
+file = "motionbricks/phase4_parkour_glbs/phase4_vault_std_L"
+name = "phase4_vault_std_L"
 gait = "air"
 loop = false
 
 [[clip]]
-file = "motionbricks/mega_bank_glbs/parkour_hurdle_05m_jog_M"
-name = "parkour_hurdle_05m_jog_M"
-gait = "air"
-loop = false
-
-[[clip]]
-file = "motionbricks/mega_bank_glbs/parkour_hurdle_06m_run"
-name = "parkour_hurdle_06m_run"
-gait = "air"
-loop = false
-
-[[clip]]
-file = "motionbricks/mega_bank_glbs/parkour_hurdle_06m_run_M"
-name = "parkour_hurdle_06m_run_M"
-gait = "air"
-loop = false
-
-[[clip]]
-file = "motionbricks/mega_bank_glbs/parkour_stepover_04m_stand"
-name = "parkour_stepover_04m_stand"
-gait = "air"
-loop = false
-
-[[clip]]
-file = "motionbricks/mega_bank_glbs/parkour_stepover_04m_stand_M"
-name = "parkour_stepover_04m_stand_M"
-gait = "air"
-loop = false
-
-[[clip]]
-file = "motionbricks/mega_bank_glbs/parkour_hurdle_06m_sprint"
-name = "parkour_hurdle_06m_sprint"
-gait = "air"
-loop = false
-
-[[clip]]
-file = "motionbricks/mega_bank_glbs/parkour_hurdle_06m_sprint_M"
-name = "parkour_hurdle_06m_sprint_M"
-gait = "air"
-loop = false
-
-[[clip]]
-file = "motionbricks/mega_bank_glbs/parkour_vault_075m_stand"
-name = "parkour_vault_075m_stand"
-gait = "air"
-loop = false
-
-[[clip]]
-file = "motionbricks/mega_bank_glbs/parkour_vault_075m_stand_M"
-name = "parkour_vault_075m_stand_M"
-gait = "air"
-loop = false
-
-[[clip]]
-file = "motionbricks/mega_bank_glbs/parkour_vault_075m_walk"
-name = "parkour_vault_075m_walk"
-gait = "air"
-loop = false
-
-[[clip]]
-file = "motionbricks/mega_bank_glbs/parkour_vault_075m_walk_M"
-name = "parkour_vault_075m_walk_M"
-gait = "air"
-loop = false
-
-[[clip]]
-file = "motionbricks/mega_bank_glbs/parkour_vault_095m_walk"
-name = "parkour_vault_095m_walk"
-gait = "air"
-loop = false
-
-[[clip]]
-file = "motionbricks/mega_bank_glbs/parkour_vault_095m_walk_M"
-name = "parkour_vault_095m_walk_M"
-gait = "air"
-loop = false
-
-[[clip]]
-file = "motionbricks/mega_bank_glbs/parkour_vault_095m_jog"
-name = "parkour_vault_095m_jog"
-gait = "air"
-loop = false
-
-[[clip]]
-file = "motionbricks/mega_bank_glbs/parkour_vault_095m_jog_M"
-name = "parkour_vault_095m_jog_M"
-gait = "air"
-loop = false
-
-[[clip]]
-file = "motionbricks/mega_bank_glbs/parkour_vault_115m_jog"
-name = "parkour_vault_115m_jog"
-gait = "air"
-loop = false
-
-[[clip]]
-file = "motionbricks/mega_bank_glbs/parkour_vault_115m_jog_M"
-name = "parkour_vault_115m_jog_M"
-gait = "air"
-loop = false
-
-[[clip]]
-file = "motionbricks/mega_bank_glbs/parkour_vault_115m_run"
-name = "parkour_vault_115m_run"
-gait = "air"
-loop = false
-
-[[clip]]
-file = "motionbricks/mega_bank_glbs/parkour_vault_115m_run_M"
-name = "parkour_vault_115m_run_M"
-gait = "air"
-loop = false
-
-[[clip]]
-file = "motionbricks/mega_bank_glbs/parkour_vault_nohands_075m_run"
-name = "parkour_vault_nohands_075m_run"
-gait = "air"
-loop = false
-
-[[clip]]
-file = "motionbricks/mega_bank_glbs/parkour_vault_nohands_075m_run_M"
-name = "parkour_vault_nohands_075m_run_M"
-gait = "air"
-loop = false
-
-[[clip]]
-file = "motionbricks/mega_bank_glbs/parkour_vault_nohands_100m_run"
-name = "parkour_vault_nohands_100m_run"
-gait = "air"
-loop = false
-
-[[clip]]
-file = "motionbricks/mega_bank_glbs/parkour_vault_nohands_100m_run_M"
-name = "parkour_vault_nohands_100m_run_M"
+file = "motionbricks/phase4_parkour_glbs/phase4_vault_std_R"
+name = "phase4_vault_std_R"
 gait = "air"
 loop = false
 
@@ -6007,48 +5827,26 @@ gait = "air"
 loop = false
 
 [[clip]]
-file = "motionbricks/mega_bank_glbs/parkour_slide_enter_ual2"
-name = "parkour_slide_enter_ual2"
+file = "motionbricks/phase4_parkour_glbs/phase4_slide_L"
+name = "phase4_slide_L"
 gait = "air"
 loop = false
 
 [[clip]]
-file = "motionbricks/mega_bank_glbs/parkour_slide_enter_ual2_M"
-name = "parkour_slide_enter_ual2_M"
+file = "motionbricks/phase4_parkour_glbs/phase4_slide_R"
+name = "phase4_slide_R"
 gait = "air"
 loop = false
 
 [[clip]]
-file = "motionbricks/mega_bank_glbs/parkour_slide_loop_ual2"
-name = "Slide_Loop"
-gait = "air"
-
-[[clip]]
-file = "motionbricks/mega_bank_glbs/parkour_slide_loop_ual2_M"
-name = "parkour_slide_loop_ual2_M"
-gait = "air"
-
-[[clip]]
-file = "motionbricks/mega_bank_glbs/parkour_slide_exit_ual2"
-name = "Slide_Exit"
+file = "motionbricks/phase4_parkour_glbs/phase4_roll_L"
+name = "phase4_roll_L"
 gait = "air"
 loop = false
 
 [[clip]]
-file = "motionbricks/mega_bank_glbs/parkour_slide_exit_ual2_M"
-name = "parkour_slide_exit_ual2_M"
-gait = "air"
-loop = false
-
-[[clip]]
-file = "motionbricks/mega_bank_glbs/parkour_slide_sprint_enter_ual2"
-name = "Slide_Start"
-gait = "air"
-loop = false
-
-[[clip]]
-file = "motionbricks/mega_bank_glbs/parkour_slide_sprint_enter_ual2_M"
-name = "parkour_slide_sprint_enter_ual2_M"
+file = "motionbricks/phase4_parkour_glbs/phase4_roll_R"
+name = "phase4_roll_R"
 gait = "air"
 loop = false
 
@@ -6135,10 +5933,3 @@ file = "motionbricks/mega_bank_glbs/parkour_highfall_drop_35m_soma_M"
 name = "parkour_highfall_drop_35m_soma_M"
 gait = "air"
 loop = false
-
-[[clip]]
-file = "mega-curated/parkour_Roll_Fwd"
-name = "parkour_Roll_Fwd"
-loop = false
-gait = "air"
-

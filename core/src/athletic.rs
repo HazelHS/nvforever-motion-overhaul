@@ -23,14 +23,14 @@ pub fn brake_lift(age: f32, lead: bool) -> f32 {
         0.094 * smooth((age - 0.055) / 0.067) * smooth((0.25 - age) / 0.088)
     }
 }
-/// The UAL roll contains a running dive before its first tuck.
-/// The jump already supplied flight, so enter on the first shoulder contact.
-pub const ROLL_IN: f32 = 0.45;
-pub const ROLL_OUT: f32 = 1.15;
-pub const ROLL_RATE: f32 = 0.66;
+/// Phase 4 SOMA roll enters immediately into the diagonal shoulder tuck,
+/// plants the lead foot at 0.67 s, and drives smoothly into sprint recovery.
+pub const ROLL_IN: f32 = 0.0;
+pub const ROLL_OUT: f32 = 1.38;
+pub const ROLL_RATE: f32 = 1.00;
 /// Clip time at which the shoulder roll lands on the support foot and transitions
 /// into grounded recovery (plant, rise, and driving step or stop).
-pub const ROLL_PLANT_FROM: f32 = 0.82;
+pub const ROLL_PLANT_FROM: f32 = 0.67;
 /// Duration (seconds) over which slide exit eases torso/crouch posture in.
 pub const SLIDE_EXIT_BLEND: f32 = 0.28;
 
@@ -161,7 +161,7 @@ pub fn sprint_reach(upper: f32, lower: f32) -> f32 {
 /// The sign belongs to the foot, never the input direction. Allocate
 /// separation to the unloaded foot before moving its support.
 pub fn passing_offsets(gap: f32, heights: [f32; 2]) -> [f32; 2] {
-    let missing = (0.147 - gap).max(0.);
+    let missing = (0.160 - gap).max(0.);
     let left = smooth(0.5 + (heights[0] - heights[1]) / 0.07);
     [-missing * left, missing * (1. - left)]
 }
