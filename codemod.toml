@@ -10,4 +10,4 @@ permissions = ["anim.pose", "anim.movement", "anim.assets", "game.read", "config
 function-prefix = "MotionOverhaul_"
 
 [limits]
-memory-mb = 128
+memory-mb = 256

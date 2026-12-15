@@ -54,8 +54,10 @@ allowed to use in a mod: see the doc's §3 for which sources are fine.
 | `core/` | `motion-core`: the math, the clip-bank format, the run-time retarget, the locomotion blend and the character simulation. It has no dependencies, and both the mod and the bake tool use it. |
 | `bake/` | `motion-bake`: reads glTF 2.0 clips through a profile and writes the bank. It also reports on a bank and previews it on a skeleton. |
 | `src/` | The mod itself. |
-| `profiles/` | Retarget profiles. `ue5-mannequin.toml` maps the Unreal Engine 5 mannequin skeleton onto the New Vegas human skeleton. |
-| `clips-locomotion.toml` | Which clips go in the bank and what each one is for. It holds names only; the clips themselves are not here. |
+| `profiles/` | Retarget profiles (`ue5-mannequin.toml` and the license-free `soma.toml` SOMA skeleton mapping). |
+| `clips-locomotion.toml`, `clips-mega-soma.toml` | Clip manifests (`clips-mega-soma.toml` lists the 991-clip license-free SOMA + CC0 UAL 2/1 bank). |
+| `tools/soma/` | Reproducible Python scripts to generate, calibrate, validate, and export the SOMA `.glb` clip bank. |
+| `LICENSES-AND-CREDITS.md` | Full source provenance and license attribution for the SOMA, Quaternius UAL 1/2, and 100STYLE assets. |
 
 ## How it works
 
@@ -318,6 +320,45 @@ cargo build --release -p motion-bake
 - **FBX clips.** Convert them to glTF first (`tools/fbx2gltf.py` above).
 - **Other skeletons.** A skeleton other than the UE5 mannequin needs its own
   profile; copy `ue5-mannequin.toml` and change the bone names.
+
+### License-Free SOMA Bank (`profiles/soma.toml`, `clips-mega-soma.toml`)
+
+You can bake the full 991-clip M1–M4 bank (32,514 motion-matching frames across
+773 indexed clips) from license-free sources with zero Epic/GASP or CMU assets.
+See [LICENSES-AND-CREDITS.md](LICENSES-AND-CREDITS.md) for full terms.
+
+- **Upstream sources and versions:**
+  - **NVlabs/motionbricks** (`v0.2.0`, commit `54fc563`, `MotionBricks-SOMA-RP-v1`
+    model under NVIDIA Open Model Agreement; Apache-2.0 code): strictly
+    `PlaybackSource.GENERATED` SOMA poses (never raw evaluation BVHs).
+  - **Quaternius Universal Animation Library 2 & 1 [Standard]** (`UAL2_Standard_RM.glb`
+    and `UAL1_Standard_RM.glb`, **CC0 1.0**): retargeted into SOMA bind space for
+    slides, ninja fall loop, mantles (`1.0–2.2 m`), and forward combat roll.
+  - **The 100STYLE Dataset** (**CC-BY 4.0**): attributed for earlier locomotion
+    style-profile evaluation (`Neutral`, `Crouched`, `Rushed`, `StartStop`).
+
+- **Step-by-step build (MotionBricks -> calibrated GLBs -> `locomotion.nvmb`):**
+
+  1. Install and initialize `NVlabs/motionbricks` (`v0.2.0`) with CUDA/Warp and
+     download `UAL2_Standard_RM.glb` + `UAL1_Standard_RM.glb` (Quaternius CC0).
+  2. Generate the 960 base 30 Hz SOMA + UAL 2 `.glb` clips (`PlaybackSource.GENERATED` only):
+     ```
+     python tools/soma/generate_mega_bank.py          --motionbricks-root <path/to/motionbricks>          --ual2-glb <path/to/UAL2_Standard_RM.glb>          --out-dir <clip_root>/motionbricks/mega_bank_glbs
+     ```
+  3. Generate the 20 calibrated SOMA dash/vault/jump clips, retarget the CC0
+     UAL 1 forward roll, and normalize the UAL 2 mantle root heights:
+     ```
+     python tools/soma/calibrate_soma.py          --motionbricks-root <path/to/motionbricks>          --ual1-glb <path/to/UAL1_Standard_RM.glb>          --clip-root <clip_root>
+     ```
+  4. Validate all exported GLBs against `profiles/soma.toml`:
+     ```
+     python tools/soma/validate_mega_bank.py          --profile profiles/soma.toml          --manifest <clip_root>/motionbricks/mega-bank-manifest.json          --glb-dir <clip_root>/motionbricks/mega_bank_glbs
+     ```
+  5. Bake the split-format bank (`locomotion.nvmb` + `.idx` / `.db` shards):
+     ```
+     cargo build --release -p motion-bake
+     ./target/release/motion-bake import          --profile profiles/soma.toml          --clips clips-mega-soma.toml          --source <clip_root>          --out package/clips/locomotion.nvmb          --max-slide 9.99 --max-root-off 4.99
+     ```
 
 ### Checking a bank
 

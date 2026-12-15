@@ -1,0 +1,6144 @@
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_stand_neutral_v1"
+name = "idle_stand_neutral_v1"
+gait = "idle"
+
+[[clip]]
+file = "motionbricks/calibrated/loop_dash"
+name = "M_Neutral_Sprint_Loop_F_Drive"
+gait = "sprint"
+stance = "stand"
+loop = true
+angle = 0.0
+
+[[clip]]
+file = "motionbricks/calibrated/M_Neutral_Traversal_Vault_1_0_stand_Palm"
+name = "M_Neutral_Traversal_Vault_1_0_stand_Palm"
+gait = "air"
+stance = "stand"
+loop = false
+angle = 0.0
+
+[[clip]]
+file = "motionbricks/calibrated/Opposite_M_Neutral_Traversal_Vault_1_0_stand_Palm"
+name = "Opposite_M_Neutral_Traversal_Vault_1_0_stand_Palm"
+gait = "air"
+stance = "stand"
+loop = false
+angle = 0.0
+
+[[clip]]
+file = "motionbricks/calibrated/M_Neutral_Traversal_Vault_1_0_walk_Palm"
+name = "M_Neutral_Traversal_Vault_1_0_walk_Palm"
+gait = "air"
+stance = "stand"
+loop = false
+angle = 0.0
+
+[[clip]]
+file = "motionbricks/calibrated/Opposite_M_Neutral_Traversal_Vault_1_0_walk_Palm"
+name = "Opposite_M_Neutral_Traversal_Vault_1_0_walk_Palm"
+gait = "air"
+stance = "stand"
+loop = false
+angle = 0.0
+
+[[clip]]
+file = "motionbricks/calibrated/M_Neutral_Traversal_Vault_1_0_run_Palm"
+name = "M_Neutral_Traversal_Vault_1_0_run_Palm"
+gait = "air"
+stance = "stand"
+loop = false
+angle = 0.0
+
+[[clip]]
+file = "motionbricks/calibrated/Opposite_M_Neutral_Traversal_Vault_1_0_run_Palm"
+name = "Opposite_M_Neutral_Traversal_Vault_1_0_run_Palm"
+gait = "air"
+stance = "stand"
+loop = false
+angle = 0.0
+
+[[clip]]
+file = "motionbricks/calibrated/M_Neutral_Jump_F_Start_Stand"
+name = "M_Neutral_Jump_F_Start_Stand"
+gait = "air"
+stance = "stand"
+loop = false
+angle = 0.0
+
+[[clip]]
+file = "motionbricks/calibrated/M_Neutral_Jump_F_Land_Stand_Light"
+name = "M_Neutral_Jump_F_Land_Stand_Light"
+gait = "air"
+stance = "stand"
+loop = false
+angle = 0.0
+
+[[clip]]
+file = "motionbricks/calibrated/M_Neutral_Jump_F_Land_Stand_Heavy"
+name = "M_Neutral_Jump_F_Land_Stand_Heavy"
+gait = "air"
+stance = "stand"
+loop = false
+angle = 0.0
+
+[[clip]]
+file = "motionbricks/calibrated/M_Neutral_Jump_F_Start_Walk"
+name = "M_Neutral_Jump_F_Start_Walk"
+gait = "air"
+stance = "stand"
+loop = false
+angle = 0.0
+
+[[clip]]
+file = "motionbricks/calibrated/M_Neutral_Jump_F_Land_Walk_Light"
+name = "M_Neutral_Jump_F_Land_Walk_Light"
+gait = "air"
+stance = "stand"
+loop = false
+angle = 0.0
+
+[[clip]]
+file = "motionbricks/calibrated/M_Neutral_Jump_F_Land_Walk_Heavy"
+name = "M_Neutral_Jump_F_Land_Walk_Heavy"
+gait = "air"
+stance = "stand"
+loop = false
+angle = 0.0
+
+[[clip]]
+file = "motionbricks/calibrated/M_Neutral_Jump_F_Start_Run"
+name = "M_Neutral_Jump_F_Start_Run"
+gait = "air"
+stance = "stand"
+loop = false
+angle = 0.0
+
+[[clip]]
+file = "motionbricks/calibrated/M_Neutral_Jump_F_Land_Run_Light"
+name = "M_Neutral_Jump_F_Land_Run_Light"
+gait = "air"
+stance = "stand"
+loop = false
+angle = 0.0
+
+[[clip]]
+file = "motionbricks/calibrated/M_Neutral_Jump_F_Land_Run_Heavy"
+name = "M_Neutral_Jump_F_Land_Run_Heavy"
+gait = "air"
+stance = "stand"
+loop = false
+angle = 0.0
+
+[[clip]]
+file = "motionbricks/calibrated/M_Neutral_Jump_F_Start_Sprint"
+name = "M_Neutral_Jump_F_Start_Sprint"
+gait = "air"
+stance = "stand"
+loop = false
+angle = 0.0
+
+[[clip]]
+file = "motionbricks/calibrated/M_Neutral_Jump_F_Land_Sprint_Light"
+name = "M_Neutral_Jump_F_Land_Sprint_Light"
+gait = "air"
+stance = "stand"
+loop = false
+angle = 0.0
+
+[[clip]]
+file = "motionbricks/calibrated/M_Neutral_Jump_F_Land_Sprint_Heavy"
+name = "M_Neutral_Jump_F_Land_Sprint_Heavy"
+gait = "air"
+stance = "stand"
+loop = false
+angle = 0.0
+
+[[clip]]
+file = "motionbricks/calibrated/M_Neutral_Jump_Loop_Fall"
+name = "M_Neutral_Jump_Loop_Fall"
+gait = "air"
+stance = "stand"
+loop = true
+angle = 0.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_stand_neutral_v1_M"
+name = "idle_stand_neutral_v1_M"
+gait = "idle"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_stand_neutral_v2"
+name = "idle_stand_neutral_v2"
+gait = "idle"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_stand_neutral_v2_M"
+name = "idle_stand_neutral_v2_M"
+gait = "idle"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_stand_neutral_v3"
+name = "idle_stand_neutral_v3"
+gait = "idle"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_stand_neutral_v3_M"
+name = "idle_stand_neutral_v3_M"
+gait = "idle"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_stand_neutral_v4"
+name = "idle_stand_neutral_v4"
+gait = "idle"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_stand_neutral_v4_M"
+name = "idle_stand_neutral_v4_M"
+gait = "idle"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_stand_neutral_v5"
+name = "idle_stand_neutral_v5"
+gait = "idle"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_stand_neutral_v5_M"
+name = "idle_stand_neutral_v5_M"
+gait = "idle"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_stand_neutral_v6"
+name = "idle_stand_neutral_v6"
+gait = "idle"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_stand_neutral_v6_M"
+name = "idle_stand_neutral_v6_M"
+gait = "idle"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_stand_weightshift_v1"
+name = "idle_stand_weightshift_v1"
+gait = "idle"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_stand_weightshift_v1_M"
+name = "idle_stand_weightshift_v1_M"
+gait = "idle"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_stand_weightshift_v2"
+name = "idle_stand_weightshift_v2"
+gait = "idle"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_stand_weightshift_v2_M"
+name = "idle_stand_weightshift_v2_M"
+gait = "idle"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_stand_weightshift_v3"
+name = "idle_stand_weightshift_v3"
+gait = "idle"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_stand_weightshift_v3_M"
+name = "idle_stand_weightshift_v3_M"
+gait = "idle"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_stand_weightshift_v4"
+name = "idle_stand_weightshift_v4"
+gait = "idle"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_stand_weightshift_v4_M"
+name = "idle_stand_weightshift_v4_M"
+gait = "idle"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_stand_weightshift_v5"
+name = "idle_stand_weightshift_v5"
+gait = "idle"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_stand_weightshift_v5_M"
+name = "idle_stand_weightshift_v5_M"
+gait = "idle"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_stand_weightshift_v6"
+name = "idle_stand_weightshift_v6"
+gait = "idle"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_stand_weightshift_v6_M"
+name = "idle_stand_weightshift_v6_M"
+gait = "idle"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_stand_look_v1"
+name = "idle_stand_look_v1"
+gait = "idle"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_stand_look_v1_M"
+name = "idle_stand_look_v1_M"
+gait = "idle"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_stand_look_v2"
+name = "idle_stand_look_v2"
+gait = "idle"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_stand_look_v2_M"
+name = "idle_stand_look_v2_M"
+gait = "idle"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_stand_look_v3"
+name = "idle_stand_look_v3"
+gait = "idle"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_stand_look_v3_M"
+name = "idle_stand_look_v3_M"
+gait = "idle"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_stand_look_v4"
+name = "idle_stand_look_v4"
+gait = "idle"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_stand_look_v4_M"
+name = "idle_stand_look_v4_M"
+gait = "idle"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_crouch_v1"
+name = "idle_crouch_v1"
+gait = "idle"
+stance = "crouch"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_crouch_v1_M"
+name = "idle_crouch_v1_M"
+gait = "idle"
+stance = "crouch"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_crouch_v2"
+name = "idle_crouch_v2"
+gait = "idle"
+stance = "crouch"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_crouch_v2_M"
+name = "idle_crouch_v2_M"
+gait = "idle"
+stance = "crouch"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_crouch_v3"
+name = "idle_crouch_v3"
+gait = "idle"
+stance = "crouch"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_crouch_v3_M"
+name = "idle_crouch_v3_M"
+gait = "idle"
+stance = "crouch"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_crouch_v4"
+name = "idle_crouch_v4"
+gait = "idle"
+stance = "crouch"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_crouch_v4_M"
+name = "idle_crouch_v4_M"
+gait = "idle"
+stance = "crouch"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_combat_ready_v1"
+name = "idle_combat_ready_v1"
+gait = "idle"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_combat_ready_v1_M"
+name = "idle_combat_ready_v1_M"
+gait = "idle"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_combat_ready_v2"
+name = "idle_combat_ready_v2"
+gait = "idle"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_combat_ready_v2_M"
+name = "idle_combat_ready_v2_M"
+gait = "idle"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_combat_ready_v3"
+name = "idle_combat_ready_v3"
+gait = "idle"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_combat_ready_v3_M"
+name = "idle_combat_ready_v3_M"
+gait = "idle"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_combat_ready_v4"
+name = "idle_combat_ready_v4"
+gait = "idle"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/idle_combat_ready_v4_M"
+name = "idle_combat_ready_v4_M"
+gait = "idle"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_stand_045_L_crisp"
+name = "tip_stand_045_L_crisp"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_stand_045_R_crisp_M"
+name = "tip_stand_045_R_crisp_M"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_stand_045_L_relaxed"
+name = "tip_stand_045_L_relaxed"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_stand_045_R_relaxed_M"
+name = "tip_stand_045_R_relaxed_M"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_stand_045_R_crisp"
+name = "tip_stand_045_R_crisp"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_stand_045_L_crisp_M"
+name = "tip_stand_045_L_crisp_M"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_stand_045_R_relaxed"
+name = "tip_stand_045_R_relaxed"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_stand_045_L_relaxed_M"
+name = "tip_stand_045_L_relaxed_M"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_stand_090_L_crisp"
+name = "tip_stand_090_L_crisp"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_stand_090_R_crisp_M"
+name = "tip_stand_090_R_crisp_M"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_stand_090_L_relaxed"
+name = "tip_stand_090_L_relaxed"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_stand_090_R_relaxed_M"
+name = "tip_stand_090_R_relaxed_M"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_stand_090_R_crisp"
+name = "tip_stand_090_R_crisp"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_stand_090_L_crisp_M"
+name = "tip_stand_090_L_crisp_M"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_stand_090_R_relaxed"
+name = "tip_stand_090_R_relaxed"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_stand_090_L_relaxed_M"
+name = "tip_stand_090_L_relaxed_M"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_stand_135_L_crisp"
+name = "tip_stand_135_L_crisp"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_stand_135_R_crisp_M"
+name = "tip_stand_135_R_crisp_M"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_stand_135_L_relaxed"
+name = "tip_stand_135_L_relaxed"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_stand_135_R_relaxed_M"
+name = "tip_stand_135_R_relaxed_M"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_stand_135_R_crisp"
+name = "tip_stand_135_R_crisp"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_stand_135_L_crisp_M"
+name = "tip_stand_135_L_crisp_M"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_stand_135_R_relaxed"
+name = "tip_stand_135_R_relaxed"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_stand_135_L_relaxed_M"
+name = "tip_stand_135_L_relaxed_M"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_stand_180_L_crisp"
+name = "tip_stand_180_L_crisp"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_stand_180_R_crisp_M"
+name = "tip_stand_180_R_crisp_M"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_stand_180_L_relaxed"
+name = "tip_stand_180_L_relaxed"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_stand_180_R_relaxed_M"
+name = "tip_stand_180_R_relaxed_M"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_stand_180_R_crisp"
+name = "tip_stand_180_R_crisp"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_stand_180_L_crisp_M"
+name = "tip_stand_180_L_crisp_M"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_stand_180_R_relaxed"
+name = "tip_stand_180_R_relaxed"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_stand_180_L_relaxed_M"
+name = "tip_stand_180_L_relaxed_M"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_crouch_045_L_crisp"
+name = "tip_crouch_045_L_crisp"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_crouch_045_R_crisp_M"
+name = "tip_crouch_045_R_crisp_M"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_crouch_045_L_relaxed"
+name = "tip_crouch_045_L_relaxed"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_crouch_045_R_relaxed_M"
+name = "tip_crouch_045_R_relaxed_M"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_crouch_045_R_crisp"
+name = "tip_crouch_045_R_crisp"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_crouch_045_L_crisp_M"
+name = "tip_crouch_045_L_crisp_M"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_crouch_045_R_relaxed"
+name = "tip_crouch_045_R_relaxed"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_crouch_045_L_relaxed_M"
+name = "tip_crouch_045_L_relaxed_M"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_crouch_090_L_crisp"
+name = "tip_crouch_090_L_crisp"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_crouch_090_R_crisp_M"
+name = "tip_crouch_090_R_crisp_M"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_crouch_090_L_relaxed"
+name = "tip_crouch_090_L_relaxed"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_crouch_090_R_relaxed_M"
+name = "tip_crouch_090_R_relaxed_M"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_crouch_090_R_crisp"
+name = "tip_crouch_090_R_crisp"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_crouch_090_L_crisp_M"
+name = "tip_crouch_090_L_crisp_M"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_crouch_090_R_relaxed"
+name = "tip_crouch_090_R_relaxed"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_crouch_090_L_relaxed_M"
+name = "tip_crouch_090_L_relaxed_M"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_crouch_135_L_crisp"
+name = "tip_crouch_135_L_crisp"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_crouch_135_R_crisp_M"
+name = "tip_crouch_135_R_crisp_M"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_crouch_135_L_relaxed"
+name = "tip_crouch_135_L_relaxed"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_crouch_135_R_relaxed_M"
+name = "tip_crouch_135_R_relaxed_M"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_crouch_135_R_crisp"
+name = "tip_crouch_135_R_crisp"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_crouch_135_L_crisp_M"
+name = "tip_crouch_135_L_crisp_M"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_crouch_135_R_relaxed"
+name = "tip_crouch_135_R_relaxed"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_crouch_135_L_relaxed_M"
+name = "tip_crouch_135_L_relaxed_M"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_crouch_180_L_crisp"
+name = "tip_crouch_180_L_crisp"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_crouch_180_R_crisp_M"
+name = "tip_crouch_180_R_crisp_M"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_crouch_180_L_relaxed"
+name = "tip_crouch_180_L_relaxed"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_crouch_180_R_relaxed_M"
+name = "tip_crouch_180_R_relaxed_M"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_crouch_180_R_crisp"
+name = "tip_crouch_180_R_crisp"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_crouch_180_L_crisp_M"
+name = "tip_crouch_180_L_crisp_M"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_crouch_180_R_relaxed"
+name = "tip_crouch_180_R_relaxed"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/tip_crouch_180_L_relaxed_M"
+name = "tip_crouch_180_L_relaxed_M"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_slow_05_v1"
+name = "loco_slow_05_v1"
+gait = "walk"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_slow_05_v1_M"
+name = "loco_slow_05_v1_M"
+gait = "walk"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_slow_05_v2"
+name = "loco_slow_05_v2"
+gait = "walk"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_slow_05_v2_M"
+name = "loco_slow_05_v2_M"
+gait = "walk"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_slow_08_v1"
+name = "loco_slow_08_v1"
+gait = "walk"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_slow_08_v1_M"
+name = "loco_slow_08_v1_M"
+gait = "walk"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_slow_08_v2"
+name = "loco_slow_08_v2"
+gait = "walk"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_slow_08_v2_M"
+name = "loco_slow_08_v2_M"
+gait = "walk"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_slow_11_v1"
+name = "loco_slow_11_v1"
+gait = "walk"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_slow_11_v1_M"
+name = "loco_slow_11_v1_M"
+gait = "walk"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_slow_11_v2"
+name = "loco_slow_11_v2"
+gait = "walk"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_slow_11_v2_M"
+name = "loco_slow_11_v2_M"
+gait = "walk"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_slow_14_v1"
+name = "loco_slow_14_v1"
+gait = "walk"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_slow_14_v1_M"
+name = "loco_slow_14_v1_M"
+gait = "walk"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_slow_14_v2"
+name = "loco_slow_14_v2"
+gait = "walk"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_slow_14_v2_M"
+name = "loco_slow_14_v2_M"
+gait = "walk"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_walk_16_v1"
+name = "loco_walk_16_v1"
+gait = "walk"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_walk_16_v1_M"
+name = "loco_walk_16_v1_M"
+gait = "walk"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_walk_16_v2"
+name = "loco_walk_16_v2"
+gait = "walk"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_walk_16_v2_M"
+name = "loco_walk_16_v2_M"
+gait = "walk"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_walk_18_v1"
+name = "loco_walk_18_v1"
+gait = "walk"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_walk_18_v1_M"
+name = "loco_walk_18_v1_M"
+gait = "walk"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_walk_18_v2"
+name = "loco_walk_18_v2"
+gait = "walk"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_walk_18_v2_M"
+name = "loco_walk_18_v2_M"
+gait = "walk"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_walk_20_v1"
+name = "loco_walk_20_v1"
+gait = "walk"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_walk_20_v1_M"
+name = "loco_walk_20_v1_M"
+gait = "walk"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_walk_20_v2"
+name = "loco_walk_20_v2"
+gait = "walk"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_walk_20_v2_M"
+name = "loco_walk_20_v2_M"
+gait = "walk"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_jog_28_v1"
+name = "loco_jog_28_v1"
+gait = "run"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_jog_28_v1_M"
+name = "loco_jog_28_v1_M"
+gait = "run"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_jog_28_v2"
+name = "loco_jog_28_v2"
+gait = "run"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_jog_28_v2_M"
+name = "loco_jog_28_v2_M"
+gait = "run"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_jog_33_v1"
+name = "loco_jog_33_v1"
+gait = "run"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_jog_33_v1_M"
+name = "loco_jog_33_v1_M"
+gait = "run"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_jog_33_v2"
+name = "loco_jog_33_v2"
+gait = "run"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_jog_33_v2_M"
+name = "loco_jog_33_v2_M"
+gait = "run"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_jog_38_v1"
+name = "loco_jog_38_v1"
+gait = "run"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_jog_38_v1_M"
+name = "loco_jog_38_v1_M"
+gait = "run"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_jog_38_v2"
+name = "loco_jog_38_v2"
+gait = "run"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_jog_38_v2_M"
+name = "loco_jog_38_v2_M"
+gait = "run"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_run_45_v1"
+name = "loco_run_45_v1"
+gait = "run"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_run_45_v1_M"
+name = "loco_run_45_v1_M"
+gait = "run"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_run_45_v2"
+name = "loco_run_45_v2"
+gait = "run"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_run_45_v2_M"
+name = "loco_run_45_v2_M"
+gait = "run"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_run_50_v1"
+name = "loco_run_50_v1"
+gait = "run"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_run_50_v1_M"
+name = "loco_run_50_v1_M"
+gait = "run"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_run_50_v2"
+name = "loco_run_50_v2"
+gait = "run"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_run_50_v2_M"
+name = "loco_run_50_v2_M"
+gait = "run"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_run_55_v1"
+name = "loco_run_55_v1"
+gait = "run"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_run_55_v1_M"
+name = "loco_run_55_v1_M"
+gait = "run"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_run_55_v2"
+name = "loco_run_55_v2"
+gait = "run"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_run_55_v2_M"
+name = "loco_run_55_v2_M"
+gait = "run"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_sprint_60_v1"
+name = "loco_sprint_60_v1"
+gait = "sprint"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_sprint_60_v1_M"
+name = "loco_sprint_60_v1_M"
+gait = "sprint"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_sprint_60_v2"
+name = "loco_sprint_60_v2"
+gait = "sprint"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_sprint_60_v2_M"
+name = "loco_sprint_60_v2_M"
+gait = "sprint"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_sprint_65_v1"
+name = "loco_sprint_65_v1"
+gait = "sprint"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_sprint_65_v1_M"
+name = "loco_sprint_65_v1_M"
+gait = "sprint"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_sprint_65_v2"
+name = "loco_sprint_65_v2"
+gait = "sprint"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_sprint_65_v2_M"
+name = "loco_sprint_65_v2_M"
+gait = "sprint"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_sprint_70_v1"
+name = "loco_sprint_70_v1"
+gait = "sprint"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_sprint_70_v1_M"
+name = "loco_sprint_70_v1_M"
+gait = "sprint"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_sprint_70_v2"
+name = "loco_sprint_70_v2"
+gait = "sprint"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/loco_sprint_70_v2_M"
+name = "loco_sprint_70_v2_M"
+gait = "sprint"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_slow_25_L_snappy"
+name = "arc_slow_25_L_snappy"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_slow_25_R_snappy_M"
+name = "arc_slow_25_R_snappy_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_slow_25_L_sustained"
+name = "arc_slow_25_L_sustained"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_slow_25_R_sustained_M"
+name = "arc_slow_25_R_sustained_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_slow_25_R_snappy"
+name = "arc_slow_25_R_snappy"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_slow_25_L_snappy_M"
+name = "arc_slow_25_L_snappy_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_slow_25_R_sustained"
+name = "arc_slow_25_R_sustained"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_slow_25_L_sustained_M"
+name = "arc_slow_25_L_sustained_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_slow_55_L_snappy"
+name = "arc_slow_55_L_snappy"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_slow_55_R_snappy_M"
+name = "arc_slow_55_R_snappy_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_slow_55_L_sustained"
+name = "arc_slow_55_L_sustained"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_slow_55_R_sustained_M"
+name = "arc_slow_55_R_sustained_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_slow_55_R_snappy"
+name = "arc_slow_55_R_snappy"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_slow_55_L_snappy_M"
+name = "arc_slow_55_L_snappy_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_slow_55_R_sustained"
+name = "arc_slow_55_R_sustained"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_slow_55_L_sustained_M"
+name = "arc_slow_55_L_sustained_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_slow_95_L_snappy"
+name = "arc_slow_95_L_snappy"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_slow_95_R_snappy_M"
+name = "arc_slow_95_R_snappy_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_slow_95_L_sustained"
+name = "arc_slow_95_L_sustained"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_slow_95_R_sustained_M"
+name = "arc_slow_95_R_sustained_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_slow_95_R_snappy"
+name = "arc_slow_95_R_snappy"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_slow_95_L_snappy_M"
+name = "arc_slow_95_L_snappy_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_slow_95_R_sustained"
+name = "arc_slow_95_R_sustained"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_slow_95_L_sustained_M"
+name = "arc_slow_95_L_sustained_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_walk_25_L_snappy"
+name = "arc_walk_25_L_snappy"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_walk_25_R_snappy_M"
+name = "arc_walk_25_R_snappy_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_walk_25_L_sustained"
+name = "arc_walk_25_L_sustained"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_walk_25_R_sustained_M"
+name = "arc_walk_25_R_sustained_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_walk_25_R_snappy"
+name = "arc_walk_25_R_snappy"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_walk_25_L_snappy_M"
+name = "arc_walk_25_L_snappy_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_walk_25_R_sustained"
+name = "arc_walk_25_R_sustained"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_walk_25_L_sustained_M"
+name = "arc_walk_25_L_sustained_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_walk_55_L_snappy"
+name = "arc_walk_55_L_snappy"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_walk_55_R_snappy_M"
+name = "arc_walk_55_R_snappy_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_walk_55_L_sustained"
+name = "arc_walk_55_L_sustained"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_walk_55_R_sustained_M"
+name = "arc_walk_55_R_sustained_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_walk_55_R_snappy"
+name = "arc_walk_55_R_snappy"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_walk_55_L_snappy_M"
+name = "arc_walk_55_L_snappy_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_walk_55_R_sustained"
+name = "arc_walk_55_R_sustained"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_walk_55_L_sustained_M"
+name = "arc_walk_55_L_sustained_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_walk_95_L_snappy"
+name = "arc_walk_95_L_snappy"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_walk_95_R_snappy_M"
+name = "arc_walk_95_R_snappy_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_walk_95_L_sustained"
+name = "arc_walk_95_L_sustained"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_walk_95_R_sustained_M"
+name = "arc_walk_95_R_sustained_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_walk_95_R_snappy"
+name = "arc_walk_95_R_snappy"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_walk_95_L_snappy_M"
+name = "arc_walk_95_L_snappy_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_walk_95_R_sustained"
+name = "arc_walk_95_R_sustained"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_walk_95_L_sustained_M"
+name = "arc_walk_95_L_sustained_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_jog_25_L_snappy"
+name = "arc_jog_25_L_snappy"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_jog_25_R_snappy_M"
+name = "arc_jog_25_R_snappy_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_jog_25_L_sustained"
+name = "arc_jog_25_L_sustained"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_jog_25_R_sustained_M"
+name = "arc_jog_25_R_sustained_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_jog_25_R_snappy"
+name = "arc_jog_25_R_snappy"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_jog_25_L_snappy_M"
+name = "arc_jog_25_L_snappy_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_jog_25_R_sustained"
+name = "arc_jog_25_R_sustained"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_jog_25_L_sustained_M"
+name = "arc_jog_25_L_sustained_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_jog_55_L_snappy"
+name = "arc_jog_55_L_snappy"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_jog_55_R_snappy_M"
+name = "arc_jog_55_R_snappy_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_jog_55_L_sustained"
+name = "arc_jog_55_L_sustained"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_jog_55_R_sustained_M"
+name = "arc_jog_55_R_sustained_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_jog_55_R_snappy"
+name = "arc_jog_55_R_snappy"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_jog_55_L_snappy_M"
+name = "arc_jog_55_L_snappy_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_jog_55_R_sustained"
+name = "arc_jog_55_R_sustained"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_jog_55_L_sustained_M"
+name = "arc_jog_55_L_sustained_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_jog_95_L_snappy"
+name = "arc_jog_95_L_snappy"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_jog_95_R_snappy_M"
+name = "arc_jog_95_R_snappy_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_jog_95_L_sustained"
+name = "arc_jog_95_L_sustained"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_jog_95_R_sustained_M"
+name = "arc_jog_95_R_sustained_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_jog_95_R_snappy"
+name = "arc_jog_95_R_snappy"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_jog_95_L_snappy_M"
+name = "arc_jog_95_L_snappy_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_jog_95_R_sustained"
+name = "arc_jog_95_R_sustained"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_jog_95_L_sustained_M"
+name = "arc_jog_95_L_sustained_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_run_25_L_snappy"
+name = "arc_run_25_L_snappy"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_run_25_R_snappy_M"
+name = "arc_run_25_R_snappy_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_run_25_L_sustained"
+name = "arc_run_25_L_sustained"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_run_25_R_sustained_M"
+name = "arc_run_25_R_sustained_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_run_25_R_snappy"
+name = "arc_run_25_R_snappy"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_run_25_L_snappy_M"
+name = "arc_run_25_L_snappy_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_run_25_R_sustained"
+name = "arc_run_25_R_sustained"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_run_25_L_sustained_M"
+name = "arc_run_25_L_sustained_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_run_55_L_snappy"
+name = "arc_run_55_L_snappy"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_run_55_R_snappy_M"
+name = "arc_run_55_R_snappy_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_run_55_L_sustained"
+name = "arc_run_55_L_sustained"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_run_55_R_sustained_M"
+name = "arc_run_55_R_sustained_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_run_55_R_snappy"
+name = "arc_run_55_R_snappy"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_run_55_L_snappy_M"
+name = "arc_run_55_L_snappy_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_run_55_R_sustained"
+name = "arc_run_55_R_sustained"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_run_55_L_sustained_M"
+name = "arc_run_55_L_sustained_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_run_95_L_snappy"
+name = "arc_run_95_L_snappy"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_run_95_R_snappy_M"
+name = "arc_run_95_R_snappy_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_run_95_L_sustained"
+name = "arc_run_95_L_sustained"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_run_95_R_sustained_M"
+name = "arc_run_95_R_sustained_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_run_95_R_snappy"
+name = "arc_run_95_R_snappy"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_run_95_L_snappy_M"
+name = "arc_run_95_L_snappy_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_run_95_R_sustained"
+name = "arc_run_95_R_sustained"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_run_95_L_sustained_M"
+name = "arc_run_95_L_sustained_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_sprint_25_L_snappy"
+name = "arc_sprint_25_L_snappy"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_sprint_25_R_snappy_M"
+name = "arc_sprint_25_R_snappy_M"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_sprint_25_L_sustained"
+name = "arc_sprint_25_L_sustained"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_sprint_25_R_sustained_M"
+name = "arc_sprint_25_R_sustained_M"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_sprint_25_R_snappy"
+name = "arc_sprint_25_R_snappy"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_sprint_25_L_snappy_M"
+name = "arc_sprint_25_L_snappy_M"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_sprint_25_R_sustained"
+name = "arc_sprint_25_R_sustained"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_sprint_25_L_sustained_M"
+name = "arc_sprint_25_L_sustained_M"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_sprint_55_L_snappy"
+name = "arc_sprint_55_L_snappy"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_sprint_55_R_snappy_M"
+name = "arc_sprint_55_R_snappy_M"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_sprint_55_L_sustained"
+name = "arc_sprint_55_L_sustained"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_sprint_55_R_sustained_M"
+name = "arc_sprint_55_R_sustained_M"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_sprint_55_R_snappy"
+name = "arc_sprint_55_R_snappy"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_sprint_55_L_snappy_M"
+name = "arc_sprint_55_L_snappy_M"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_sprint_55_R_sustained"
+name = "arc_sprint_55_R_sustained"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_sprint_55_L_sustained_M"
+name = "arc_sprint_55_L_sustained_M"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_sprint_95_L_snappy"
+name = "arc_sprint_95_L_snappy"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_sprint_95_R_snappy_M"
+name = "arc_sprint_95_R_snappy_M"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_sprint_95_L_sustained"
+name = "arc_sprint_95_L_sustained"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_sprint_95_R_sustained_M"
+name = "arc_sprint_95_R_sustained_M"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_sprint_95_R_snappy"
+name = "arc_sprint_95_R_snappy"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_sprint_95_L_snappy_M"
+name = "arc_sprint_95_L_snappy_M"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_sprint_95_R_sustained"
+name = "arc_sprint_95_R_sustained"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/arc_sprint_95_L_sustained_M"
+name = "arc_sprint_95_L_sustained_M"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/scurve_walk_35"
+name = "scurve_walk_35"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/scurve_walk_35_M"
+name = "scurve_walk_35_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/scurve_walk_55"
+name = "scurve_walk_55"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/scurve_walk_55_M"
+name = "scurve_walk_55_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/scurve_walk_75"
+name = "scurve_walk_75"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/scurve_walk_75_M"
+name = "scurve_walk_75_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/scurve_jog_35"
+name = "scurve_jog_35"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/scurve_jog_35_M"
+name = "scurve_jog_35_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/scurve_jog_55"
+name = "scurve_jog_55"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/scurve_jog_55_M"
+name = "scurve_jog_55_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/scurve_jog_75"
+name = "scurve_jog_75"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/scurve_jog_75_M"
+name = "scurve_jog_75_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/scurve_run_35"
+name = "scurve_run_35"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/scurve_run_35_M"
+name = "scurve_run_35_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/scurve_run_55"
+name = "scurve_run_55"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/scurve_run_55_M"
+name = "scurve_run_55_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/scurve_run_75"
+name = "scurve_run_75"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/scurve_run_75_M"
+name = "scurve_run_75_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/scurve_sprint_35"
+name = "scurve_sprint_35"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/scurve_sprint_35_M"
+name = "scurve_sprint_35_M"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/scurve_sprint_55"
+name = "scurve_sprint_55"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/scurve_sprint_55_M"
+name = "scurve_sprint_55_M"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/scurve_sprint_75"
+name = "scurve_sprint_75"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/scurve_sprint_75_M"
+name = "scurve_sprint_75_M"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_slow_N_v1"
+name = "strafe_slow_N_v1"
+gait = "walk"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_slow_N_v1_M"
+name = "strafe_slow_N_v1_M"
+gait = "walk"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_slow_N_v2"
+name = "strafe_slow_N_v2"
+gait = "walk"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_slow_N_v2_M"
+name = "strafe_slow_N_v2_M"
+gait = "walk"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_slow_NE_v1"
+name = "strafe_slow_NE_v1"
+gait = "walk"
+angle = -45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_slow_NE_v1_M"
+name = "strafe_slow_NE_v1_M"
+gait = "walk"
+angle = 45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_slow_NE_v2"
+name = "strafe_slow_NE_v2"
+gait = "walk"
+angle = -45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_slow_NE_v2_M"
+name = "strafe_slow_NE_v2_M"
+gait = "walk"
+angle = 45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_slow_E_v1"
+name = "strafe_slow_E_v1"
+gait = "walk"
+angle = -90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_slow_E_v1_M"
+name = "strafe_slow_E_v1_M"
+gait = "walk"
+angle = 90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_slow_E_v2"
+name = "strafe_slow_E_v2"
+gait = "walk"
+angle = -90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_slow_E_v2_M"
+name = "strafe_slow_E_v2_M"
+gait = "walk"
+angle = 90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_slow_SE_v1"
+name = "strafe_slow_SE_v1"
+gait = "walk"
+angle = -135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_slow_SE_v1_M"
+name = "strafe_slow_SE_v1_M"
+gait = "walk"
+angle = 135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_slow_SE_v2"
+name = "strafe_slow_SE_v2"
+gait = "walk"
+angle = -135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_slow_SE_v2_M"
+name = "strafe_slow_SE_v2_M"
+gait = "walk"
+angle = 135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_slow_S_v1"
+name = "strafe_slow_S_v1"
+gait = "walk"
+angle = 180.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_slow_S_v1_M"
+name = "strafe_slow_S_v1_M"
+gait = "walk"
+angle = 180.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_slow_S_v2"
+name = "strafe_slow_S_v2"
+gait = "walk"
+angle = 180.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_slow_S_v2_M"
+name = "strafe_slow_S_v2_M"
+gait = "walk"
+angle = 180.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_slow_SW_v1"
+name = "strafe_slow_SW_v1"
+gait = "walk"
+angle = 135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_slow_SW_v1_M"
+name = "strafe_slow_SW_v1_M"
+gait = "walk"
+angle = -135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_slow_SW_v2"
+name = "strafe_slow_SW_v2"
+gait = "walk"
+angle = 135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_slow_SW_v2_M"
+name = "strafe_slow_SW_v2_M"
+gait = "walk"
+angle = -135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_slow_W_v1"
+name = "strafe_slow_W_v1"
+gait = "walk"
+angle = 90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_slow_W_v1_M"
+name = "strafe_slow_W_v1_M"
+gait = "walk"
+angle = -90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_slow_W_v2"
+name = "strafe_slow_W_v2"
+gait = "walk"
+angle = 90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_slow_W_v2_M"
+name = "strafe_slow_W_v2_M"
+gait = "walk"
+angle = -90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_slow_NW_v1"
+name = "strafe_slow_NW_v1"
+gait = "walk"
+angle = 45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_slow_NW_v1_M"
+name = "strafe_slow_NW_v1_M"
+gait = "walk"
+angle = -45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_slow_NW_v2"
+name = "strafe_slow_NW_v2"
+gait = "walk"
+angle = 45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_slow_NW_v2_M"
+name = "strafe_slow_NW_v2_M"
+gait = "walk"
+angle = -45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_walk_N_v1"
+name = "strafe_walk_N_v1"
+gait = "walk"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_walk_N_v1_M"
+name = "strafe_walk_N_v1_M"
+gait = "walk"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_walk_N_v2"
+name = "strafe_walk_N_v2"
+gait = "walk"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_walk_N_v2_M"
+name = "strafe_walk_N_v2_M"
+gait = "walk"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_walk_NE_v1"
+name = "strafe_walk_NE_v1"
+gait = "walk"
+angle = -45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_walk_NE_v1_M"
+name = "strafe_walk_NE_v1_M"
+gait = "walk"
+angle = 45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_walk_NE_v2"
+name = "strafe_walk_NE_v2"
+gait = "walk"
+angle = -45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_walk_NE_v2_M"
+name = "strafe_walk_NE_v2_M"
+gait = "walk"
+angle = 45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_walk_E_v1"
+name = "strafe_walk_E_v1"
+gait = "walk"
+angle = -90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_walk_E_v1_M"
+name = "strafe_walk_E_v1_M"
+gait = "walk"
+angle = 90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_walk_E_v2"
+name = "strafe_walk_E_v2"
+gait = "walk"
+angle = -90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_walk_E_v2_M"
+name = "strafe_walk_E_v2_M"
+gait = "walk"
+angle = 90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_walk_SE_v1"
+name = "strafe_walk_SE_v1"
+gait = "walk"
+angle = -135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_walk_SE_v1_M"
+name = "strafe_walk_SE_v1_M"
+gait = "walk"
+angle = 135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_walk_SE_v2"
+name = "strafe_walk_SE_v2"
+gait = "walk"
+angle = -135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_walk_SE_v2_M"
+name = "strafe_walk_SE_v2_M"
+gait = "walk"
+angle = 135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_walk_S_v1"
+name = "strafe_walk_S_v1"
+gait = "walk"
+angle = 180.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_walk_S_v1_M"
+name = "strafe_walk_S_v1_M"
+gait = "walk"
+angle = 180.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_walk_S_v2"
+name = "strafe_walk_S_v2"
+gait = "walk"
+angle = 180.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_walk_S_v2_M"
+name = "strafe_walk_S_v2_M"
+gait = "walk"
+angle = 180.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_walk_SW_v1"
+name = "strafe_walk_SW_v1"
+gait = "walk"
+angle = 135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_walk_SW_v1_M"
+name = "strafe_walk_SW_v1_M"
+gait = "walk"
+angle = -135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_walk_SW_v2"
+name = "strafe_walk_SW_v2"
+gait = "walk"
+angle = 135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_walk_SW_v2_M"
+name = "strafe_walk_SW_v2_M"
+gait = "walk"
+angle = -135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_walk_W_v1"
+name = "strafe_walk_W_v1"
+gait = "walk"
+angle = 90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_walk_W_v1_M"
+name = "strafe_walk_W_v1_M"
+gait = "walk"
+angle = -90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_walk_W_v2"
+name = "strafe_walk_W_v2"
+gait = "walk"
+angle = 90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_walk_W_v2_M"
+name = "strafe_walk_W_v2_M"
+gait = "walk"
+angle = -90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_walk_NW_v1"
+name = "strafe_walk_NW_v1"
+gait = "walk"
+angle = 45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_walk_NW_v1_M"
+name = "strafe_walk_NW_v1_M"
+gait = "walk"
+angle = -45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_walk_NW_v2"
+name = "strafe_walk_NW_v2"
+gait = "walk"
+angle = 45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_walk_NW_v2_M"
+name = "strafe_walk_NW_v2_M"
+gait = "walk"
+angle = -45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_jog_N_v1"
+name = "strafe_jog_N_v1"
+gait = "run"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_jog_N_v1_M"
+name = "strafe_jog_N_v1_M"
+gait = "run"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_jog_N_v2"
+name = "strafe_jog_N_v2"
+gait = "run"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_jog_N_v2_M"
+name = "strafe_jog_N_v2_M"
+gait = "run"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_jog_NE_v1"
+name = "strafe_jog_NE_v1"
+gait = "run"
+angle = -45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_jog_NE_v1_M"
+name = "strafe_jog_NE_v1_M"
+gait = "run"
+angle = 45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_jog_NE_v2"
+name = "strafe_jog_NE_v2"
+gait = "run"
+angle = -45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_jog_NE_v2_M"
+name = "strafe_jog_NE_v2_M"
+gait = "run"
+angle = 45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_jog_E_v1"
+name = "strafe_jog_E_v1"
+gait = "run"
+angle = -90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_jog_E_v1_M"
+name = "strafe_jog_E_v1_M"
+gait = "run"
+angle = 90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_jog_E_v2"
+name = "strafe_jog_E_v2"
+gait = "run"
+angle = -90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_jog_E_v2_M"
+name = "strafe_jog_E_v2_M"
+gait = "run"
+angle = 90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_jog_SE_v1"
+name = "strafe_jog_SE_v1"
+gait = "run"
+angle = -135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_jog_SE_v1_M"
+name = "strafe_jog_SE_v1_M"
+gait = "run"
+angle = 135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_jog_SE_v2"
+name = "strafe_jog_SE_v2"
+gait = "run"
+angle = -135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_jog_SE_v2_M"
+name = "strafe_jog_SE_v2_M"
+gait = "run"
+angle = 135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_jog_S_v1"
+name = "strafe_jog_S_v1"
+gait = "run"
+angle = 180.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_jog_S_v1_M"
+name = "strafe_jog_S_v1_M"
+gait = "run"
+angle = 180.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_jog_S_v2"
+name = "strafe_jog_S_v2"
+gait = "run"
+angle = 180.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_jog_S_v2_M"
+name = "strafe_jog_S_v2_M"
+gait = "run"
+angle = 180.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_jog_SW_v1"
+name = "strafe_jog_SW_v1"
+gait = "run"
+angle = 135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_jog_SW_v1_M"
+name = "strafe_jog_SW_v1_M"
+gait = "run"
+angle = -135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_jog_SW_v2"
+name = "strafe_jog_SW_v2"
+gait = "run"
+angle = 135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_jog_SW_v2_M"
+name = "strafe_jog_SW_v2_M"
+gait = "run"
+angle = -135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_jog_W_v1"
+name = "strafe_jog_W_v1"
+gait = "run"
+angle = 90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_jog_W_v1_M"
+name = "strafe_jog_W_v1_M"
+gait = "run"
+angle = -90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_jog_W_v2"
+name = "strafe_jog_W_v2"
+gait = "run"
+angle = 90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_jog_W_v2_M"
+name = "strafe_jog_W_v2_M"
+gait = "run"
+angle = -90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_jog_NW_v1"
+name = "strafe_jog_NW_v1"
+gait = "run"
+angle = 45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_jog_NW_v1_M"
+name = "strafe_jog_NW_v1_M"
+gait = "run"
+angle = -45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_jog_NW_v2"
+name = "strafe_jog_NW_v2"
+gait = "run"
+angle = 45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_jog_NW_v2_M"
+name = "strafe_jog_NW_v2_M"
+gait = "run"
+angle = -45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_run_N_v1"
+name = "strafe_run_N_v1"
+gait = "run"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_run_N_v1_M"
+name = "strafe_run_N_v1_M"
+gait = "run"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_run_N_v2"
+name = "strafe_run_N_v2"
+gait = "run"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_run_N_v2_M"
+name = "strafe_run_N_v2_M"
+gait = "run"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_run_NE_v1"
+name = "strafe_run_NE_v1"
+gait = "run"
+angle = -45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_run_NE_v1_M"
+name = "strafe_run_NE_v1_M"
+gait = "run"
+angle = 45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_run_NE_v2"
+name = "strafe_run_NE_v2"
+gait = "run"
+angle = -45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_run_NE_v2_M"
+name = "strafe_run_NE_v2_M"
+gait = "run"
+angle = 45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_run_E_v1"
+name = "strafe_run_E_v1"
+gait = "run"
+angle = -90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_run_E_v1_M"
+name = "strafe_run_E_v1_M"
+gait = "run"
+angle = 90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_run_E_v2"
+name = "strafe_run_E_v2"
+gait = "run"
+angle = -90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_run_E_v2_M"
+name = "strafe_run_E_v2_M"
+gait = "run"
+angle = 90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_run_SE_v1"
+name = "strafe_run_SE_v1"
+gait = "run"
+angle = -135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_run_SE_v1_M"
+name = "strafe_run_SE_v1_M"
+gait = "run"
+angle = 135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_run_SE_v2"
+name = "strafe_run_SE_v2"
+gait = "run"
+angle = -135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_run_SE_v2_M"
+name = "strafe_run_SE_v2_M"
+gait = "run"
+angle = 135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_run_S_v1"
+name = "strafe_run_S_v1"
+gait = "run"
+angle = 180.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_run_S_v1_M"
+name = "strafe_run_S_v1_M"
+gait = "run"
+angle = 180.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_run_S_v2"
+name = "strafe_run_S_v2"
+gait = "run"
+angle = 180.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_run_S_v2_M"
+name = "strafe_run_S_v2_M"
+gait = "run"
+angle = 180.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_run_SW_v1"
+name = "strafe_run_SW_v1"
+gait = "run"
+angle = 135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_run_SW_v1_M"
+name = "strafe_run_SW_v1_M"
+gait = "run"
+angle = -135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_run_SW_v2"
+name = "strafe_run_SW_v2"
+gait = "run"
+angle = 135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_run_SW_v2_M"
+name = "strafe_run_SW_v2_M"
+gait = "run"
+angle = -135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_run_W_v1"
+name = "strafe_run_W_v1"
+gait = "run"
+angle = 90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_run_W_v1_M"
+name = "strafe_run_W_v1_M"
+gait = "run"
+angle = -90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_run_W_v2"
+name = "strafe_run_W_v2"
+gait = "run"
+angle = 90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_run_W_v2_M"
+name = "strafe_run_W_v2_M"
+gait = "run"
+angle = -90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_run_NW_v1"
+name = "strafe_run_NW_v1"
+gait = "run"
+angle = 45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_run_NW_v1_M"
+name = "strafe_run_NW_v1_M"
+gait = "run"
+angle = -45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_run_NW_v2"
+name = "strafe_run_NW_v2"
+gait = "run"
+angle = 45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_run_NW_v2_M"
+name = "strafe_run_NW_v2_M"
+gait = "run"
+angle = -45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_faceturn_walk_N_+60"
+name = "strafe_faceturn_walk_N_+60"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_faceturn_walk_N_+60_M"
+name = "strafe_faceturn_walk_N_+60_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_faceturn_walk_N_-60"
+name = "strafe_faceturn_walk_N_-60"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_faceturn_walk_N_-60_M"
+name = "strafe_faceturn_walk_N_-60_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_faceturn_walk_E_+60"
+name = "strafe_faceturn_walk_E_+60"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_faceturn_walk_E_+60_M"
+name = "strafe_faceturn_walk_E_+60_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_faceturn_walk_E_-60"
+name = "strafe_faceturn_walk_E_-60"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_faceturn_walk_E_-60_M"
+name = "strafe_faceturn_walk_E_-60_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_faceturn_walk_S_+60"
+name = "strafe_faceturn_walk_S_+60"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_faceturn_walk_S_+60_M"
+name = "strafe_faceturn_walk_S_+60_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_faceturn_walk_S_-60"
+name = "strafe_faceturn_walk_S_-60"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_faceturn_walk_S_-60_M"
+name = "strafe_faceturn_walk_S_-60_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_faceturn_walk_W_+60"
+name = "strafe_faceturn_walk_W_+60"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_faceturn_walk_W_+60_M"
+name = "strafe_faceturn_walk_W_+60_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_faceturn_walk_W_-60"
+name = "strafe_faceturn_walk_W_-60"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_faceturn_walk_W_-60_M"
+name = "strafe_faceturn_walk_W_-60_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_faceturn_jog_N_+60"
+name = "strafe_faceturn_jog_N_+60"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_faceturn_jog_N_+60_M"
+name = "strafe_faceturn_jog_N_+60_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_faceturn_jog_N_-60"
+name = "strafe_faceturn_jog_N_-60"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_faceturn_jog_N_-60_M"
+name = "strafe_faceturn_jog_N_-60_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_faceturn_jog_E_+60"
+name = "strafe_faceturn_jog_E_+60"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_faceturn_jog_E_+60_M"
+name = "strafe_faceturn_jog_E_+60_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_faceturn_jog_E_-60"
+name = "strafe_faceturn_jog_E_-60"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_faceturn_jog_E_-60_M"
+name = "strafe_faceturn_jog_E_-60_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_faceturn_jog_S_+60"
+name = "strafe_faceturn_jog_S_+60"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_faceturn_jog_S_+60_M"
+name = "strafe_faceturn_jog_S_+60_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_faceturn_jog_S_-60"
+name = "strafe_faceturn_jog_S_-60"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_faceturn_jog_S_-60_M"
+name = "strafe_faceturn_jog_S_-60_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_faceturn_jog_W_+60"
+name = "strafe_faceturn_jog_W_+60"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_faceturn_jog_W_+60_M"
+name = "strafe_faceturn_jog_W_+60_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_faceturn_jog_W_-60"
+name = "strafe_faceturn_jog_W_-60"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_faceturn_jog_W_-60_M"
+name = "strafe_faceturn_jog_W_-60_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_weave_walk_45"
+name = "strafe_weave_walk_45"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_weave_walk_45_M"
+name = "strafe_weave_walk_45_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_weave_walk_90"
+name = "strafe_weave_walk_90"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_weave_walk_90_M"
+name = "strafe_weave_walk_90_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_weave_jog_45"
+name = "strafe_weave_jog_45"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_weave_jog_45_M"
+name = "strafe_weave_jog_45_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_weave_jog_90"
+name = "strafe_weave_jog_90"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_weave_jog_90_M"
+name = "strafe_weave_jog_90_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_slow_N_v1"
+name = "crouch_slow_N_v1"
+gait = "walk"
+stance = "crouch"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_slow_N_v1_M"
+name = "crouch_slow_N_v1_M"
+gait = "walk"
+stance = "crouch"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_slow_NE_v1"
+name = "crouch_slow_NE_v1"
+gait = "walk"
+stance = "crouch"
+angle = -45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_slow_NE_v1_M"
+name = "crouch_slow_NE_v1_M"
+gait = "walk"
+stance = "crouch"
+angle = 45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_slow_E_v1"
+name = "crouch_slow_E_v1"
+gait = "walk"
+stance = "crouch"
+angle = -90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_slow_E_v1_M"
+name = "crouch_slow_E_v1_M"
+gait = "walk"
+stance = "crouch"
+angle = 90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_slow_SE_v1"
+name = "crouch_slow_SE_v1"
+gait = "walk"
+stance = "crouch"
+angle = -135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_slow_SE_v1_M"
+name = "crouch_slow_SE_v1_M"
+gait = "walk"
+stance = "crouch"
+angle = 135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_slow_S_v1"
+name = "crouch_slow_S_v1"
+gait = "walk"
+stance = "crouch"
+angle = 180.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_slow_S_v1_M"
+name = "crouch_slow_S_v1_M"
+gait = "walk"
+stance = "crouch"
+angle = 180.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_slow_SW_v1"
+name = "crouch_slow_SW_v1"
+gait = "walk"
+stance = "crouch"
+angle = 135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_slow_SW_v1_M"
+name = "crouch_slow_SW_v1_M"
+gait = "walk"
+stance = "crouch"
+angle = -135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_slow_W_v1"
+name = "crouch_slow_W_v1"
+gait = "walk"
+stance = "crouch"
+angle = 90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_slow_W_v1_M"
+name = "crouch_slow_W_v1_M"
+gait = "walk"
+stance = "crouch"
+angle = -90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_slow_NW_v1"
+name = "crouch_slow_NW_v1"
+gait = "walk"
+stance = "crouch"
+angle = 45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_slow_NW_v1_M"
+name = "crouch_slow_NW_v1_M"
+gait = "walk"
+stance = "crouch"
+angle = -45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_walk_N_v1"
+name = "crouch_walk_N_v1"
+gait = "walk"
+stance = "crouch"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_walk_N_v1_M"
+name = "crouch_walk_N_v1_M"
+gait = "walk"
+stance = "crouch"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_walk_N_v2"
+name = "crouch_walk_N_v2"
+gait = "walk"
+stance = "crouch"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_walk_N_v2_M"
+name = "crouch_walk_N_v2_M"
+gait = "walk"
+stance = "crouch"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_walk_NE_v1"
+name = "crouch_walk_NE_v1"
+gait = "walk"
+stance = "crouch"
+angle = -45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_walk_NE_v1_M"
+name = "crouch_walk_NE_v1_M"
+gait = "walk"
+stance = "crouch"
+angle = 45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_walk_NE_v2"
+name = "crouch_walk_NE_v2"
+gait = "walk"
+stance = "crouch"
+angle = -45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_walk_NE_v2_M"
+name = "crouch_walk_NE_v2_M"
+gait = "walk"
+stance = "crouch"
+angle = 45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_walk_E_v1"
+name = "crouch_walk_E_v1"
+gait = "walk"
+stance = "crouch"
+angle = -90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_walk_E_v1_M"
+name = "crouch_walk_E_v1_M"
+gait = "walk"
+stance = "crouch"
+angle = 90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_walk_E_v2"
+name = "crouch_walk_E_v2"
+gait = "walk"
+stance = "crouch"
+angle = -90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_walk_E_v2_M"
+name = "crouch_walk_E_v2_M"
+gait = "walk"
+stance = "crouch"
+angle = 90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_walk_SE_v1"
+name = "crouch_walk_SE_v1"
+gait = "walk"
+stance = "crouch"
+angle = -135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_walk_SE_v1_M"
+name = "crouch_walk_SE_v1_M"
+gait = "walk"
+stance = "crouch"
+angle = 135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_walk_SE_v2"
+name = "crouch_walk_SE_v2"
+gait = "walk"
+stance = "crouch"
+angle = -135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_walk_SE_v2_M"
+name = "crouch_walk_SE_v2_M"
+gait = "walk"
+stance = "crouch"
+angle = 135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_walk_S_v1"
+name = "crouch_walk_S_v1"
+gait = "walk"
+stance = "crouch"
+angle = 180.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_walk_S_v1_M"
+name = "crouch_walk_S_v1_M"
+gait = "walk"
+stance = "crouch"
+angle = 180.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_walk_S_v2"
+name = "crouch_walk_S_v2"
+gait = "walk"
+stance = "crouch"
+angle = 180.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_walk_S_v2_M"
+name = "crouch_walk_S_v2_M"
+gait = "walk"
+stance = "crouch"
+angle = 180.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_walk_SW_v1"
+name = "crouch_walk_SW_v1"
+gait = "walk"
+stance = "crouch"
+angle = 135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_walk_SW_v1_M"
+name = "crouch_walk_SW_v1_M"
+gait = "walk"
+stance = "crouch"
+angle = -135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_walk_SW_v2"
+name = "crouch_walk_SW_v2"
+gait = "walk"
+stance = "crouch"
+angle = 135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_walk_SW_v2_M"
+name = "crouch_walk_SW_v2_M"
+gait = "walk"
+stance = "crouch"
+angle = -135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_walk_W_v1"
+name = "crouch_walk_W_v1"
+gait = "walk"
+stance = "crouch"
+angle = 90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_walk_W_v1_M"
+name = "crouch_walk_W_v1_M"
+gait = "walk"
+stance = "crouch"
+angle = -90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_walk_W_v2"
+name = "crouch_walk_W_v2"
+gait = "walk"
+stance = "crouch"
+angle = 90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_walk_W_v2_M"
+name = "crouch_walk_W_v2_M"
+gait = "walk"
+stance = "crouch"
+angle = -90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_walk_NW_v1"
+name = "crouch_walk_NW_v1"
+gait = "walk"
+stance = "crouch"
+angle = 45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_walk_NW_v1_M"
+name = "crouch_walk_NW_v1_M"
+gait = "walk"
+stance = "crouch"
+angle = -45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_walk_NW_v2"
+name = "crouch_walk_NW_v2"
+gait = "walk"
+stance = "crouch"
+angle = 45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_walk_NW_v2_M"
+name = "crouch_walk_NW_v2_M"
+gait = "walk"
+stance = "crouch"
+angle = -45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_jog_N_v1"
+name = "crouch_jog_N_v1"
+gait = "run"
+stance = "crouch"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_jog_N_v1_M"
+name = "crouch_jog_N_v1_M"
+gait = "run"
+stance = "crouch"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_jog_N_v2"
+name = "crouch_jog_N_v2"
+gait = "run"
+stance = "crouch"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_jog_N_v2_M"
+name = "crouch_jog_N_v2_M"
+gait = "run"
+stance = "crouch"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_jog_NE_v1"
+name = "crouch_jog_NE_v1"
+gait = "run"
+stance = "crouch"
+angle = -45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_jog_NE_v1_M"
+name = "crouch_jog_NE_v1_M"
+gait = "run"
+stance = "crouch"
+angle = 45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_jog_NE_v2"
+name = "crouch_jog_NE_v2"
+gait = "run"
+stance = "crouch"
+angle = -45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_jog_NE_v2_M"
+name = "crouch_jog_NE_v2_M"
+gait = "run"
+stance = "crouch"
+angle = 45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_jog_E_v1"
+name = "crouch_jog_E_v1"
+gait = "run"
+stance = "crouch"
+angle = -90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_jog_E_v1_M"
+name = "crouch_jog_E_v1_M"
+gait = "run"
+stance = "crouch"
+angle = 90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_jog_E_v2"
+name = "crouch_jog_E_v2"
+gait = "run"
+stance = "crouch"
+angle = -90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_jog_E_v2_M"
+name = "crouch_jog_E_v2_M"
+gait = "run"
+stance = "crouch"
+angle = 90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_jog_SE_v1"
+name = "crouch_jog_SE_v1"
+gait = "run"
+stance = "crouch"
+angle = -135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_jog_SE_v1_M"
+name = "crouch_jog_SE_v1_M"
+gait = "run"
+stance = "crouch"
+angle = 135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_jog_SE_v2"
+name = "crouch_jog_SE_v2"
+gait = "run"
+stance = "crouch"
+angle = -135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_jog_SE_v2_M"
+name = "crouch_jog_SE_v2_M"
+gait = "run"
+stance = "crouch"
+angle = 135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_jog_S_v1"
+name = "crouch_jog_S_v1"
+gait = "run"
+stance = "crouch"
+angle = 180.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_jog_S_v1_M"
+name = "crouch_jog_S_v1_M"
+gait = "run"
+stance = "crouch"
+angle = 180.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_jog_S_v2"
+name = "crouch_jog_S_v2"
+gait = "run"
+stance = "crouch"
+angle = 180.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_jog_S_v2_M"
+name = "crouch_jog_S_v2_M"
+gait = "run"
+stance = "crouch"
+angle = 180.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_jog_SW_v1"
+name = "crouch_jog_SW_v1"
+gait = "run"
+stance = "crouch"
+angle = 135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_jog_SW_v1_M"
+name = "crouch_jog_SW_v1_M"
+gait = "run"
+stance = "crouch"
+angle = -135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_jog_SW_v2"
+name = "crouch_jog_SW_v2"
+gait = "run"
+stance = "crouch"
+angle = 135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_jog_SW_v2_M"
+name = "crouch_jog_SW_v2_M"
+gait = "run"
+stance = "crouch"
+angle = -135.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_jog_W_v1"
+name = "crouch_jog_W_v1"
+gait = "run"
+stance = "crouch"
+angle = 90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_jog_W_v1_M"
+name = "crouch_jog_W_v1_M"
+gait = "run"
+stance = "crouch"
+angle = -90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_jog_W_v2"
+name = "crouch_jog_W_v2"
+gait = "run"
+stance = "crouch"
+angle = 90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_jog_W_v2_M"
+name = "crouch_jog_W_v2_M"
+gait = "run"
+stance = "crouch"
+angle = -90.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_jog_NW_v1"
+name = "crouch_jog_NW_v1"
+gait = "run"
+stance = "crouch"
+angle = 45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_jog_NW_v1_M"
+name = "crouch_jog_NW_v1_M"
+gait = "run"
+stance = "crouch"
+angle = -45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_jog_NW_v2"
+name = "crouch_jog_NW_v2"
+gait = "run"
+stance = "crouch"
+angle = 45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_jog_NW_v2_M"
+name = "crouch_jog_NW_v2_M"
+gait = "run"
+stance = "crouch"
+angle = -45.0
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_arc_walk_30_L"
+name = "crouch_arc_walk_30_L"
+gait = "walk"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_arc_walk_30_R_M"
+name = "crouch_arc_walk_30_R_M"
+gait = "walk"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_arc_walk_30_R"
+name = "crouch_arc_walk_30_R"
+gait = "walk"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_arc_walk_30_L_M"
+name = "crouch_arc_walk_30_L_M"
+gait = "walk"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_arc_walk_60_L"
+name = "crouch_arc_walk_60_L"
+gait = "walk"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_arc_walk_60_R_M"
+name = "crouch_arc_walk_60_R_M"
+gait = "walk"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_arc_walk_60_R"
+name = "crouch_arc_walk_60_R"
+gait = "walk"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_arc_walk_60_L_M"
+name = "crouch_arc_walk_60_L_M"
+gait = "walk"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_arc_walk_95_L"
+name = "crouch_arc_walk_95_L"
+gait = "walk"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_arc_walk_95_R_M"
+name = "crouch_arc_walk_95_R_M"
+gait = "walk"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_arc_walk_95_R"
+name = "crouch_arc_walk_95_R"
+gait = "walk"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_arc_walk_95_L_M"
+name = "crouch_arc_walk_95_L_M"
+gait = "walk"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_arc_jog_30_L"
+name = "crouch_arc_jog_30_L"
+gait = "run"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_arc_jog_30_R_M"
+name = "crouch_arc_jog_30_R_M"
+gait = "run"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_arc_jog_30_R"
+name = "crouch_arc_jog_30_R"
+gait = "run"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_arc_jog_30_L_M"
+name = "crouch_arc_jog_30_L_M"
+gait = "run"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_arc_jog_60_L"
+name = "crouch_arc_jog_60_L"
+gait = "run"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_arc_jog_60_R_M"
+name = "crouch_arc_jog_60_R_M"
+gait = "run"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_arc_jog_60_R"
+name = "crouch_arc_jog_60_R"
+gait = "run"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_arc_jog_60_L_M"
+name = "crouch_arc_jog_60_L_M"
+gait = "run"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_arc_jog_95_L"
+name = "crouch_arc_jog_95_L"
+gait = "run"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_arc_jog_95_R_M"
+name = "crouch_arc_jog_95_R_M"
+gait = "run"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_arc_jog_95_R"
+name = "crouch_arc_jog_95_R"
+gait = "run"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_arc_jog_95_L_M"
+name = "crouch_arc_jog_95_L_M"
+gait = "run"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_start_N"
+name = "crouch_start_N"
+gait = "walk"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_start_N_M"
+name = "crouch_start_N_M"
+gait = "walk"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_stop_N"
+name = "crouch_stop_N"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_stop_N_M"
+name = "crouch_stop_N_M"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_start_S"
+name = "crouch_start_S"
+gait = "walk"
+stance = "crouch"
+angle = 180.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_start_S_M"
+name = "crouch_start_S_M"
+gait = "walk"
+stance = "crouch"
+angle = 180.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_stop_S"
+name = "crouch_stop_S"
+gait = "other"
+stance = "crouch"
+angle = 180.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_stop_S_M"
+name = "crouch_stop_S_M"
+gait = "other"
+stance = "crouch"
+angle = 180.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_start_E"
+name = "crouch_start_E"
+gait = "walk"
+stance = "crouch"
+angle = -90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_start_E_M"
+name = "crouch_start_E_M"
+gait = "walk"
+stance = "crouch"
+angle = 90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_stop_E"
+name = "crouch_stop_E"
+gait = "other"
+stance = "crouch"
+angle = -90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_stop_E_M"
+name = "crouch_stop_E_M"
+gait = "other"
+stance = "crouch"
+angle = 90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_start_W"
+name = "crouch_start_W"
+gait = "walk"
+stance = "crouch"
+angle = 90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_start_W_M"
+name = "crouch_start_W_M"
+gait = "walk"
+stance = "crouch"
+angle = -90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_stop_W"
+name = "crouch_stop_W"
+gait = "other"
+stance = "crouch"
+angle = 90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_stop_W_M"
+name = "crouch_stop_W_M"
+gait = "other"
+stance = "crouch"
+angle = -90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stand_to_crouch_walk"
+name = "stand_to_crouch_walk"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stand_to_crouch_walk_M"
+name = "stand_to_crouch_walk_M"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_to_stand_walk"
+name = "crouch_to_stand_walk"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_to_stand_walk_M"
+name = "crouch_to_stand_walk_M"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stand_to_crouch_jog"
+name = "stand_to_crouch_jog"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stand_to_crouch_jog_M"
+name = "stand_to_crouch_jog_M"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_to_stand_jog"
+name = "crouch_to_stand_jog"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/crouch_to_stand_jog_M"
+name = "crouch_to_stand_jog_M"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_walk16_N"
+name = "start_walk16_N"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_walk16_N_M"
+name = "start_walk16_N_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_walk16_NE"
+name = "start_walk16_NE"
+gait = "walk"
+angle = -45.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_walk16_NE_M"
+name = "start_walk16_NE_M"
+gait = "walk"
+angle = 45.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_walk16_E"
+name = "start_walk16_E"
+gait = "walk"
+angle = -90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_walk16_E_M"
+name = "start_walk16_E_M"
+gait = "walk"
+angle = 90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_walk16_SE"
+name = "start_walk16_SE"
+gait = "walk"
+angle = -135.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_walk16_SE_M"
+name = "start_walk16_SE_M"
+gait = "walk"
+angle = 135.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_walk16_S"
+name = "start_walk16_S"
+gait = "walk"
+angle = 180.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_walk16_S_M"
+name = "start_walk16_S_M"
+gait = "walk"
+angle = 180.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_walk16_SW"
+name = "start_walk16_SW"
+gait = "walk"
+angle = 135.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_walk16_SW_M"
+name = "start_walk16_SW_M"
+gait = "walk"
+angle = -135.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_walk16_W"
+name = "start_walk16_W"
+gait = "walk"
+angle = 90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_walk16_W_M"
+name = "start_walk16_W_M"
+gait = "walk"
+angle = -90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_walk16_NW"
+name = "start_walk16_NW"
+gait = "walk"
+angle = 45.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_walk16_NW_M"
+name = "start_walk16_NW_M"
+gait = "walk"
+angle = -45.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_walk20_N"
+name = "start_walk20_N"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_walk20_N_M"
+name = "start_walk20_N_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_walk20_NE"
+name = "start_walk20_NE"
+gait = "walk"
+angle = -45.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_walk20_NE_M"
+name = "start_walk20_NE_M"
+gait = "walk"
+angle = 45.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_walk20_E"
+name = "start_walk20_E"
+gait = "walk"
+angle = -90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_walk20_E_M"
+name = "start_walk20_E_M"
+gait = "walk"
+angle = 90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_walk20_SE"
+name = "start_walk20_SE"
+gait = "walk"
+angle = -135.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_walk20_SE_M"
+name = "start_walk20_SE_M"
+gait = "walk"
+angle = 135.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_walk20_S"
+name = "start_walk20_S"
+gait = "walk"
+angle = 180.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_walk20_S_M"
+name = "start_walk20_S_M"
+gait = "walk"
+angle = 180.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_walk20_SW"
+name = "start_walk20_SW"
+gait = "walk"
+angle = 135.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_walk20_SW_M"
+name = "start_walk20_SW_M"
+gait = "walk"
+angle = -135.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_walk20_W"
+name = "start_walk20_W"
+gait = "walk"
+angle = 90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_walk20_W_M"
+name = "start_walk20_W_M"
+gait = "walk"
+angle = -90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_walk20_NW"
+name = "start_walk20_NW"
+gait = "walk"
+angle = 45.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_walk20_NW_M"
+name = "start_walk20_NW_M"
+gait = "walk"
+angle = -45.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_jog33_N"
+name = "start_jog33_N"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_jog33_N_M"
+name = "start_jog33_N_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_jog33_NE"
+name = "start_jog33_NE"
+gait = "run"
+angle = -45.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_jog33_NE_M"
+name = "start_jog33_NE_M"
+gait = "run"
+angle = 45.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_jog33_E"
+name = "start_jog33_E"
+gait = "run"
+angle = -90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_jog33_E_M"
+name = "start_jog33_E_M"
+gait = "run"
+angle = 90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_jog33_SE"
+name = "start_jog33_SE"
+gait = "run"
+angle = -135.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_jog33_SE_M"
+name = "start_jog33_SE_M"
+gait = "run"
+angle = 135.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_jog33_S"
+name = "start_jog33_S"
+gait = "run"
+angle = 180.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_jog33_S_M"
+name = "start_jog33_S_M"
+gait = "run"
+angle = 180.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_jog33_SW"
+name = "start_jog33_SW"
+gait = "run"
+angle = 135.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_jog33_SW_M"
+name = "start_jog33_SW_M"
+gait = "run"
+angle = -135.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_jog33_W"
+name = "start_jog33_W"
+gait = "run"
+angle = 90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_jog33_W_M"
+name = "start_jog33_W_M"
+gait = "run"
+angle = -90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_jog33_NW"
+name = "start_jog33_NW"
+gait = "run"
+angle = 45.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_jog33_NW_M"
+name = "start_jog33_NW_M"
+gait = "run"
+angle = -45.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_sprint_N"
+name = "start_sprint_N"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_sprint_N_M"
+name = "start_sprint_N_M"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_sprint_NE"
+name = "start_sprint_NE"
+gait = "sprint"
+angle = -45.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_sprint_NE_M"
+name = "start_sprint_NE_M"
+gait = "sprint"
+angle = 45.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_sprint_E"
+name = "start_sprint_E"
+gait = "sprint"
+angle = -90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_sprint_E_M"
+name = "start_sprint_E_M"
+gait = "sprint"
+angle = 90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_sprint_SE"
+name = "start_sprint_SE"
+gait = "sprint"
+angle = -135.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_sprint_SE_M"
+name = "start_sprint_SE_M"
+gait = "sprint"
+angle = 135.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_sprint_S"
+name = "start_sprint_S"
+gait = "sprint"
+angle = 180.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_sprint_S_M"
+name = "start_sprint_S_M"
+gait = "sprint"
+angle = 180.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_sprint_SW"
+name = "start_sprint_SW"
+gait = "sprint"
+angle = 135.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_sprint_SW_M"
+name = "start_sprint_SW_M"
+gait = "sprint"
+angle = -135.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_sprint_W"
+name = "start_sprint_W"
+gait = "sprint"
+angle = 90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_sprint_W_M"
+name = "start_sprint_W_M"
+gait = "sprint"
+angle = -90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_sprint_NW"
+name = "start_sprint_NW"
+gait = "sprint"
+angle = 45.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/start_sprint_NW_M"
+name = "start_sprint_NW_M"
+gait = "sprint"
+angle = -45.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_slow_N"
+name = "stop_slow_N"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_slow_N_M"
+name = "stop_slow_N_M"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_slow_S"
+name = "stop_slow_S"
+gait = "other"
+angle = 180.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_slow_S_M"
+name = "stop_slow_S_M"
+gait = "other"
+angle = 180.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_slow_E"
+name = "stop_slow_E"
+gait = "other"
+angle = -90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_slow_E_M"
+name = "stop_slow_E_M"
+gait = "other"
+angle = 90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_slow_W"
+name = "stop_slow_W"
+gait = "other"
+angle = 90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_slow_W_M"
+name = "stop_slow_W_M"
+gait = "other"
+angle = -90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_walk_N"
+name = "stop_walk_N"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_walk_N_M"
+name = "stop_walk_N_M"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_walk_NE"
+name = "stop_walk_NE"
+gait = "other"
+angle = -45.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_walk_NE_M"
+name = "stop_walk_NE_M"
+gait = "other"
+angle = 45.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_walk_E"
+name = "stop_walk_E"
+gait = "other"
+angle = -90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_walk_E_M"
+name = "stop_walk_E_M"
+gait = "other"
+angle = 90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_walk_SE"
+name = "stop_walk_SE"
+gait = "other"
+angle = -135.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_walk_SE_M"
+name = "stop_walk_SE_M"
+gait = "other"
+angle = 135.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_walk_S"
+name = "stop_walk_S"
+gait = "other"
+angle = 180.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_walk_S_M"
+name = "stop_walk_S_M"
+gait = "other"
+angle = 180.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_walk_SW"
+name = "stop_walk_SW"
+gait = "other"
+angle = 135.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_walk_SW_M"
+name = "stop_walk_SW_M"
+gait = "other"
+angle = -135.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_walk_W"
+name = "stop_walk_W"
+gait = "other"
+angle = 90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_walk_W_M"
+name = "stop_walk_W_M"
+gait = "other"
+angle = -90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_walk_NW"
+name = "stop_walk_NW"
+gait = "other"
+angle = 45.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_walk_NW_M"
+name = "stop_walk_NW_M"
+gait = "other"
+angle = -45.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_jog_N"
+name = "stop_jog_N"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_jog_N_M"
+name = "stop_jog_N_M"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_jog_NE"
+name = "stop_jog_NE"
+gait = "other"
+angle = -45.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_jog_NE_M"
+name = "stop_jog_NE_M"
+gait = "other"
+angle = 45.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_jog_E"
+name = "stop_jog_E"
+gait = "other"
+angle = -90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_jog_E_M"
+name = "stop_jog_E_M"
+gait = "other"
+angle = 90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_jog_SE"
+name = "stop_jog_SE"
+gait = "other"
+angle = -135.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_jog_SE_M"
+name = "stop_jog_SE_M"
+gait = "other"
+angle = 135.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_jog_S"
+name = "stop_jog_S"
+gait = "other"
+angle = 180.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_jog_S_M"
+name = "stop_jog_S_M"
+gait = "other"
+angle = 180.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_jog_SW"
+name = "stop_jog_SW"
+gait = "other"
+angle = 135.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_jog_SW_M"
+name = "stop_jog_SW_M"
+gait = "other"
+angle = -135.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_jog_W"
+name = "stop_jog_W"
+gait = "other"
+angle = 90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_jog_W_M"
+name = "stop_jog_W_M"
+gait = "other"
+angle = -90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_jog_NW"
+name = "stop_jog_NW"
+gait = "other"
+angle = 45.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_jog_NW_M"
+name = "stop_jog_NW_M"
+gait = "other"
+angle = -45.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_run_N"
+name = "stop_run_N"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_run_N_M"
+name = "stop_run_N_M"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_run_NE"
+name = "stop_run_NE"
+gait = "other"
+angle = -45.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_run_NE_M"
+name = "stop_run_NE_M"
+gait = "other"
+angle = 45.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_run_NW"
+name = "stop_run_NW"
+gait = "other"
+angle = 45.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_run_NW_M"
+name = "stop_run_NW_M"
+gait = "other"
+angle = -45.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_run_E"
+name = "stop_run_E"
+gait = "other"
+angle = -90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_run_E_M"
+name = "stop_run_E_M"
+gait = "other"
+angle = 90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_run_W"
+name = "stop_run_W"
+gait = "other"
+angle = 90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_run_W_M"
+name = "stop_run_W_M"
+gait = "other"
+angle = -90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_sprint_N"
+name = "stop_sprint_N"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_sprint_N_M"
+name = "stop_sprint_N_M"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_sprint_NE"
+name = "stop_sprint_NE"
+gait = "other"
+angle = -45.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_sprint_NE_M"
+name = "stop_sprint_NE_M"
+gait = "other"
+angle = 45.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_sprint_NW"
+name = "stop_sprint_NW"
+gait = "other"
+angle = 45.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/stop_sprint_NW_M"
+name = "stop_sprint_NW_M"
+gait = "other"
+angle = -45.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_walk_045_L"
+name = "pivot_walk_045_L"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_walk_045_R_M"
+name = "pivot_walk_045_R_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_walk_045_R"
+name = "pivot_walk_045_R"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_walk_045_L_M"
+name = "pivot_walk_045_L_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_walk_090_L"
+name = "pivot_walk_090_L"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_walk_090_R_M"
+name = "pivot_walk_090_R_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_walk_090_R"
+name = "pivot_walk_090_R"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_walk_090_L_M"
+name = "pivot_walk_090_L_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_walk_135_L"
+name = "pivot_walk_135_L"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_walk_135_R_M"
+name = "pivot_walk_135_R_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_walk_135_R"
+name = "pivot_walk_135_R"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_walk_135_L_M"
+name = "pivot_walk_135_L_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_walk_180_L"
+name = "pivot_walk_180_L"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_walk_180_R_M"
+name = "pivot_walk_180_R_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_walk_180_R"
+name = "pivot_walk_180_R"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_walk_180_L_M"
+name = "pivot_walk_180_L_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_jog_045_L"
+name = "pivot_jog_045_L"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_jog_045_R_M"
+name = "pivot_jog_045_R_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_jog_045_R"
+name = "pivot_jog_045_R"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_jog_045_L_M"
+name = "pivot_jog_045_L_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_jog_090_L"
+name = "pivot_jog_090_L"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_jog_090_R_M"
+name = "pivot_jog_090_R_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_jog_090_R"
+name = "pivot_jog_090_R"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_jog_090_L_M"
+name = "pivot_jog_090_L_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_jog_135_L"
+name = "pivot_jog_135_L"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_jog_135_R_M"
+name = "pivot_jog_135_R_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_jog_135_R"
+name = "pivot_jog_135_R"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_jog_135_L_M"
+name = "pivot_jog_135_L_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_jog_180_L"
+name = "pivot_jog_180_L"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_jog_180_R_M"
+name = "pivot_jog_180_R_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_jog_180_R"
+name = "pivot_jog_180_R"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_jog_180_L_M"
+name = "pivot_jog_180_L_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_run_045_L"
+name = "pivot_run_045_L"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_run_045_R_M"
+name = "pivot_run_045_R_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_run_045_R"
+name = "pivot_run_045_R"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_run_045_L_M"
+name = "pivot_run_045_L_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_run_090_L"
+name = "pivot_run_090_L"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_run_090_R_M"
+name = "pivot_run_090_R_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_run_090_R"
+name = "pivot_run_090_R"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_run_090_L_M"
+name = "pivot_run_090_L_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_run_135_L"
+name = "pivot_run_135_L"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_run_135_R_M"
+name = "pivot_run_135_R_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_run_135_R"
+name = "pivot_run_135_R"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_run_135_L_M"
+name = "pivot_run_135_L_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_run_180_L"
+name = "pivot_run_180_L"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_run_180_R_M"
+name = "pivot_run_180_R_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_run_180_R"
+name = "pivot_run_180_R"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_run_180_L_M"
+name = "pivot_run_180_L_M"
+gait = "run"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_sprint_045_L"
+name = "pivot_sprint_045_L"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_sprint_045_R_M"
+name = "pivot_sprint_045_R_M"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_sprint_045_R"
+name = "pivot_sprint_045_R"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_sprint_045_L_M"
+name = "pivot_sprint_045_L_M"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_sprint_090_L"
+name = "pivot_sprint_090_L"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_sprint_090_R_M"
+name = "pivot_sprint_090_R_M"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_sprint_090_R"
+name = "pivot_sprint_090_R"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_sprint_090_L_M"
+name = "pivot_sprint_090_L_M"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_sprint_135_L"
+name = "pivot_sprint_135_L"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_sprint_135_R_M"
+name = "pivot_sprint_135_R_M"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_sprint_135_R"
+name = "pivot_sprint_135_R"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_sprint_135_L_M"
+name = "pivot_sprint_135_L_M"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_sprint_180_L"
+name = "pivot_sprint_180_L"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_sprint_180_R_M"
+name = "pivot_sprint_180_R_M"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_sprint_180_R"
+name = "pivot_sprint_180_R"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_sprint_180_L_M"
+name = "pivot_sprint_180_L_M"
+gait = "sprint"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_crouch_090_L"
+name = "pivot_crouch_090_L"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_crouch_090_R_M"
+name = "pivot_crouch_090_R_M"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_crouch_090_R"
+name = "pivot_crouch_090_R"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_crouch_090_L_M"
+name = "pivot_crouch_090_L_M"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_crouch_180_L"
+name = "pivot_crouch_180_L"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_crouch_180_R_M"
+name = "pivot_crouch_180_R_M"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_crouch_180_R"
+name = "pivot_crouch_180_R"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/pivot_crouch_180_L_M"
+name = "pivot_crouch_180_L_M"
+gait = "other"
+stance = "crouch"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_rev_walk_L_to_R"
+name = "strafe_rev_walk_L_to_R"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_rev_walk_L_to_R_M"
+name = "strafe_rev_walk_L_to_R_M"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_rev_walk_R_to_L"
+name = "strafe_rev_walk_R_to_L"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_rev_walk_R_to_L_M"
+name = "strafe_rev_walk_R_to_L_M"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_rev_walk_F_to_B"
+name = "strafe_rev_walk_F_to_B"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_rev_walk_F_to_B_M"
+name = "strafe_rev_walk_F_to_B_M"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_rev_walk_B_to_F"
+name = "strafe_rev_walk_B_to_F"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_rev_walk_B_to_F_M"
+name = "strafe_rev_walk_B_to_F_M"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_rev_jog_L_to_R"
+name = "strafe_rev_jog_L_to_R"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_rev_jog_L_to_R_M"
+name = "strafe_rev_jog_L_to_R_M"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_rev_jog_R_to_L"
+name = "strafe_rev_jog_R_to_L"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_rev_jog_R_to_L_M"
+name = "strafe_rev_jog_R_to_L_M"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_rev_jog_F_to_B"
+name = "strafe_rev_jog_F_to_B"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_rev_jog_F_to_B_M"
+name = "strafe_rev_jog_F_to_B_M"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_rev_jog_B_to_F"
+name = "strafe_rev_jog_B_to_F"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/strafe_rev_jog_B_to_F_M"
+name = "strafe_rev_jog_B_to_F_M"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/style_combat_loop"
+name = "style_combat_loop"
+gait = "walk"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/style_combat_loop_M"
+name = "style_combat_loop_M"
+gait = "walk"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/style_combat_start"
+name = "style_combat_start"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/style_combat_start_M"
+name = "style_combat_start_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/style_combat_curve_L"
+name = "style_combat_curve_L"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/style_combat_curve_L_M"
+name = "style_combat_curve_L_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/style_combat_stop"
+name = "style_combat_stop"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/style_combat_stop_M"
+name = "style_combat_stop_M"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/style_combat_fast_loop"
+name = "style_combat_fast_loop"
+gait = "walk"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/style_combat_fast_loop_M"
+name = "style_combat_fast_loop_M"
+gait = "walk"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/style_combat_curve_R"
+name = "style_combat_curve_R"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/style_combat_curve_R_M"
+name = "style_combat_curve_R_M"
+gait = "walk"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fwd_stand_full"
+name = "jump_fwd_stand_full"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fwd_stand_full_M"
+name = "jump_fwd_stand_full_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fwd_stand_start"
+name = "jump_fwd_stand_start"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fwd_stand_start_M"
+name = "jump_fwd_stand_start_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fwd_stand_land_light"
+name = "jump_fwd_stand_land_light"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fwd_stand_land_light_M"
+name = "jump_fwd_stand_land_light_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fwd_stand_land_heavy"
+name = "jump_fwd_stand_land_heavy"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fwd_stand_land_heavy_M"
+name = "jump_fwd_stand_land_heavy_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fwd_stand_apex"
+name = "jump_fwd_stand_apex"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fwd_stand_apex_M"
+name = "jump_fwd_stand_apex_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fwd_walk_full"
+name = "jump_fwd_walk_full"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fwd_walk_full_M"
+name = "jump_fwd_walk_full_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fwd_walk_start"
+name = "jump_fwd_walk_start"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fwd_walk_start_M"
+name = "jump_fwd_walk_start_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fwd_walk_land_light"
+name = "jump_fwd_walk_land_light"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fwd_walk_land_light_M"
+name = "jump_fwd_walk_land_light_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fwd_walk_land_heavy"
+name = "jump_fwd_walk_land_heavy"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fwd_walk_land_heavy_M"
+name = "jump_fwd_walk_land_heavy_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fwd_jog_full"
+name = "jump_fwd_jog_full"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fwd_jog_full_M"
+name = "jump_fwd_jog_full_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fwd_jog_start"
+name = "jump_fwd_jog_start"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fwd_jog_start_M"
+name = "jump_fwd_jog_start_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fwd_jog_land_light"
+name = "jump_fwd_jog_land_light"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fwd_jog_land_light_M"
+name = "jump_fwd_jog_land_light_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fwd_run_full"
+name = "jump_fwd_run_full"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fwd_run_full_M"
+name = "jump_fwd_run_full_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fwd_run_start"
+name = "jump_fwd_run_start"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fwd_run_start_M"
+name = "jump_fwd_run_start_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fwd_run_land_light"
+name = "jump_fwd_run_land_light"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fwd_run_land_light_M"
+name = "jump_fwd_run_land_light_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fwd_run_land_heavy"
+name = "jump_fwd_run_land_heavy"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fwd_run_land_heavy_M"
+name = "jump_fwd_run_land_heavy_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fwd_run_apex"
+name = "jump_fwd_run_apex"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fwd_run_apex_M"
+name = "jump_fwd_run_apex_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fwd_sprint_full"
+name = "jump_fwd_sprint_full"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fwd_sprint_full_M"
+name = "jump_fwd_sprint_full_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fwd_sprint_start"
+name = "jump_fwd_sprint_start"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fwd_sprint_start_M"
+name = "jump_fwd_sprint_start_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fwd_sprint_land_light"
+name = "jump_fwd_sprint_land_light"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fwd_sprint_land_light_M"
+name = "jump_fwd_sprint_land_light_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fwd_sprint_land_heavy"
+name = "jump_fwd_sprint_land_heavy"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fwd_sprint_land_heavy_M"
+name = "jump_fwd_sprint_land_heavy_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fall_loop_neutral"
+name = "jump_fall_loop_neutral"
+gait = "air"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fall_loop_neutral_M"
+name = "jump_fall_loop_neutral_M"
+gait = "air"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fall_loop_tuck"
+name = "jump_fall_loop_tuck"
+gait = "air"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fall_loop_tuck_M"
+name = "jump_fall_loop_tuck_M"
+gait = "air"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fall_loop_ninja_ual2"
+name = "jump_fall_loop_ninja_ual2"
+gait = "air"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_fall_loop_ninja_ual2_M"
+name = "jump_fall_loop_ninja_ual2_M"
+gait = "air"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_side_L_full"
+name = "jump_side_L_full"
+gait = "air"
+angle = -90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_side_L_full_M"
+name = "jump_side_L_full_M"
+gait = "air"
+angle = 90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_side_L_start"
+name = "jump_side_L_start"
+gait = "air"
+angle = -90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_side_L_start_M"
+name = "jump_side_L_start_M"
+gait = "air"
+angle = 90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_side_L_land"
+name = "jump_side_L_land"
+gait = "air"
+angle = -90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_side_L_land_M"
+name = "jump_side_L_land_M"
+gait = "air"
+angle = 90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_side_R_full"
+name = "jump_side_R_full"
+gait = "air"
+angle = 90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_side_R_full_M"
+name = "jump_side_R_full_M"
+gait = "air"
+angle = -90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_side_R_start"
+name = "jump_side_R_start"
+gait = "air"
+angle = 90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_side_R_start_M"
+name = "jump_side_R_start_M"
+gait = "air"
+angle = -90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_side_R_land"
+name = "jump_side_R_land"
+gait = "air"
+angle = 90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_side_R_land_M"
+name = "jump_side_R_land_M"
+gait = "air"
+angle = -90.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_back_B_full"
+name = "jump_back_B_full"
+gait = "air"
+angle = 180.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_back_B_full_M"
+name = "jump_back_B_full_M"
+gait = "air"
+angle = 180.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_back_B_start"
+name = "jump_back_B_start"
+gait = "air"
+angle = 180.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_back_B_start_M"
+name = "jump_back_B_start_M"
+gait = "air"
+angle = 180.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_back_B_land"
+name = "jump_back_B_land"
+gait = "air"
+angle = 180.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_back_B_land_M"
+name = "jump_back_B_land_M"
+gait = "air"
+angle = 180.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_diag_FL_full"
+name = "jump_diag_FL_full"
+gait = "air"
+angle = -45.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_diag_FL_full_M"
+name = "jump_diag_FL_full_M"
+gait = "air"
+angle = 45.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_diag_FR_full"
+name = "jump_diag_FR_full"
+gait = "air"
+angle = 45.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/jump_diag_FR_full_M"
+name = "jump_diag_FR_full_M"
+gait = "air"
+angle = -45.0
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_hurdle_03m_walk"
+name = "parkour_hurdle_03m_walk"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_hurdle_03m_walk_M"
+name = "parkour_hurdle_03m_walk_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_hurdle_05m_walk"
+name = "parkour_hurdle_05m_walk"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_hurdle_05m_walk_M"
+name = "parkour_hurdle_05m_walk_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_hurdle_05m_jog"
+name = "parkour_hurdle_05m_jog"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_hurdle_05m_jog_M"
+name = "parkour_hurdle_05m_jog_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_hurdle_06m_run"
+name = "parkour_hurdle_06m_run"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_hurdle_06m_run_M"
+name = "parkour_hurdle_06m_run_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_stepover_04m_stand"
+name = "parkour_stepover_04m_stand"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_stepover_04m_stand_M"
+name = "parkour_stepover_04m_stand_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_hurdle_06m_sprint"
+name = "parkour_hurdle_06m_sprint"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_hurdle_06m_sprint_M"
+name = "parkour_hurdle_06m_sprint_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_vault_075m_stand"
+name = "parkour_vault_075m_stand"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_vault_075m_stand_M"
+name = "parkour_vault_075m_stand_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_vault_075m_walk"
+name = "parkour_vault_075m_walk"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_vault_075m_walk_M"
+name = "parkour_vault_075m_walk_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_vault_095m_walk"
+name = "parkour_vault_095m_walk"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_vault_095m_walk_M"
+name = "parkour_vault_095m_walk_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_vault_095m_jog"
+name = "parkour_vault_095m_jog"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_vault_095m_jog_M"
+name = "parkour_vault_095m_jog_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_vault_115m_jog"
+name = "parkour_vault_115m_jog"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_vault_115m_jog_M"
+name = "parkour_vault_115m_jog_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_vault_115m_run"
+name = "parkour_vault_115m_run"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_vault_115m_run_M"
+name = "parkour_vault_115m_run_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_vault_nohands_075m_run"
+name = "parkour_vault_nohands_075m_run"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_vault_nohands_075m_run_M"
+name = "parkour_vault_nohands_075m_run_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_vault_nohands_100m_run"
+name = "parkour_vault_nohands_100m_run"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_vault_nohands_100m_run_M"
+name = "parkour_vault_nohands_100m_run_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "mega-curated/parkour_mantle_10m_ual2"
+name = "parkour_mantle_10m_ual2"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "mega-curated/parkour_mantle_10m_ual2_M"
+name = "parkour_mantle_10m_ual2_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "mega-curated/parkour_mantle_12m_ual2"
+name = "parkour_mantle_12m_ual2"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "mega-curated/parkour_mantle_12m_ual2_M"
+name = "parkour_mantle_12m_ual2_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "mega-curated/parkour_mantle_15m_ual2"
+name = "parkour_mantle_15m_ual2"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "mega-curated/parkour_mantle_15m_ual2_M"
+name = "parkour_mantle_15m_ual2_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "mega-curated/parkour_mantle_18m_ual2"
+name = "parkour_mantle_18m_ual2"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "mega-curated/parkour_mantle_18m_ual2_M"
+name = "parkour_mantle_18m_ual2_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "mega-curated/parkour_mantle_22m_ual2"
+name = "parkour_mantle_22m_ual2"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "mega-curated/parkour_mantle_22m_ual2_M"
+name = "parkour_mantle_22m_ual2_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_mantle_13m_soma"
+name = "parkour_mantle_13m_soma"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_mantle_13m_soma_M"
+name = "parkour_mantle_13m_soma_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_mantle_16m_soma"
+name = "parkour_mantle_16m_soma"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_mantle_16m_soma_M"
+name = "parkour_mantle_16m_soma_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_slide_enter_ual2"
+name = "parkour_slide_enter_ual2"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_slide_enter_ual2_M"
+name = "parkour_slide_enter_ual2_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_slide_loop_ual2"
+name = "Slide_Loop"
+gait = "air"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_slide_loop_ual2_M"
+name = "parkour_slide_loop_ual2_M"
+gait = "air"
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_slide_exit_ual2"
+name = "Slide_Exit"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_slide_exit_ual2_M"
+name = "parkour_slide_exit_ual2_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_slide_sprint_enter_ual2"
+name = "Slide_Start"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_slide_sprint_enter_ual2_M"
+name = "parkour_slide_sprint_enter_ual2_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_avoid_duck_walk"
+name = "parkour_avoid_duck_walk"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_avoid_duck_walk_M"
+name = "parkour_avoid_duck_walk_M"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_avoid_duck_jog"
+name = "parkour_avoid_duck_jog"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_avoid_duck_jog_M"
+name = "parkour_avoid_duck_jog_M"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_avoid_duck_run"
+name = "parkour_avoid_duck_run"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_avoid_duck_run_M"
+name = "parkour_avoid_duck_run_M"
+gait = "other"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_highfall_prep_ual2"
+name = "parkour_highfall_prep_ual2"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_highfall_prep_ual2_M"
+name = "parkour_highfall_prep_ual2_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_highfall_heavy_land_ual2"
+name = "parkour_highfall_heavy_land_ual2"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_highfall_heavy_land_ual2_M"
+name = "parkour_highfall_heavy_land_ual2_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_highfall_drop_25m_soma"
+name = "parkour_highfall_drop_25m_soma"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_highfall_drop_25m_soma_M"
+name = "parkour_highfall_drop_25m_soma_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_highfall_drop_35m_soma"
+name = "parkour_highfall_drop_35m_soma"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "motionbricks/mega_bank_glbs/parkour_highfall_drop_35m_soma_M"
+name = "parkour_highfall_drop_35m_soma_M"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "mega-curated/parkour_Roll_Fwd"
+name = "parkour_Roll_Fwd"
+loop = false
+gait = "air"
+

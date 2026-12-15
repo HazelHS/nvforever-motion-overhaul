@@ -67,7 +67,25 @@ pub fn warp_rate(clip: &Clip, t: f32, pace: f32) -> f32 {
             1.0
         };
     }
-    (pace / speed).clamp(WARP_MIN, WARP_MAX)
+    let ratio = pace / speed;
+    if clip.looping && clip.name.ends_with("_Drive") && is_sprint(clip) {
+        // This cycle already spans a full powered stride. Leave the
+        // last few centimetres of speed matching to the ankle solve.
+        ratio.clamp(0.90, 1.045)
+    } else {
+        ratio.clamp(WARP_MIN, WARP_MAX)
+    }
+}
+
+/// Match small speed residuals with geometry, never magnify a planted
+/// pivot or a stop with near-zero motion.
+pub fn stride_scale(clip: &Clip, time: f32, rate: f32, pace: f32) -> f32 {
+    let speed = clip_speed(clip, time) * rate;
+    if speed < 3.5 || pace < 4.0 {
+        return 1.0;
+    }
+    let fade = ((pace - 4.0) / 1.5).clamp(0.0, 1.0);
+    1.0 + ((pace / speed).clamp(0.88, 1.15) - 1.0) * fade
 }
 
 /// Seconds between searches while a clip plays on.
@@ -82,7 +100,7 @@ pub const MAX_YAW_GAP: f32 = 1.0;
 /// frames (metres a second); its last second cannot be searched.
 const MOVING_END: f32 = 0.3;
 /// The best entry must be cheaper than this share of the current one to switch.
-const SWITCH_SHARE: f32 = 0.95;
+const SWITCH_SHARE: f32 = 0.86;
 /// Frames either side of the playing frame that count as the same place.
 const SAME_PLACE: i64 = 6;
 
@@ -234,6 +252,8 @@ pub fn is_sprint(clip: &Clip) -> bool {
 /// its end.
 fn searchable(clip: &Clip) -> usize {
     let frames = clip.frames as usize;
+    // Explicitly dispatched moves cannot safely be selected mid-step.
+    if clip.name.starts_with("tip_") || clip.name.starts_with("parkour_") {return 0;}
     if clip.gait == Gait::Air || (clip.root.is_empty() && clip.gait != Gait::Idle) {
         return 0;
     }
@@ -463,15 +483,11 @@ impl Database {
             db.entries.extend((0..n).map(|f| (c as u32, f as u32)));
             total += n;
         }
-        let floats: Vec<f32> = take((2 * FEATURES + total * FEATURES) * 4)?
-            .as_chunks::<4>()
-            .0
-            .iter()
-            .map(|b| f32::from_le_bytes(*b))
-            .collect();
-        db.mean.copy_from_slice(&floats[..FEATURES]);
-        db.scale.copy_from_slice(&floats[FEATURES..2 * FEATURES]);
-        db.data = floats[2 * FEATURES..].to_vec();
+        for value in db.mean.iter_mut().chain(db.scale.iter_mut()) {
+            *value = f32::from_le_bytes(take(4)?.try_into().unwrap());
+        }
+        let size = total.checked_mul(FEATURES * 4).ok_or("invalid feature count")?;
+        db.data = take(size)?.as_chunks::<4>().0.iter().map(|b| f32::from_le_bytes(*b)).collect();
         if at != bytes.len() {
             return Err("bytes after the matching database".into());
         }
@@ -660,6 +676,12 @@ pub fn pose_at(bank: &Bank, clip: u32, time: f32) -> (Vec<Q>, V3) {
 }
 
 impl Player {
+    /// Retain the visible arm handoff, not the unmodified traversal
+    /// sample, when computing the next inertialization offset.
+    pub fn remember_blend(&mut self, blend: &Blend) {
+        self.last = Some((blend.rot.clone(), blend.pelvis));
+    }
+
     /// Moves to `clip` at `time`, the old pose's difference decaying from it
     /// (inertialization).
     fn switch_to(&mut self, bank: &Bank, clip: u32, time: f32) {
@@ -685,6 +707,20 @@ impl Player {
         self.play_on(bank, clip, time, lock);
     }
 
+    /// Clears inertialization offsets on leg tracks when a post-clip pose layer
+    /// already placed the legs in the incoming stride phase.
+    pub fn clear_leg_offset(&mut self, bank: &Bank) {
+        for (o, t) in self.offset.iter_mut().zip(&bank.tracks) {
+            if t.target.ends_with(" Thigh")
+                || t.target.ends_with(" Calf")
+                || t.target.ends_with(" Foot")
+                || t.target.ends_with(" Toe0")
+            {
+                *o = Q::IDENTITY;
+            }
+        }
+    }
+
     /// Plays `clip` like [`Player::play`], shaped by `shape` until the next
     /// clip: mixed with a second clip, at its rate, its root's travel scaled.
     /// `lock` is in the clip's own seconds (at its own rate).
@@ -697,6 +733,15 @@ impl Player {
         let reach = if shape.reach.is_finite() { shape.reach.max(0.0) } else { 1.0 };
         self.shape = Some(Shape { mix, rate, reach });
         self.play_on(bank, clip, time, lock / rate);
+    }
+
+    /// Updates the playback rate of an active shaped clip.
+    pub fn set_rate(&mut self, rate: f32) {
+        if rate.is_finite() && rate > 0.0 {
+            if let Some(shape) = &mut self.shape {
+                shape.rate = rate;
+            }
+        }
     }
 
     /// A clip's pose at `time`, mixed by the shape's second clip if any.
@@ -730,6 +775,14 @@ impl Player {
         self.offset.clear();
         self.offset_pelvis = V3::ZERO;
         self.play(bank, clip, time, lock);
+    }
+
+    /// Action ownership spans this entire tick. update() spends dt before
+    /// deciding whether it may search, including on the action's first tick.
+    /// Keep one positive remainder through the final owned sample; the next
+    /// unowned update can release normally.
+    pub fn own_tick(&mut self, dt: f32) {
+        self.locked = self.locked.max(dt.max(0.) + 0.00001);
     }
 
     /// Holds the playing clip `lock` seconds more from now, with no search.
@@ -797,6 +850,55 @@ impl Player {
         q
     }
 
+    /// At steady sprint the ordinary pose cost can indefinitely prefer
+    /// a short accelerating take. Restrict the candidates to powered
+    /// strides only while the near-future path stays forward and fast.
+    fn drive_phase(&self, bank: &Bank, db: &Database, ahead: &Ahead, q: &[f32; FEATURES], scale: f32, style: Style) -> Option<(usize, f32)> {
+        let [x,y]=ahead.moved[0];
+        let heading=x.atan2(y);
+        let holding=bank.clips[self.clip as usize].name.ends_with("_Drive");
+        if !ahead.sprint || ahead.crouch || self.pace? < if holding {4.9} else {5.6}
+            || x.hypot(y) < 5.2 * AHEAD_SECONDS[0] * scale
+            || wrap(heading-ahead.yaw[0]).abs()>0.76
+            || wrap(heading-self.body_yaw).abs()>1.00 {
+            return None;
+        }
+        let mut best=None;
+        for (i,c) in bank.clips.iter().enumerate() {
+            if !c.looping || !is_sprint(c) || !c.name.ends_with("_Drive") || db.style_of(i as u32)!=style {continue}
+            let &(start,n)=db.clip_entries.get(i)?;
+            for e in start..start+n {
+                let cost=db.cost(e,q);
+                if best.is_none_or(|(_,v)| cost<v) {best=Some((e,cost));}
+            }
+        }
+        best
+    }
+
+    /// For a sustained lateral request, prefer a grounded jog over the
+    /// fast split-step runs. The existing cost still chooses the phase.
+    fn lateral_phase(&self, bank: &Bank, db: &Database, ahead: &Ahead, q: &[f32; FEATURES], style: Style) -> Option<(usize, f32)> {
+        if ahead.sprint || ahead.crouch || !(1.45..=5.1).contains(&self.pace?) {
+            return None;
+        }
+        let [x,y]=ahead.moved[0];
+        let angle=wrap(x.atan2(y)-ahead.yaw[0]);
+        if angle.sin().abs()<0.64 || wrap(ahead.yaw[1]-ahead.yaw[0]).abs()>0.31 {
+            return None;
+        }
+        let mut best=None;
+        for (i,c) in bank.clips.iter().enumerate(){
+            if !c.looping || !c.name.starts_with("strafe_jog_") || db.style_of(i as u32)!=style
+                || wrap(c.velocity.x.atan2(c.velocity.y)-angle).abs()>0.52 {continue;}
+            let &(start,n)=db.clip_entries.get(i)?;
+            for e in start..start+n {
+                let cost=db.cost(e,q)*0.81;
+                if best.is_none_or(|(_,v)|cost<v){best=Some((e,cost));}
+            }
+        }
+        best
+    }
+
     /// Advances by `dt`, searching when due, and returns the pose and any switch.
     /// `sim_yaw` is the simulation's yaw the body is held near.
     pub fn update(
@@ -833,6 +935,9 @@ impl Player {
                 force = !was_locked || self.locked <= 0.0;
             }
             let after = place_at_time(clip, self.time);
+            if clip.looping && clip.length() > 0.0 && self.shape.is_none() {
+                self.time = self.time.rem_euclid(clip.length());
+            }
             let step = before.to_local(after);
             let mut root = [step.x, step.y];
             let mut turn = wrap(after.yaw - before.yaw);
@@ -861,7 +966,10 @@ impl Player {
         self.body_yaw = wrap(yaw);
 
         self.since_search += dt;
-        let frame = (self.time * bank.clips[self.clip as usize].rate).round() as usize;
+        // Pose sampling wraps at the duplicated seam. The query must use
+        // the same phase even after the first lap.
+        let active = &bank.clips[self.clip as usize];
+        let frame = frame_of(active, (self.time * active.rate).round() as i64);
         let playing = if self.started {
             db.entry_of(self.clip, frame)
         } else {
@@ -889,15 +997,21 @@ impl Player {
             let q = self.query(db, ahead, scale, playing);
             // With nothing playing there is no pose to match: the trajectory alone.
             let first = if playing.is_some() { 0 } else { 15 };
-            let found = db.search(&q, first, style).or_else(|| db.search(&q, first, Style::Neutral));
+            let drive = self.drive_phase(bank, db, ahead, &q, scale, style);
+            let found = drive.or_else(|| self.lateral_phase(bank,db,ahead,&q,style)).or_else(|| db.search(&q, first, style)).or_else(|| db.search(&q, first, Style::Neutral));
             if let Some((best, cost)) = found {
                 let (clip, f) = db.entries[best];
                 let current = playing.filter(|_| !off_style).map(|e| db.cost(e, &q));
+                let distance = (f as i64 - frame as i64).abs();
                 let same_place = self.started
                     && clip == self.clip
-                    && (f as i64 - frame as i64).abs() <= SAME_PLACE;
+                    && (distance <= SAME_PLACE
+                        || (active.looping && active.frames as i64 - 1 - distance <= SAME_PLACE));
                 let better = current.is_none_or(|c| cost < c * SWITCH_SHARE) || force;
-                if !same_place && better {
+                // Hold phase through a stride rather than restarting it
+                // at a slightly cheaper frame on the same loop.
+                let should_switch = if drive.is_some() { !self.started || self.clip != clip } else { !same_place && better };
+                if should_switch {
                     let new_time = f as f32 / bank.clips[clip as usize].rate;
                     switch = Some(Switch {
                         from: self.started.then_some(self.clip),
@@ -913,7 +1027,15 @@ impl Player {
 
         let (mut rot, mut pelvis) = self.shaped_pose(bank, self.clip, self.time);
         if !self.offset.is_empty() {
-            let w = decay(self.offset_age, INERT_HALFLIFE);
+            // A critically damped envelope starts with zero slope. Fade the
+            // approach completely by the first supported vault frame.
+            let w = if bank.clips[self.clip as usize].name.ends_with("_Palm") {
+                let t = (self.offset_age / 0.19).min(1.0);
+                1.0 - t * t * (3.0 - 2.0 * t)
+            } else {
+                let u = 1.67835 * self.offset_age / INERT_HALFLIFE;
+                (1.0 + u) * (-u).exp()
+            };
             if w < 1e-3 {
                 self.offset.clear();
             } else {
@@ -995,6 +1117,57 @@ mod tests {
             rise: Vec::new(),
             feet: vec![[v3(-0.1, 0.0, 0.1), v3(0.1, 0.0, 0.1)]; frames as usize],
         }
+    }
+
+    #[test]
+    fn loop_search_tracks_phase_without_losing_root_distance() {
+        let bank = bank();
+        let db = Database::new(&bank);
+        let mut player = Player::default();
+        player.play(&bank, 1, 0.0, 20.0);
+        let ahead = ahead_of(1.5, 0.0, false);
+        let mut distance = 0.0;
+        for _ in 0..307 {
+            player.update(&bank, &db, 1.0 / 30.0, &ahead, 0.0, 1.0);
+            distance += player.root_step[1];
+        }
+        assert!((player.time - 7.0 / 30.0).abs() < 1e-4);
+        assert!((distance - 307.0 * 0.05).abs() < 1e-3);
+    }
+
+    #[test]
+    fn drive_caps_rate_without_changing_braking_or_unrelated_loops() {
+        let mut c = clip("Sprint_Drive", Gait::Sprint, Stance::Stand, 6.92, 0., true, 20);
+        assert_eq!(warp_rate(&c, 0.2, 8.2), 1.045);
+        assert!((warp_rate(&c, 0.2, 7.) - 7. / 6.92).abs() < 0.001);
+        c.looping = false;
+        assert!(warp_rate(&c, 0.2, 8.2) > 1.1);
+        c.looping = true;
+        c.gait = Gait::Run;
+        assert!(warp_rate(&c, 0.2, 8.2) > 1.1);
+    }
+
+    #[test]
+    fn powered_stride_preserves_phase_and_yields_to_cuts_and_braking() {
+        let mut bank = bank();
+        let drive = bank.clips.len() as u32;
+        bank.clips.push(clip("Sprint_Drive", Gait::Sprint, Stance::Stand, 6.92, 0.0, true, 20));
+        let db = Database::new(&bank);
+        let mut p = Player { pace: Some(7.0), ..Player::default() };
+        let mut wish = ahead_of(7.0, 0.0, false);
+        wish.sprint = true;
+        for tick in 0..50 {
+            let (_,change) = p.update(&bank, &db, 0.025, &wish, 0.0, 1.0);
+            assert_eq!(p.clip, drive);
+            if tick > 0 { assert!(change.is_none()); }
+        }
+        let q = [0.0; FEATURES];
+        wish.yaw[0] = std::f32::consts::FRAC_PI_2;
+        assert!(p.drive_phase(&bank,&db,&wish,&q,1.0,Style::Neutral).is_none());
+        wish.yaw[0] = 0.0;
+        wish.moved[0] = [0.0,0.35];
+        assert!(p.drive_phase(&bank,&db,&wish,&q,1.0,Style::Neutral).is_none());
+        assert_eq!(stride_scale(&bank.clips[drive as usize],0.2,1.0,0.0),1.0);
     }
 
     fn bank() -> Bank {
@@ -1266,6 +1439,33 @@ mod tests {
         };
         assert_eq!(pick(false), 2, "a fast run is not a sprint");
         assert_eq!(pick(true), 5, "sprinting: the sprint clip");
+    }
+
+    #[test]
+    fn consecutive_roll_and_slide_ticks_do_not_expose_one_frame_of_running() {
+        for dt in [0.016, 0.025, 0.05] {
+            for rate in [0.66, 1.0] {
+                let mut bank = bank();
+                bank.clips.push(clip("action", Gait::Air, Stance::Stand, 0.0, 0.0, false, 61));
+                let db = Database::new(&bank);
+                let mut p = Player::default();
+                let run = ahead_of(4.0, 0.0, false);
+                p.update(&bank, &db, dt, &run, 0.0, 1.0);
+                p.play_shaped(&bank, 5, 0.45, 0.70, Shape { mix: None, rate, reach: 1.0 });
+                let mut age = 0.0;
+                while age < 0.70 / rate {
+                    let before = p.time;
+                    p.own_tick(dt);
+                    let (_, switched) = p.update(&bank, &db, dt, &run, 0.0, 1.0);
+                    assert!(switched.is_none());
+                    assert_eq!(p.clip, 5);
+                    assert!((p.time - before - dt * rate).abs() < 1e-5);
+                    age += dt;
+                }
+                p.update(&bank, &db, dt, &run, 0.0, 1.0);
+                assert_ne!(p.clip, 5);
+            }
+        }
     }
 
     #[test]

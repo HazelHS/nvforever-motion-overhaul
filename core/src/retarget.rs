@@ -378,11 +378,13 @@ impl Rig {
                 continue;
             }
             let target = world_pose[c].1 + v3(0.0, 0.0, lift);
-            let (ga, gb) = two_bone(
+            let forward = self.leg_forward_hint(&world_pose, a, c, right);
+            let (ga, gb) = two_bone_leg(
                 [world_pose[a].1, world_pose[b].1, world_pose[c].1],
                 target,
                 (world_pose[a].0, world_pose[b].0),
-                right,
+                forward,
+                12.0,
             );
             let parent = usize::try_from(self.parents[a]).ok().filter(|&p| p < n);
             let pr = parent.map_or(Q::IDENTITY, |p| world_pose[p].0);
@@ -436,14 +438,21 @@ impl Rig {
         let mut changed = false;
         for (leg, target) in self.legs.iter().zip(targets) {
             let (Some([a, b, c]), Some(target)) = (*leg, target) else { continue };
-            if (world_pose[c].1 - target).length() < 0.01 {
+            let forward = self.leg_forward_hint(&world_pose, a, c, right);
+            let at_target = (world_pose[c].1 - target).length() < 0.01;
+            if at_target && leg_pose_valid(
+                [world_pose[a].1, world_pose[b].1, world_pose[c].1],
+                forward,
+                12.0,
+            ) {
                 continue;
             }
-            let (ga, gb) = two_bone(
+            let (ga, gb) = two_bone_leg(
                 [world_pose[a].1, world_pose[b].1, world_pose[c].1],
                 target,
                 (world_pose[a].0, world_pose[b].0),
-                right,
+                forward,
+                12.0,
             );
             let parent = usize::try_from(self.parents[a]).ok().filter(|&p| p < n);
             let pr = parent.map_or(Q::IDENTITY, |p| world_pose[p].0);
@@ -457,6 +466,31 @@ impl Rig {
 
     /// The model's right for a pose turned by `yaw` (the simulation's lag,
     /// [`Adjust::yaw`]): the knees' bend hint.
+    /// Forward-anchored leg bend reference in model space: blends pelvis forward
+    /// and foot forward (falling back to `UP x right`), so leg IK never uses an
+    /// inverted bend plane during turn-in-place or vault sweeps.
+    pub fn leg_forward_hint(&self, world_pose: &[Pose], hip: usize, foot: usize, right: V3) -> V3 {
+        let up = v3(0.0, 0.0, 1.0);
+        let rest_fwd = self.frame.rotate(v3(0.0, 1.0, 0.0));
+        let body_fwd = up.cross(right).normalized().unwrap_or(rest_fwd);
+        let flat_fwd = |b: usize| -> Option<V3> {
+            let cur = world_pose.get(b)?.0;
+            let rw = self.rest_world.get(b)?.0;
+            let mut v = (cur * rw.conj()).rotate(rest_fwd);
+            v.z = 0.0;
+            v.normalized()
+        };
+        let pel = self.hips.or_else(|| self.parent(hip));
+        let p_fwd = pel.and_then(flat_fwd).unwrap_or(body_fwd);
+        let f_fwd = flat_fwd(foot).unwrap_or(p_fwd);
+        let blended = (p_fwd * 0.6 + f_fwd * 0.4).normalized().unwrap_or(p_fwd);
+        if blended.dot(p_fwd) > 0.25 {
+            blended
+        } else {
+            p_fwd
+        }
+    }
+
     pub fn right(&self, yaw: f32) -> V3 {
         Q::from_axis_angle(v3(0.0, 0.0, 1.0), yaw).rotate(self.frame.rotate(v3(1.0, 0.0, 0.0)))
     }
@@ -763,6 +797,118 @@ pub fn two_bone(chain: [V3; 3], target: V3, rots: (Q, Q), bend: V3) -> (Q, Q) {
     )
 }
 
+const LEG_MAX_REACH_RATIO: f32 = 0.992;
+
+fn leg_max_span(lab: f32, lcb: f32, min_flex_deg: f32) -> (f32, f32) {
+    let min_span = (lab - lcb).abs() + 0.01_f32.min((lab + lcb) * 0.25);
+    let flex_span =
+        (lab * lab + lcb * lcb + 2.0 * lab * lcb * min_flex_deg.to_radians().cos()).sqrt();
+    let ratio_span = (lab + lcb) * LEG_MAX_REACH_RATIO;
+    let max_span = flex_span.min(ratio_span).max(min_span);
+    (min_span, max_span)
+}
+
+fn anatomical_leg_pole(ac: V3, forward: V3) -> (V3, V3) {
+    let fwd_flat = v3(forward.x, forward.y, 0.0)
+        .normalized()
+        .or_else(|| forward.normalized())
+        .unwrap_or(v3(0.0, 1.0, 0.0));
+    let base = if ac.z < -0.25 {
+        fwd_flat
+    } else {
+        // Horizontal / tucked legs (vaults) bend forward-upward, never downward.
+        (fwd_flat + v3(0.0, 0.0, 0.55)).normalized().unwrap_or(fwd_flat)
+    };
+    let ortho = (base - ac * base.dot(ac))
+        .normalized()
+        .or_else(|| (fwd_flat - ac * fwd_flat.dot(ac)).normalized())
+        .or_else(|| v3(0.0, 0.0, 1.0).cross(ac).normalized())
+        .unwrap_or(fwd_flat);
+    (fwd_flat, ortho)
+}
+
+fn leg_pose_valid(chain: [V3; 3], forward: V3, min_flex_deg: f32) -> bool {
+    let [a, b, c] = chain;
+    let lab = (b - a).length();
+    let lcb = (c - b).length();
+    if lab < 1e-4 || lcb < 1e-4 {
+        return true;
+    }
+    let (_, max_span) = leg_max_span(lab, lcb, min_flex_deg);
+    let ac_vec = c - a;
+    if ac_vec.length() > max_span + 1e-3 {
+        return false;
+    }
+    let (Some(ac), Some(ab)) = (ac_vec.normalized(), (b - a).normalized()) else {
+        return true;
+    };
+    let (fwd_flat, ortho) = anatomical_leg_pole(ac, forward);
+    let Some(raw_pole) = (ab - ac * ab.dot(ac)).normalized() else {
+        return false;
+    };
+    raw_pole.dot(ortho) > 0.25 && (ac.z >= -0.25 || raw_pole.dot(fwd_flat) > 0.25)
+}
+
+/// Leg-safe two-bone solver: enforces `reach <= 0.992 * (upper + lower)` and
+/// `>= min_flex_deg` knee flexion, and keeps the knee bend pole strictly
+/// forward against `forward` (`dot(knee_pole, forward) > 0.25`).
+pub fn two_bone_leg(
+    chain: [V3; 3],
+    target: V3,
+    rots: (Q, Q),
+    forward: V3,
+    min_flex_deg: f32,
+) -> (Q, Q) {
+    let [a, b, c] = chain;
+    let (ga, gb) = rots;
+    let acos = |x: f32| x.clamp(-1.0, 1.0).acos();
+    let lab = (b - a).length();
+    let lcb = (c - b).length();
+    if lab < 1e-4 || lcb < 1e-4 {
+        return rots;
+    }
+    let (min_span, max_span) = leg_max_span(lab, lcb, min_flex_deg);
+    let diff = target - a;
+    let lat = diff.length().clamp(min_span, max_span);
+    let clamped = match diff.normalized() {
+        Some(dir) => a + dir * lat,
+        None => target,
+    };
+    let (Some(ac), Some(ab), Some(ba), Some(bc)) = (
+        (c - a).normalized(),
+        (b - a).normalized(),
+        (a - b).normalized(),
+        (c - b).normalized(),
+    ) else {
+        return rots;
+    };
+    let (fwd_flat, ortho) = anatomical_leg_pole(ac, forward);
+    let raw_pole = (ab - ac * ab.dot(ac)).normalized();
+    let knee_pole = match raw_pole {
+        Some(kp) if kp.dot(ortho) > 0.45 && (ac.z >= -0.25 || kp.dot(fwd_flat) > 0.25) => kp,
+        Some(kp) if kp.dot(ortho) > 0.0 => kp.lerp(ortho, 0.72).normalized().unwrap_or(ortho),
+        _ => ortho,
+    };
+    let Some(axis0) = ac.cross(knee_pole).normalized() else {
+        return rots;
+    };
+    let bend_dir = axis0.cross(ac);
+    let ac_ab_0 = ab.dot(bend_dir).atan2(ab.dot(ac));
+    let ba_bc_0 = ba.cross(bc).dot(axis0).atan2(ba.dot(bc));
+    let ac_ab_1 = acos((lcb * lcb - lab * lab - lat * lat) / (-2.0 * lab * lat));
+    let ba_bc_1 = acos((lat * lat - lab * lab - lcb * lcb) / (-2.0 * lab * lcb));
+    let r0 = Q::from_axis_angle(axis0, ac_ab_1 - ac_ab_0);
+    let r1 = Q::from_axis_angle(axis0, ba_bc_1 - ba_bc_0);
+    let r2 = match ((clamped - a).normalized(), ac.cross(clamped - a).normalized()) {
+        (Some(at), Some(axis1)) => Q::from_axis_angle(axis1, acos(ac.dot(at))),
+        _ => Q::IDENTITY,
+    };
+    (
+        (r2 * r0 * ga).normalized(),
+        (r2 * r0 * r1 * gb).normalized(),
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -845,6 +991,67 @@ mod tests {
             let end = solved_end(chain, target, v3(1.0, 0.0, 0.0));
             assert!(close(end, target), "{end:?} vs {target:?}");
         }
+    }
+
+    #[test]
+    fn two_bone_leg_never_hyperextends_or_inverts_pole() {
+        let check_leg = |chain: [V3; 3], target: V3, fwd: V3, min_deg: f32, label: &str| {
+            let (ga, gb) = two_bone_leg(chain, target, (Q::IDENTITY, Q::IDENTITY), fwd, min_deg);
+            let thigh = ga.rotate(chain[1] - chain[0]);
+            let shin = gb.rotate(chain[2] - chain[1]);
+            let knee = chain[0] + thigh;
+            let ankle = knee + shin;
+            let reach = (ankle - chain[0]).length() / 80.0;
+            let cos_ext = thigh.normalized().unwrap().dot(shin.normalized().unwrap());
+            let flex_deg = cos_ext.clamp(-1.0, 1.0).acos().to_degrees();
+            let mid = (chain[0] + ankle) * 0.5;
+            let fwd_flat = v3(fwd.x, fwd.y, 0.0).normalized().unwrap();
+            assert!(reach <= 0.9921, "{label}: reach={reach}");
+            assert!(flex_deg >= min_deg.max(14.4) - 1e-3, "{label}: flex_deg={flex_deg}");
+            assert!((knee - mid).dot(fwd_flat) > 0.5, "{label}: knee={knee:?} mid={mid:?} fwd={fwd_flat:?}");
+            (knee, ankle)
+        };
+
+        // 1. Straight leg + jump-landing over-extension target: preserves >= 14.5 deg & <= 0.992 reach.
+        check_leg(
+            [v3(0.0, 0.0, 80.0), v3(0.0, 0.0, 40.0), v3(0.0, 0.0, 0.0)],
+            v3(0.0, 0.0, -10.0),
+            v3(0.0, 1.0, 0.0),
+            15.0,
+            "jump_overextend",
+        );
+
+        // 2. Inverted / backward input knee (-Y) recovers strictly forward pole.
+        let (_, ankle2) = check_leg(
+            [v3(0.0, 0.0, 80.0), v3(0.0, -2.0, 40.0), v3(0.0, 0.0, 0.0)],
+            v3(0.0, 0.0, 2.0),
+            v3(0.0, 1.0, 0.0),
+            12.0,
+            "inverted_input",
+        );
+        assert!((ankle2 - v3(0.0, 0.0, 2.0)).length() < 0.05);
+
+        // 3. Rotated-hip Turn-in-Place (TIP) at 75 deg and 165 deg turns: knee stays strictly forward of turned hips.
+        for deg in [75.0_f32, 165.0_f32, -110.0_f32] {
+            let q = Q::from_axis_angle(v3(0.0, 0.0, 1.0), deg.to_radians());
+            let fwd = q.rotate(v3(0.0, 1.0, 0.0));
+            check_leg(
+                [v3(0.0, 0.0, 80.0), v3(0.0, 0.1, 40.0), v3(0.0, 0.0, 0.0)],
+                v3(0.0, 0.0, 0.5),
+                fwd,
+                12.0,
+                &format!("tip_{deg}"),
+            );
+        }
+
+        // 4. Fence-vault sideways-and-up foot tuck (never flips knee backward behind forward line).
+        check_leg(
+            [v3(-20.0, -35.0, 15.0), v3(-10.0, -10.0, 28.0), v3(-16.0, -34.0, 22.0)],
+            v3(-16.0, -34.0, 25.0),
+            v3(0.0, 1.0, 0.0),
+            12.0,
+            "vault_sideways_tuck",
+        );
     }
 
     #[test]
