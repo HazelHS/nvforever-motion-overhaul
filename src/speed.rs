@@ -1,9 +1,287 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 use super::{Target, Q, V3};
 use motion_core::math::v3;
+use motion_core::retarget::two_bone;
 
 /// Solve after the capsule has moved and after the look and breath layers.
 /// The ray hit stays in world space while the elbow follows the baked pole.
+pub(super) fn plant_hand(
+    t: &Target,
+    local: &mut [(Q, V3)],
+    anchor: V3,
+    time: f32,
+    right: bool,
+) -> Option<f32> {
+    let ramp = |x: f32| {
+        let a = x.clamp(0., 1.);
+        a * a * (3. - 2. * a)
+    };
+    let w = ramp((time - 0.12) / 0.10) * ramp((0.685 - time) / 0.135);
+    if w <= 0.0 {
+        return None;
+    }
+    let find = |name: &str| {
+        let bone = if right {
+            name.replace("Bip01 L ", "Bip01 R ")
+        } else {
+            name.to_owned()
+        };
+        t.names.iter().position(|n| *n == bone)
+    };
+    let a = find("Bip01 L UpperArm")?;
+    let b = find("Bip01 L Forearm")?;
+    let c = find("Bip01 L Hand")?;
+    let p = t.rig.parent(a)?;
+    // Load through the shoulder, then extend into the release. Keep the
+    // fingertips nearly horizontal at contact, pivoting around the pad.
+    let load = ramp((time - 0.205) / 0.125) * ramp((0.48 - time) / 0.15);
+    let push = ramp((time - 0.37) / 0.135) * ramp((0.665 - time) / 0.16);
+    let roll = Q::from_axis_angle(
+        v3(1., 0., 0.),
+        0.24 * ramp((0.24 - time) / 0.12) - 0.37 * ramp((time - 0.45) / 0.17),
+    );
+    let mut world = t.rig.world_pose(local);
+    let carrier = find("Bip01 NonAccum")?;
+    let parent = t.rig.parent(carrier)?;
+    let weight = v3(0., 0., 0.019 * push - 0.032 * load) * t.rig.scale;
+    local[carrier].1 = local[carrier].1 + world[parent].0.conj().rotate(weight);
+    world = t.rig.world_pose(local);
+    // The hand bone is the wrist. Offset to the heel of the gloved palm,
+    // with a small bend reserve so that the elbow never snaps straight.
+    let pad = roll.rotate(v3(0., 0.054, -0.051)) * t.rig.scale;
+    let goal = anchor - pad;
+    let reach = (world[b].1 - world[a].1).length() + (world[c].1 - world[b].1).length()
+        - (0.024 + 0.106 * load - 0.020 * push) * t.rig.scale;
+    let to_grip = goal - world[a].1;
+    // Lean the shoulder over the planted palm before moving the
+    // carrier. This keeps the generated leg and foot arc above the rail.
+    let excess = (to_grip.length() - reach).max(0.);
+    if excess > 0.0 || right {
+        let spine = find("Bip01 Spine")?;
+        let parent = t.rig.parent(spine)?;
+        let axis = world[parent].0.conj().rotate(v3(0., 1., 0.));
+        let base_roll = if right { 0.17 * load } else { 0.0 };
+        let angle = ((excess / (0.40 * t.rig.scale)).min(0.34) + base_roll).min(0.38)
+            * w
+            * if right { 1. } else { -1. };
+        local[spine].0 = Q::from_axis_angle(axis, angle) * local[spine].0;
+        if right {
+            if let Some(s1) = find("Bip01 Spine1") {
+                if let Some(p1) = t.rig.parent(s1) {
+                    let a1 = world[p1].0.conj().rotate(v3(0., 1., 0.));
+                    local[s1].0 = Q::from_axis_angle(a1, 0.14 * load * w) * local[s1].0;
+                }
+            }
+        }
+        world = t.rig.world_pose(local);
+    }
+    let to_grip = goal - world[a].1;
+    let shift = (to_grip.length() - reach).clamp(0., 0.19 * t.rig.scale);
+    if shift > 0. {
+        // Near a taller post the rail under the palm can be lower
+        // than the central probe. Transfer weight through the carrier,
+        // preserving bone lengths and the solved scissor.
+        let carrier = find("Bip01 NonAccum")?;
+        let parent = t.rig.parent(carrier)?;
+        let delta = to_grip.normalized()? * (w * shift);
+        local[carrier].1 = local[carrier].1 + world[parent].0.conj().rotate(delta);
+        world = t.rig.world_pose(local);
+    }
+    let (upper, lower) = two_bone(
+        [world[a].1, world[b].1, world[c].1],
+        goal,
+        (world[a].0, world[b].0),
+        v3(0., 1., 0.),
+    );
+    let rest = t.rig.rest_world();
+    let y = (rest[find("Bip01 L Finger2")?].1 - rest[c].1).normalized()?;
+    let across = rest[find("Bip01 L Finger1")?].1 - rest[find("Bip01 L Finger4")?].1;
+    let z = across.cross(y).normalized()? * if right { -1. } else { 1. };
+    let hand = roll * Q::from_basis(y.cross(z), y, z).conj() * rest[c].0;
+    for (i, q) in [
+        (a, world[p].0.conj() * upper),
+        (b, upper.conj() * lower),
+        (c, lower.conj() * hand),
+    ] {
+        local[i].0 = local[i].0.nlerp(q.normalized(), w);
+    }
+    (w >= 0.999).then(|| {
+        let after = t.rig.world_pose(local);
+        let (u, v) = (after[a].1 - after[b].1, after[c].1 - after[b].1);
+        let elbow = (u.dot(v) / (u.length() * v.length()))
+            .clamp(-1., 1.)
+            .acos()
+            .to_degrees();
+        let contact = after[c].1 + (after[c].0 * hand.conj()).rotate(pad);
+        let gap = (contact - anchor).length() / t.rig.scale;
+        super::info(&format!(
+            "support t={time:.3} pad={gap:.5} elbow={elbow:.1} height={:.3}",
+            (after[a].1.z - anchor.z) / t.rig.scale
+        ));
+        (after[c].1 - goal).length() / t.rig.scale
+    })
+}
+
+/// Sample at the palm, not the central body probe. Slanted timber rails
+/// can be behind the face struck by the knees or below the nearest post.
+pub(super) fn support(
+    o: super::Vec3,
+    dir: [f32; 2],
+    scale: f32,
+    face: f32,
+    top: f32,
+    right: bool,
+) -> Option<(V3, f32, f32)> {
+    // Profile the collision top across the crossing corridor in model metres.
+    let mut scan = String::new();
+    let mut posts = Vec::new();
+    for i in -34..=34 {
+        let x = i as f32 * 0.05;
+        let mut row = Vec::new();
+        for j in -10..=12 {
+            let y = face + j as f32 * 0.05;
+            let at = |z: f32| super::Vec3 {
+                x: o.x + (dir[0] * y + dir[1] * x) * scale,
+                y: o.y + (dir[1] * y - dir[0] * x) * scale,
+                z: o.z + z * scale,
+            };
+            if let Ok(Some(hit)) = super::spatial_query::raycast(at(top + 0.7), at(top - 0.32)) {
+                let h = (hit.point.z - o.z) / scale;
+                if h > top + 0.09 {
+                    posts.push(x);
+                }
+                row.push((j, h));
+            }
+        }
+        scan.push_str(&format!("BEAM {i} {face} {row:?}\n"));
+        if i % 8 == 0 || i == 34 {
+            super::info(&scan);
+            scan.clear();
+        }
+    }
+    // The lead boot swings farther than the supporting hand.
+    // Reserve the swept width, then search in 5 cm steps for a
+    // neighbouring span. Never plant directly on a taller post.
+    let sign = if right { -1. } else { 1. };
+    let offset = (0..=12).map(|i| i as f32 * 0.05).find(|d| {
+        posts
+            .iter()
+            .all(|x| !(-0.61..0.87).contains(&(sign * x + d)))
+    })?;
+    if offset > 0. && face < 1.15 {
+        return None;
+    }
+    let lane = offset;
+    let mut best = None;
+    let mut score = f32::INFINITY;
+    for offset in [0.40, 0.32, 0.48] {
+        let side = sign * (lane + offset);
+        let at = |a: f32, z: f32| super::Vec3 {
+            x: o.x + (dir[0] * (face + a) - dir[1] * side) * scale,
+            y: o.y + (dir[1] * (face + a) + dir[0] * side) * scale,
+            z: o.z + z * scale,
+        };
+        for a in [0.06, 0.0, 0.12, -0.06, 0.18, -0.12, 0.24, 0.30, 0.36, 0.42] {
+            if let Ok(Some(hit)) =
+                super::spatial_query::raycast(at(a, top + 0.38), at(a, top - 0.42))
+            {
+                let h = (hit.point.z - o.z) / scale;
+                let near_post = posts.iter().any(|x| (*x + side).abs() < 0.18);
+                if near_post || h > top + 0.085 {
+                    continue;
+                }
+                let cost = (top - h).abs() + 0.4 * (a - 0.06).abs() + (offset - 0.4).abs();
+                if hit.normal.z > 0.3 && cost < score {
+                    score = cost;
+                    best = Some((
+                        super::v3(hit.point),
+                        -sign * lane,
+                        if lane > 0. { a - 0.18 } else { 0. },
+                    ));
+                }
+            }
+        }
+        if score < 0.06 {
+            break;
+        }
+    }
+    super::info(&format!(
+        "vault support {:?}, top {top}, face {face}",
+        best.map(|(v, _, _)| ((v - super::v3(o)) * (1. / scale)).to_array())
+    ));
+    best
+}
+
+/// Open the four fingers over the beam. The bank has no finger tracks, so
+/// include the joints explicitly in the player's pose mask during support.
+pub(super) fn open_palm(
+    t: &Target,
+    local: &mut [(Q, V3)],
+    time: f32,
+    mask: &mut Vec<u32>,
+    right: bool,
+) {
+    let ease = |x: f32| {
+        let x = x.clamp(0., 1.);
+        x * x * (3. - 2. * x)
+    };
+    let w = ease((time - 0.055) / 0.115) * ease((0.77 - time) / 0.19);
+    if w <= 0. {
+        return;
+    }
+    let side = if right { "R" } else { "L" };
+    let Some(hand) = t
+        .names
+        .iter()
+        .position(|n| n == &format!("Bip01 {side} Hand"))
+    else {
+        return;
+    };
+    let rest = t.rig.rest_world();
+    let Some(mid) = t
+        .names
+        .iter()
+        .position(|n| n == &format!("Bip01 {side} Finger2"))
+    else {
+        return;
+    };
+    let Some(axis) = (rest[mid].1 - rest[hand].1).normalized() else {
+        return;
+    };
+    for digit in 1..=4 {
+        let stem = format!("Bip01 {side} Finger{digit}");
+        let mut parent = hand;
+        let mut old_delta = Q::IDENTITY;
+        for suffix in ["", "1", "2"] {
+            let name = format!("{stem}{suffix}");
+            let Some(i) = t.names.iter().position(|n| *n == name) else {
+                break;
+            };
+            let child = match suffix {
+                "" => Some(format!("{stem}1")),
+                "1" => Some(format!("{stem}2")),
+                _ => None,
+            }
+            .and_then(|n| t.names.iter().position(|v| *v == n));
+            let delta = child
+                .and_then(|k| (rest[k].1 - rest[i].1).normalized())
+                .map_or(old_delta, |dir| Q::between(dir, axis));
+            // Retain a small, graded flexion around the round beam
+            // instead of forcing all phalanges into a straight line.
+            let curl = if suffix.is_empty() { 0.24 } else { 0.58 } + 0.038 * (digit - 1) as f32;
+            let delta = delta.nlerp(Q::IDENTITY, curl);
+            let desired = (old_delta * rest[parent].0).conj() * delta * rest[i].0;
+            local[i].0 = local[i].0.nlerp(desired.normalized(), w);
+            if !mask.contains(&(i as u32)) {
+                mask.push(i as u32);
+            }
+            old_delta = delta;
+            parent = i;
+        }
+    }
+}
+
+// Model ankle to flat sole offset, in metres.
 const SOLE: f32 = 0.10;
 fn ground(at: V3, z: f32, scale: f32) -> f32 {
     let end = |h: f32| super::Vec3 {
@@ -36,12 +314,15 @@ pub(super) struct Transfer {
     recovery_swing: Option<V3>,
     recovery_prev_xy: Option<[V3; 2]>,
     recovery_swing_lift: [f32; 2],
+    post_mantle_anchor: Option<([V3; 2], usize)>,
+    post_mantle_lift: [f32; 2],
     // World-space heel centres, populated in weight-transfer order.
     stop_points: [Option<V3>; 2],
     stop_time: f32,
     stop_lead: usize,
     stop_yaw: f32,
     departure: Option<V3>,
+    roll_trace: f32,
 }
 
 impl Transfer {
@@ -150,8 +431,8 @@ impl Transfer {
                 }
             }
         }
-        if p.sneak_mix > 0.001 {
-            let mix = p.sneak_mix;
+        if p.sneak_mix > 0.001 || p.slide_blend < 0.999 {
+            let mix = p.sneak_mix * p.slide_blend;
             if mix > 0.001 {
                 if let Some(b) = target.names.iter().position(|n| n == "Bip01 NonAccum") {
                     if let Some(parent) = rig.parent(b) {
@@ -179,16 +460,25 @@ impl Transfer {
             return;
         }
         let speed = p.speed / scale;
-        if self.was_moving && p.stopping && speed > 2.6 && self.braking.is_none() {
-            let lead = usize::from(front.dot(r - l) > 0.);
-            self.weight_side = if lead == 0 { 1. } else { -1. };
-            self.braking = Some((0., lead, speed));
-            self.stop_lead = lead;
-            super::info(&format!("brake start {speed:.2} m/s"));
-        }
-        self.was_moving = !p.stopping && speed > 2.6;
-        if !p.stopping {
+        if p.post_mantle.is_some() && p.stopping {
             self.braking = None;
+            self.stop_time = 0.;
+            self.stop_points = [None; 2];
+            self.was_moving = false;
+        } else {
+            self.post_mantle_anchor = None;
+            self.post_mantle_lift = [0.; 2];
+            if self.was_moving && p.stopping && speed > 2.6 && self.braking.is_none() {
+                let lead = usize::from(front.dot(r - l) > 0.);
+                self.weight_side = if lead == 0 { 1. } else { -1. };
+                self.braking = Some((0., lead, speed));
+                self.stop_lead = lead;
+                super::info(&format!("brake start {speed:.2} m/s"));
+            }
+            self.was_moving = !p.stopping && speed > 2.6;
+            if !p.stopping {
+                self.braking = None;
+            }
         }
         let stopped = if p.stopping {
             1. - ease((speed - 0.16) / 1.35)
@@ -446,6 +736,59 @@ impl Transfer {
                     super::info(&format!(
                         "RECOVER3 {age:.3} support={support} swing={swing} v={v:.3} lift={lift:.3}"
                     ));
+                }
+            }
+        }
+        // High-mantle crest settle: anchor the lead foot flat on top and guide
+        // the trailing foot through a single lifted arc without double-lifting.
+        if let Some(age) = p.post_mantle {
+            if p.stopping && p.lock_feet && !p.reacting && p.sneak_mix <= 0. {
+                let rig = &t.rig;
+                let scale = rig.scale;
+                let turn = Q::from_axis_angle(v3(0., 0., 1.), -yaw);
+                let right = rig.right(p.adjust.yaw);
+                let front = v3(-right.y, right.x, 0.);
+                let world = rig.world_pose(pose);
+                if let [Some(l), Some(r)] = rig.ankles(&world) {
+                    let ([lead_w, trail_dest_w], lead) =
+                        *self.post_mantle_anchor.get_or_insert_with(|| {
+                            let lead = usize::from(front.dot(r - l) > 0.);
+                            let trail = 1 - lead;
+                            let sign = if trail == 0 { -1. } else { 1. };
+                            let lead_at = if lead == 0 { l } else { r };
+                            let mut lw = root + turn.rotate(lead_at);
+                            lw.z = ground(lw, root.z, scale) + SOLE * scale;
+                            let mut td =
+                                lw + turn.rotate((right * (sign * 0.25) + front * 0.04) * scale);
+                            td.z = ground(td, root.z, scale) + SOLE * scale;
+                            ([lw, td], lead)
+                        });
+                    let trail = 1 - lead;
+                    let (adv, lift) = motion_core::athletic::mantle_crest_arc(age, 0.34);
+                    self.post_mantle_lift = [0.; 2];
+                    self.post_mantle_lift[trail] = lift;
+                    if let Some(b) = t.names.iter().position(|n| n == "Bip01 NonAccum") {
+                        let stand_up = motion_core::athletic::smooth(age / 0.26);
+                        let pel_z = world[b].1.z / scale;
+                        if pel_z < 0.89 {
+                            let rise = (0.89 - pel_z).min(0.085) * stand_up * scale;
+                            let parent_q = rig.parent(b).map_or(Q::IDENTITY, |pi| world[pi].0);
+                            pose[b].1 = pose[b].1 + parent_q.conj().rotate(v3(0., 0., rise));
+                        }
+                    }
+                    let lead_local = turn.conj().rotate(lead_w - root);
+                    let trail_dest_local = turn.conj().rotate(trail_dest_w - root);
+                    let cur_trail = if trail == 0 { l } else { r };
+                    let mut trail_goal = cur_trail.lerp(trail_dest_local, adv);
+                    trail_goal.z =
+                        cur_trail.z + (trail_dest_local.z - cur_trail.z) * adv + lift * scale;
+                    let mut goals = [None; 2];
+                    if (lead_local - if lead == 0 { l } else { r }).length() < 0.72 * scale {
+                        goals[lead] = Some(lead_local);
+                    }
+                    goals[trail] = Some(trail_goal);
+                    rig.place_ankles(pose, goals, right);
+                    return;
                 }
             }
         }
@@ -729,6 +1072,79 @@ impl Transfer {
 
 /// Widen only the swing path. Redirect the two segments independently
 /// while leaving the clavicle, upper-body lean and wrist rotation intact.
+pub(super) fn clearance(t: &Target, pose: &mut [(Q, V3)], p: &super::Pending, exit: f32) {
+    if p.descent > 0. || (!p.lock_feet && p.plant.is_none()) {
+        return;
+    }
+    let ramp = |u: f32| {
+        let u = u.clamp(0., 1.);
+        u * u * (3. - 2. * u)
+    };
+    let scale = t.rig.scale;
+    let side = t.rig.right(p.adjust.yaw);
+    let forward = v3(-side.y, side.x, 0.);
+    let weight = (if let Some((_, time)) = p.plant {
+        ramp((time - 0.63) / 0.24)
+    } else if p.crouched {
+        0.85
+    } else if exit > 0. {
+        1.
+    } else {
+        ramp((p.speed / scale - 0.6) / 2.25)
+    }) * p.slide_blend;
+    if weight < 0.001 {
+        return;
+    }
+    let world = t.rig.world_pose(pose);
+    let find = |name: &str| t.names.iter().position(|n| n == name);
+    for (sign, upper, elbow, hand, thigh) in [
+        (
+            -1.,
+            "Bip01 L UpperArm",
+            "Bip01 L Forearm",
+            "Bip01 L Hand",
+            "Bip01 L Thigh",
+        ),
+        (
+            1.,
+            "Bip01 R UpperArm",
+            "Bip01 R Forearm",
+            "Bip01 R Hand",
+            "Bip01 R Thigh",
+        ),
+    ] {
+        let (Some(a), Some(b), Some(c), Some(k)) =
+            (find(upper), find(elbow), find(hand), find(thigh))
+        else {
+            continue;
+        };
+        let Some(parent) = t.rig.parent(a) else {
+            continue;
+        };
+        let out = side * sign;
+        let (shoulder, mid, wrist) = (world[a].1, world[b].1, world[c].1);
+        let near = 1. - ramp(((wrist - world[k].1).dot(forward).abs() / scale - 0.105) / 0.36);
+        let equipped = sign < 0.;
+        let elbow_out = if equipped { 0.047 } else { 0.039 };
+        let clearance = if equipped { 0.168 } else { 0.144 };
+        let gap = (wrist - world[k].1).dot(out) / scale;
+        let push = (clearance - gap).clamp(0., 0.103);
+        let e = mid + out * (weight * scale * elbow_out * (0.48 + 0.52 * near));
+        let dest = wrist + out * (weight * scale * (push * (0.43 + 0.57 * near) + 0.009));
+        let steer = |a: V3, b: V3| match (a.normalized(), b.normalized()) {
+            (Some(a), Some(b)) => Q::between(a, b),
+            _ => Q::IDENTITY,
+        };
+        let q = steer(mid - shoulder, e - shoulder);
+        let actual = shoulder + q.rotate(mid - shoulder);
+        let r = steer(wrist - mid, dest - actual);
+        let ga = q * world[a].0;
+        let gb = r * world[b].0;
+        pose[a].0 = (world[parent].0.conj() * ga).normalized();
+        pose[b].0 = (ga.conj() * gb).normalized();
+        pose[c].0 = (gb.conj() * world[c].0).normalized();
+    }
+}
 impl Transfer {
     /// Resolve stance after foot locks, which otherwise keep the previous
     /// narrow idle contacts. Reconstruct the bend from a forward knee pole.
@@ -807,12 +1223,12 @@ impl Transfer {
 /// rotating only a parent cannot guarantee a particular chest/head pitch.
 /// Use the same eased stance parameter on both sides of the transition.
 pub(super) fn posture(t: &Target, pose: &mut [(Q, V3)], p: &super::Pending, breath: f32) {
-    if !p.lock_feet || p.descent > 0. {
+    if !p.lock_feet || p.plant.is_some() || p.descent > 0. {
         return;
     }
-    let mix = p.sneak_mix;
+    let mix = p.sneak_mix * p.slide_blend;
     let speed = p.speed / t.rig.scale;
-    let slow = (1. - ((speed - 0.5) / 2.0).clamp(0., 1.)).max(mix);
+    let slow = (1. - ((speed - 0.5) / 2.0).clamp(0., 1.)).max(mix) * p.slide_blend;
     if slow < 0.001 {
         return;
     }
@@ -840,7 +1256,7 @@ pub(super) fn posture(t: &Target, pose: &mut [(Q, V3)], p: &super::Pending, brea
     let settle = if p.stopping {
         slow
     } else {
-        (1. - speed / 0.75).clamp(0., 1.)
+        (1. - speed / 0.75).clamp(0., 1.) * p.slide_blend
     };
     let weight = settle.max(mix);
     let stride = match t.rig.ankles(&world) {
@@ -981,6 +1397,108 @@ pub(super) fn touch_phase(clip: &motion_core::bank::Clip, side: usize) -> f32 {
 /// SOMA's predicted joints stop at the wrist. Close the rest-pose
 /// fingers toward the palm around the anatomical knuckle axis, and
 /// leave the support hand free to reach for a beam.
+pub(super) fn sweep(t: &Target, pose: &[(Q, V3)], anchor: V3, time: f32) {
+    let w = t.rig.world_pose(pose);
+    for side in ["L", "R"] {
+        let pts = ["Thigh", "Calf", "Foot", "Toe0"].map(|name| {
+            let i = t
+                .names
+                .iter()
+                .position(|v| v == &format!("Bip01 {side} {name}"));
+            i.map(|j| ((w[j].1 - anchor) * (1. / t.rig.scale)).to_array())
+        });
+        super::info(&format!("SWEEP {time:.4} {side} {pts:?}"));
+    }
+}
+
+// Preserve the captured scissor timing and leg lengths. Lead with the
+// tucked knee, then sweep the heel through while opening the knee again.
+pub(super) fn tuck(t: &Target, pose: &mut [(Q, V3)], time: f32, right: bool, diverted: bool) {
+    let smooth = |x: f32| {
+        let u = x.clamp(0., 1.);
+        u * u * (3. - 2. * u)
+    };
+    // Lift the lead thigh while its foot is still on the approach
+    // side. Keep the boot pitch from the captured take.
+    let lead = smooth((time - 0.185) / 0.135) * smooth((0.53 - time) / 0.115);
+    if lead > 0. {
+        let side = if right { "L" } else { "R" };
+        let find = |s: &str| {
+            t.names
+                .iter()
+                .position(|n| n == &format!("Bip01 {side} {s}"))
+        };
+        if let (Some(a), Some(b), Some(c)) = (find("Thigh"), find("Calf"), find("Foot")) {
+            if let Some(parent) = t.rig.parent(a) {
+                let w = t.rig.world_pose(pose);
+                let spread = if right { 1. } else { -1. };
+                let q = Q::from_axis_angle(
+                    v3(0., 0., 1.),
+                    spread * 0.32 * lead * smooth((0.425 - time) / 0.09),
+                ) * Q::from_axis_angle(
+                    v3(1., 0., 0.),
+                    (if diverted { 0.68 } else { 0.42 }) * lead,
+                );
+                pose[a].0 = (w[parent].0.conj() * q * w[a].0).normalized();
+                pose[b].0 = ((q * w[a].0).conj() * w[b].0).normalized();
+                let lift = Q::from_axis_angle(v3(1., 0., 0.), -0.13 * lead);
+                pose[c].0 = (w[b].0.conj() * lift * w[c].0).normalized();
+            }
+        }
+    }
+    let bend = smooth((time - 0.195) / 0.151)
+        * smooth(((if right { 0.68 } else { 0.61 }) - time) / if right { 0.18 } else { 0.16 });
+    let heel = smooth((time - 0.29) / 0.16)
+        * smooth(((if right { 0.74 } else { 0.675 }) - time) / if right { 0.14 } else { 0.115 });
+    if bend + heel <= 0. {
+        return;
+    }
+    let side = if right { "R" } else { "L" };
+    let sign = if right { 1. } else { -1. };
+    let find = |s: &str| {
+        t.names
+            .iter()
+            .position(|n| n == &format!("Bip01 {side} {s}"))
+    };
+    let (Some(a), Some(b), Some(c)) = (find("Thigh"), find("Calf"), find("Foot")) else {
+        return;
+    };
+    let Some(parent) = t.rig.parent(a) else {
+        return;
+    };
+    let w = t.rig.world_pose(pose);
+    let thigh = w[b].1 - w[a].1;
+    let shin = w[c].1 - w[b].1;
+    let align = |v: V3, d: V3, weight: f32| {
+        Q::IDENTITY.nlerp(
+            Q::between(
+                v.normalized().unwrap_or_default(),
+                d.normalized().unwrap_or_default(),
+            ),
+            weight,
+        )
+    };
+    let knee = v3(
+        sign * (0.086 + 0.21 * smooth((0.413 - time) / 0.093)),
+        0.42,
+        (if right { 0.124 } else { 0.078 })
+            - (if right { 0.13 } else { 0.15 })
+                * smooth((time - if right { 0.42 } else { 0.38 }) / 0.11),
+    );
+    let qa = align(thigh, knee, bend) * w[a].0;
+    let target = shin
+        + v3(
+            -sign * 0.075 * heel * t.rig.scale,
+            0.,
+            ((if right { 0.195 } else { 0.14 }) * heel - (if right { 0.135 } else { 0.16 }) * bend)
+                * t.rig.scale,
+        );
+    let qb = align(shin, target, 1.) * w[b].0;
+    pose[a].0 = (w[parent].0.conj() * qa).normalized();
+    pose[b].0 = (qa.conj() * qb).normalized();
+    pose[c].0 = (qb.conj() * w[c].0).normalized();
+}
+
 // Sample the finished pose with the same sole reference as braking.
 pub(super) fn record_cut(t: &Target, pose: &[(Q, V3)], root: V3, yaw: f32) {
     let scale = t.rig.scale;
@@ -1036,6 +1554,32 @@ fn boot_heights(t: &Target, world: &[(Q, V3)], root: V3, turn: Q, side: usize) -
     Some([heel, ball, toe, height(ankle.1)?])
 }
 
+fn boot_hbt_world(
+    t: &Target,
+    world: &[(Q, V3)],
+    root: V3,
+    turn: Q,
+    side: usize,
+) -> Option<[[f32; 3]; 3]> {
+    let (foot, toe) = if side == 0 {
+        ("Bip01 L Foot", "Bip01 L Toe0")
+    } else {
+        ("Bip01 R Foot", "Bip01 R Toe0")
+    };
+    let joint = |name: &str| t.names.iter().position(|n| n == name).map(|j| world[j]);
+    let ankle = joint(foot)?;
+    let tip = joint(toe)?;
+    let scale = t.rig.scale;
+    let world_pt = |(rot, pos): (Q, V3), x: f32, y: f32| {
+        (root + turn.rotate(pos + rot.rotate(v3(x, y, 0.) * scale))).to_array()
+    };
+    Some([
+        world_pt(ankle, 0.131, -0.019),
+        world_pt(ankle, 0.134, 0.124),
+        world_pt(tip, 0.030, -0.042),
+    ])
+}
+
 impl Transfer {
     // Late, vertical-only projection. Preserve the planted XY and both
     // ankle and toe rotations, including the heel-to-toe roll.
@@ -1053,8 +1597,32 @@ impl Transfer {
         } else {
             (self.boot_recovery - dt).max(0.)
         };
-        let active = !p.reacting && (p.lock_feet || p.descent > 0.);
-        let state = if p.touchdown {
+        self.roll_trace = if p.roll_time.is_some() {
+            0.60
+        } else {
+            (self.roll_trace - dt).max(0.)
+        };
+        // Ground contact belongs to the finished pose, independent of
+        // the locomotion clip, brake intent or landing timer. Traversals
+        // and reactions own their own pose. A rising jump remains free.
+        let roll_ground = p
+            .roll_time
+            .is_some_and(|time| time >= motion_core::athletic::ROLL_PLANT_FROM);
+        let slide_ground = p.sliding || p.slide_blend < 0.999;
+        let active = p.plant.is_none()
+            && !p.reacting
+            && (p.lock_feet || p.descent > 0. || roll_ground || slide_ground);
+        let state = if p.roll_time.is_some() {
+            "roll"
+        } else if p.sliding {
+            "slide"
+        } else if p.plant.is_some() {
+            "vault"
+        } else if p.ledge.is_some() {
+            "mantle"
+        } else if p.step_phase.is_some() {
+            "hurdle"
+        } else if p.touchdown {
             "touchdown"
         } else if p.descent > 0. {
             "descent"
@@ -1125,7 +1693,9 @@ impl Transfer {
                     // The brake solver works from ankle centres. Add the
                     // settling arc relative to the fitted sole, otherwise the
                     // 34 mm sole correction swallows nearly the entire lift.
-                    let arc = if p.stopping && self.stop_time > 0. {
+                    let arc = if p.post_mantle.is_some() && p.stopping {
+                        self.post_mantle_lift[i]
+                    } else if p.stopping && self.stop_time > 0. {
                         motion_core::athletic::brake_lift(self.stop_time, i == self.stop_lead)
                     } else {
                         0.
@@ -1142,7 +1712,7 @@ impl Transfer {
             t.rig.place_ankles(pose, goals, t.rig.right(p.adjust.yaw));
         }
         let world = t.rig.world_pose(pose);
-        let knee_guard = !p.reacting && p.pivot.abs() < 3.8;
+        let knee_guard = !p.reacting && p.pivot.abs() < 3.8 && !p.sliding && p.ledge.is_none();
         let world = if knee_guard {
             guard_knees(t, pose, p, &world, self.landing > 0. || p.touchdown);
             t.rig.world_pose(pose)
@@ -1175,6 +1745,10 @@ impl Transfer {
                 self.stop_time,
                 p.sneak_mix
             ));
+            if p.roll_time.is_some() || self.roll_trace > 0. {
+                let hbt = [0, 1].map(|i| boot_hbt_world(t, &world, root, turn, i));
+                super::info(&format!("HBT4 {hbt:?}"));
+            }
         }
     }
 }
@@ -1192,13 +1766,15 @@ fn guard_knees(
     let scale = t.rig.scale;
     let body_right = t.rig.right(p.adjust.yaw);
     let up = v3(0., 0., 1.);
-    let airborne_only = p.in_air && !p.touchdown && !landing_active;
-    let jump_or_roll = p.in_air || landing_active;
+    let rolling = p.roll_time.is_some();
+    let vaulting = p.plant.is_some();
+    let airborne_only = (p.in_air && !p.touchdown && !landing_active && !rolling) || vaulting;
+    let jump_or_roll = p.in_air || landing_active || rolling;
     let active_mode = (p.sprint && p.lock_feet && !p.stopping) || jump_or_roll;
     let min_deg = if jump_or_roll { 15.0 } else { 14.5 };
     let reach_for = |u: f32, v: f32| {
         let base = motion_core::athletic::leg_reach(u, v, min_deg).min((u + v) * 0.992);
-        if p.in_air && !p.touchdown && !landing_active {
+        if p.in_air && !p.touchdown && !landing_active && !rolling && !vaulting {
             base.min((u + v) * 0.97)
         } else {
             base
@@ -1263,7 +1839,7 @@ fn guard_knees(
             }
         }
     }
-    let lat_flare = 0.082;
+    let lat_flare = if rolling { 0.145 } else { 0.082 };
     for (a, b, c, u, v, i, fwd_i) in chains {
         let Some(parent) = t.rig.parent(a) else {
             continue;
@@ -1292,6 +1868,10 @@ fn guard_knees(
                     blend = blend.max(motion_core::athletic::smooth((0.35 - rn.dot(fwd_i)) / 0.35));
                 }
             }
+        }
+        if rolling && p.roll_time.is_some_and(|rt| rt >= 0.76) {
+            let lat_in = (raw.dot(leg_right) * if i == 0 { 1. } else { -1. }) / scale;
+            blend = blend.max(motion_core::athletic::smooth((lat_in + 0.005) / 0.045) * 0.90);
         }
         let mut direction = raw.normalized().unwrap_or(preferred);
         if blend > 0. {
@@ -1372,6 +1952,25 @@ mod tests {
                 "{b_n} inverted backward: mid={mid:?} knee={b:?}"
             );
         }
+    }
+
+    #[test]
+    fn plant_hand_open_palm_populates_mask_within_bounds() {
+        let (t, mut pose) = test_human();
+
+        let mut palm_mask = Vec::new();
+        open_palm(&t, &mut pose, 0.35, &mut palm_mask, false);
+        assert!(
+            !palm_mask.is_empty(),
+            "open_palm should mask supporting hand fingers"
+        );
+
+        let anchor = v3(-0.20, 0.30, 0.95) * t.rig.scale;
+        let err = plant_hand(&t, &mut pose, anchor, 0.35, false);
+        assert!(
+            err.is_some_and(|e| e < 0.05),
+            "plant_hand wrist residual too large: {err:?}"
+        );
     }
 
     #[test]
