@@ -662,23 +662,30 @@ fn import(args: &Args) -> Result<(), String> {
     } else {
         println!("motion matching: none (the clips have no root motion)");
     }
-    let bytes = bank.to_bytes();
     if let Some(dir) = out.parent() {
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     }
-    std::fs::write(&out, &bytes).map_err(|e| format!("{}: {e}", out.display()))?;
+    let size = motion_core::package::write(&bank, |suffix, bytes| {
+        let mut path = out.as_os_str().to_owned();
+        path.push(suffix);
+        std::fs::write(&path, bytes).map_err(|e| format!("{path:?}: {e}"))
+    })?;
     println!(
         "wrote {} ({} clips, {} KiB)",
         out.display(),
         bank.clips.len(),
-        bytes.len() / 1024
+        size / 1024
     );
     Ok(())
 }
 
 fn load_bank(args: &Args) -> Result<Bank, String> {
     let path = args.path("--bank")?;
-    Bank::from_bytes(&std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?)
+    motion_core::package::read(|suffix| {
+        let mut file = path.as_os_str().to_owned();
+        file.push(suffix);
+        std::fs::read(&file).map_err(|e| format!("{file:?}: {e}"))
+    })
 }
 
 fn report(args: &Args) -> Result<(), String> {
