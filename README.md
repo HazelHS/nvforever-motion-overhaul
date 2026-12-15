@@ -348,6 +348,14 @@ the changes to `target/smoke/motion-inertia-*.png`: a crouch half way, a start, 
 run slowing to a walk, braking, and 0.1, 0.3 and 0.8 s after a sharp turn. Its
 log lines check how long each change took.
 
+## Checks
+
+Every push to `main` and every pull request runs `.github/workflows/ci.yml` on
+GitHub Actions: the tests (`cargo test --workspace --locked`), clippy on both
+the native crates and the mod (`--target wasm32-wasip2`), and the release build
+of `mod.wasm`, which is kept for 7 days as the run's `mod-wasm` artifact. Run
+the same commands locally before a pull request. No clips are needed for them.
+
 ## Limits (milestone A)
 
 - **Player only.** NPCs are milestone D.

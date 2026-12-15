@@ -1,0 +1,43 @@
+# Tests, clippy and the mod's Wasm build on every push to main and every pull
+# request. No clips are needed: baking a bank is done on your own machine.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-wasip2
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Tests (motion-core, motion-bake)
+        run: cargo test --workspace --locked
+      - name: Clippy (native, all targets)
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Clippy (the mod, wasm32-wasip2)
+        run: cargo clippy --target wasm32-wasip2 --lib --locked -- -D warnings
+      - name: Build mod.wasm
+        run: cargo build --release --target wasm32-wasip2 --locked
+      - name: Keep mod.wasm
+        uses: actions/upload-artifact@v4
+        with:
+          name: mod-wasm
+          path: target/wasm32-wasip2/release/motion_overhaul.wasm
+          retention-days: 7
