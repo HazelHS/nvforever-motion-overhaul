@@ -240,6 +240,38 @@ min = 0.0
 max = 1.0
 description = "How loud the slide's sound plays (assets/audio/slide.wav in the mod's folder), 0 for none. It fades out if the slide ends first."
 
+[prone]
+type = "bool"
+label = "Prone stance"
+category = "Stance"
+default = true
+description = "A key (Z by default, rebindable in the game's controls) toggles lying prone, in third person: a crawl slower and quieter than a crouch, with its own clips. Off, or in first person until the engine has a prone capsule, the stance is standing and crouching only."
+
+[stealth_speeds]
+type = "bool"
+label = "Stealth speed limits"
+category = "Stealth"
+default = true
+description = "A crouch and a crawl move no faster than the caps below, closer to MGSV's stealth pacing; off, the game's own paces play."
+
+[crouch_speed]
+type = "float"
+label = "Crouched speed"
+category = "Stealth"
+default = 160.0
+min = 0.0
+max = 600.0
+description = "The fastest a crouched body moves, game units a second (a walk is about 80, a run about 300). Needs Stealth speed limits on."
+
+[prone_speed]
+type = "float"
+label = "Prone crawl speed"
+category = "Stealth"
+default = 80.0
+min = 0.0
+max = 600.0
+description = "The fastest a prone body crawls, game units a second. Needs Stealth speed limits on."
+
 [stick_walk_at]
 type = "float"
 label = "Full walk at stick push"

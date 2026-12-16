@@ -136,7 +136,7 @@ forbid = [{ re = 'codemod\[motion-overhaul\]: .*?(stopped|init failed|cannot be 
 
 [[scenario]]
 name = "codemod-motion-overhaul-inertia"
-source = "[design] Motion overhaul character simulation (examples/codemods/motion-overhaul/core/src/sim.rs, docs/codemods/anim-overhaul-mod.md §7): the capsule's ground velocity follows the player's wish through a critically damped spring, the visible body yaw trails the heading, the body leans with the simulated acceleration, and standing and crouching blend over 0.35 s; the mod sums up each speed change, turn and stance change in the log"
+source = "[design] Motion overhaul character simulation (examples/codemods/motion-overhaul/core/src/sim.rs, docs/codemods/anim-overhaul-mod.md §7): the capsule's ground velocity follows the player's wish through a critically damped spring, the visible body yaw trails the heading, the body leans with the simulated acceleration, and standing, crouching and prone blend over 0.35 s per stance; the mod sums up each speed change, turn and stance change in the log"
 note = "Needs the clip bank and the built mod as codemod-motion-overhaul; set NVF_SMOKE_CODEMOD_MOTION_OVERHAUL=1. The view faces south at 2 s, third person at 3 s, the camera circled to the player's side from 4 s on. At the open spot the player sneaks at 5 s and stands at 7 s, then runs south along the road from 8.5 s, walks from 10.5 s, stops at 12 s, runs from 13 s, the heading snaps 90 degrees left (to east) at 14.5 s, and stops at 16 s. The pictures inside each change (motion-inertia-*.png) are checked by hand: the lean into the start and back when braking, the body trailing a turn, a crouch half way"
 requires = ["NVF_SMOKE_CODEMOD_MOTION_OVERHAUL"]
 areas = ["codemod", "animation", "player-body"]

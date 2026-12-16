@@ -176,9 +176,10 @@ pub const RISE_WALK_FROM: f32 = 40.0;
 pub const RISE_RUN_FROM: f32 = 180.0;
 
 /// The end a get-up should have for what the actor wants as it lies:
-/// crouched when sneaking, else by the speed it wants to move at.
-pub fn rise_end(sneaking: bool, wanted_speed: f32) -> RiseEnd {
-    if sneaking {
+/// crouched when it was low (crouched or prone), else by the speed it wants
+/// to move at.
+pub fn rise_end(crouched: bool, wanted_speed: f32) -> RiseEnd {
+    if crouched {
         RiseEnd::Crouch
     } else if wanted_speed >= RISE_RUN_FROM {
         RiseEnd::Run

@@ -3,8 +3,8 @@
 //! the capsule's ground velocity follows the player's wish through a critically
 //! damped spring, so speeding up, slowing down and turning take time; the body's
 //! visible yaw trails the heading the same way; the body leans with the
-//! simulated acceleration; and the stance (standing, crouched) blends over a
-//! moment instead of switching in one frame.
+//! simulated acceleration; and the stance (standing, crouched, prone) blends
+//! over a moment instead of switching in one frame.
 //!
 //! The springs are the textbook critically damped spring-damper written out in
 //! closed form (exact for any time step): a value `x` with velocity `v` pulled
@@ -12,6 +12,7 @@
 //! the critically damped oscillator, x(t) = (j0 + j1·t)·e^(−y·t); the half-life
 //! parameterisation is our choice of units].
 
+use crate::bank::Stance;
 use crate::math::{v3, Q, V3};
 
 /// Seconds for the ground velocity to close half its gap to the wanted one.
@@ -21,7 +22,7 @@ pub const YAW_HALFLIFE: f32 = 0.09;
 /// Seconds for the lean to close half its gap to what the acceleration asks.
 pub const LEAN_HALFLIFE: f32 = 0.12;
 /// Seconds a stance change takes, end to end.
-pub const STANCE_SECONDS: f32 = 0.35;
+pub const STANCE_SECONDS: f32 = crate::stance::STEP_SECONDS;
 /// Share of the balancing angle (atan(a/g)) the body actually leans, and the
 /// largest lean, degrees, forward/back and to the side.
 pub const LEAN_SHARE: f32 = 0.35;
@@ -82,8 +83,8 @@ pub struct Sim {
     /// Lean, degrees: forward (+) / back, and right (+) / left, with rates.
     pub lean: [f32; 2],
     pub lean_rate: [f32; 2],
-    /// 0 standing, 1 crouched.
-    pub crouch: f32,
+    /// 0 standing, 1 crouched, 2 prone; see [`crate::stance`].
+    pub stance: f32,
     /// The yaw has been set once (a new state starts at the heading).
     pub started: bool,
 }
@@ -103,7 +104,7 @@ impl Sim {
             self.lean[1],
             self.lean_rate[0],
             self.lean_rate[1],
-            self.crouch,
+            self.stance,
             if self.started { 1.0 } else { 0.0 },
         ]
         .iter()
@@ -127,17 +128,17 @@ impl Sim {
             yaw_rate: v[5],
             lean: [v[6], v[7]],
             lean_rate: [v[8], v[9]],
-            crouch: v[10].clamp(0.0, 1.0),
+            stance: v[10].clamp(0.0, 2.0),
             started: v[11] > 0.5,
         }
     }
 
     /// Snaps to the game's own state (first person, in the air, the game's pose).
-    pub fn hold(&mut self, wanted: [f32; 2], heading: f32, crouched: bool) {
+    pub fn hold(&mut self, wanted: [f32; 2], heading: f32, stance: Stance) {
         *self = Sim {
             vel: wanted,
             yaw: heading,
-            crouch: if crouched { 1.0 } else { 0.0 },
+            stance: crate::stance::index(stance),
             started: true,
             ..Sim::default()
         };
@@ -151,12 +152,12 @@ impl Sim {
         dt: f32,
         wanted: [f32; 2],
         heading: f32,
-        crouched: bool,
+        stance: Stance,
         scale: f32,
     ) -> [f32; 2] {
         let dt = dt.clamp(0.0, 0.25);
         if !self.started {
-            self.hold(wanted, heading, crouched);
+            self.hold(wanted, heading, stance);
         }
         let mut moved = [0.0; 2];
         for (i, m) in moved.iter_mut().enumerate() {
@@ -189,9 +190,7 @@ impl Sim {
             );
         }
 
-        let step = dt / STANCE_SECONDS;
-        let goal = if crouched { 1.0 } else { 0.0 };
-        self.crouch += (goal - self.crouch).clamp(-step, step);
+        crate::stance::advance(&mut self.stance, stance, dt);
         moved
     }
 
@@ -215,10 +214,14 @@ impl Sim {
         [w[0] * c - w[1] * s, w[0] * s + w[1] * c]
     }
 
-    /// The stance blend eased (smoothstep): the crouched graph's weight.
-    pub fn crouch_weight(&self) -> f32 {
-        let t = self.crouch.clamp(0.0, 1.0);
-        t * t * (3.0 - 2.0 * t)
+    /// The stance the pose is nearest to, past the half-way point.
+    pub fn current_stance(&self) -> Stance {
+        crate::stance::from_pose(self.stance)
+    }
+
+    /// The weights of the stand, crouch and prone graphs at the pose.
+    pub fn stance_weights(&self) -> [f32; 3] {
+        crate::stance::weights(self.stance)
     }
 
     /// The lean as a turn in the canonical frame (+X right, +Y forward, +Z up).
@@ -281,21 +284,21 @@ mod tests {
     #[test]
     fn speeding_up_takes_time_and_leans_forward() {
         let mut sim = Sim::default();
-        sim.step(1.0 / 60.0, [0.0, 0.0], 0.0, false, 70.0);
+        sim.step(1.0 / 60.0, [0.0, 0.0], 0.0, Stance::Stand, 70.0);
         // Heading 0 is north (+Y): run north.
         for _ in 0..6 {
-            sim.step(1.0 / 60.0, [0.0, 400.0], 0.0, false, 70.0);
+            sim.step(1.0 / 60.0, [0.0, 400.0], 0.0, Stance::Stand, 70.0);
         }
         assert!(sim.speed() < 200.0, "{}", sim.speed());
         assert!(sim.lean[0] > 1.0, "{:?}", sim.lean);
         for _ in 0..120 {
-            sim.step(1.0 / 60.0, [0.0, 400.0], 0.0, false, 70.0);
+            sim.step(1.0 / 60.0, [0.0, 400.0], 0.0, Stance::Stand, 70.0);
         }
         assert!((sim.speed() - 400.0).abs() < 2.0);
         assert!(sim.lean[0].abs() < 0.5, "{:?}", sim.lean);
         // Braking leans back.
         for _ in 0..6 {
-            sim.step(1.0 / 60.0, [0.0, 0.0], 0.0, false, 70.0);
+            sim.step(1.0 / 60.0, [0.0, 0.0], 0.0, Stance::Stand, 70.0);
         }
         assert!(sim.lean[0] < -1.0, "{:?}", sim.lean);
     }
@@ -304,14 +307,14 @@ mod tests {
     fn a_sharp_turn_leans_into_the_turn_and_the_body_trails_the_heading() {
         let mut sim = Sim::default();
         for _ in 0..120 {
-            sim.step(1.0 / 60.0, [0.0, 400.0], 0.0, false, 70.0);
+            sim.step(1.0 / 60.0, [0.0, 400.0], 0.0, Stance::Stand, 70.0);
         }
         // Turn right (clockwise) by 90 degrees at once: east is +X.
         let east = std::f32::consts::FRAC_PI_2;
-        sim.step(1.0 / 60.0, [400.0, 0.0], east, false, 70.0);
+        sim.step(1.0 / 60.0, [400.0, 0.0], east, Stance::Stand, 70.0);
         assert!(sim.yaw > 0.0 && sim.yaw < 0.3, "{}", sim.yaw);
         for _ in 0..8 {
-            sim.step(1.0 / 60.0, [400.0, 0.0], east, false, 70.0);
+            sim.step(1.0 / 60.0, [400.0, 0.0], east, Stance::Stand, 70.0);
         }
         assert!(
             sim.lean[1] > 1.0,
@@ -320,7 +323,7 @@ mod tests {
         );
         assert!(sim.lean[1] <= MAX_LEAN_ROLL && sim.lean[0].abs() <= MAX_LEAN_PITCH);
         for _ in 0..120 {
-            sim.step(1.0 / 60.0, [400.0, 0.0], east, false, 70.0);
+            sim.step(1.0 / 60.0, [400.0, 0.0], east, Stance::Stand, 70.0);
         }
         assert!((sim.yaw - east).abs() < 1e-2);
     }
@@ -328,13 +331,13 @@ mod tests {
     #[test]
     fn a_prediction_is_where_the_steps_get_to() {
         let mut sim = Sim::default();
-        sim.step(1.0 / 60.0, [0.0, 0.0], 0.0, false, 70.0);
-        sim.step(1.0 / 60.0, [0.0, 300.0], 1.0, false, 70.0);
+        sim.step(1.0 / 60.0, [0.0, 0.0], 0.0, Stance::Stand, 70.0);
+        sim.step(1.0 / 60.0, [0.0, 300.0], 1.0, Stance::Stand, 70.0);
         let (ahead, yaw) = sim.predict([0.0, 300.0], 1.0, 0.5);
         let mut walked = sim;
         let mut sum = [0.0f32; 2];
         for _ in 0..30 {
-            let m = walked.step(1.0 / 60.0, [0.0, 300.0], 1.0, false, 70.0);
+            let m = walked.step(1.0 / 60.0, [0.0, 300.0], 1.0, Stance::Stand, 70.0);
             sum = [sum[0] + m[0], sum[1] + m[1]];
         }
         assert!(
@@ -347,18 +350,18 @@ mod tests {
     #[test]
     fn the_yaw_goes_the_short_way_round() {
         let mut sim = Sim::default();
-        sim.step(1.0 / 60.0, [0.0; 2], 3.0, false, 70.0);
-        sim.step(1.0 / 60.0, [0.0; 2], -3.0, false, 70.0);
+        sim.step(1.0 / 60.0, [0.0; 2], 3.0, Stance::Stand, 70.0);
+        sim.step(1.0 / 60.0, [0.0; 2], -3.0, Stance::Stand, 70.0);
         assert!(sim.yaw > 2.9 || sim.yaw < -3.0, "{}", sim.yaw);
     }
 
     #[test]
     fn crouching_blends_over_the_stance_time() {
         let mut sim = Sim::default();
-        sim.step(1.0 / 60.0, [0.0; 2], 0.0, false, 70.0);
+        sim.step(1.0 / 60.0, [0.0; 2], 0.0, Stance::Stand, 70.0);
         let mut frames = 0;
-        while sim.crouch < 1.0 {
-            sim.step(1.0 / 60.0, [0.0; 2], 0.0, true, 70.0);
+        while sim.stance < 1.0 {
+            sim.step(1.0 / 60.0, [0.0; 2], 0.0, Stance::Crouch, 70.0);
             frames += 1;
             assert!(frames < 100);
         }
@@ -366,14 +369,32 @@ mod tests {
             (frames as f32 / 60.0 - STANCE_SECONDS).abs() < 0.03,
             "{frames}"
         );
-        assert!(sim.crouch_weight() == 1.0);
+        assert_eq!(sim.stance_weights(), [0.0, 1.0, 0.0]);
+    }
+
+    #[test]
+    fn going_prone_blends_through_a_crouch() {
+        let mut sim = Sim::default();
+        sim.step(1.0 / 60.0, [0.0; 2], 0.0, Stance::Stand, 70.0);
+        let mut crouched_graph = false;
+        let mut frames = 0;
+        while sim.stance < 2.0 {
+            sim.step(1.0 / 60.0, [0.0; 2], 0.0, Stance::Prone, 70.0);
+            frames += 1;
+            crouched_graph |= sim.stance_weights()[1] > 0.5;
+            assert!(frames < 200);
+        }
+        assert!(crouched_graph);
+        assert!((frames as f32 / 60.0 - 2.0 * STANCE_SECONDS).abs() < 0.05);
+        assert_eq!(sim.stance_weights(), [0.0, 0.0, 1.0]);
+        assert_eq!(sim.current_stance(), Stance::Prone);
     }
 
     #[test]
     fn the_state_survives_its_blob_and_rejects_garbage() {
         let mut sim = Sim::default();
         for _ in 0..10 {
-            sim.step(1.0 / 60.0, [100.0, 50.0], 1.0, true, 70.0);
+            sim.step(1.0 / 60.0, [100.0, 50.0], 1.0, Stance::Crouch, 70.0);
         }
         assert_eq!(Sim::from_bytes(&sim.to_bytes()), sim);
         assert_eq!(sim.to_bytes().len(), Sim::BYTES);

@@ -1,18 +1,22 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Motion overhaul, milestone A (docs/codemods/anim-overhaul-mod.md §14): the
 //! player's body is posed from the baked clip bank through the fallback
-//! locomotion graph (standing and crouched), retargeted at run time onto
-//! whatever skeleton the engine reports, and the player's movement is driven by
-//! the mod through a character simulation (`motion_core::sim`): the capsule
-//! speeds up, slows down and turns with inertia, the visible body trails the
-//! heading and leans with the acceleration, and standing and crouching blend.
-//! With motion matching, a jump plays its take-off, the fall loop and a landing
-//! fitted to the pace and the drop, each blended in from the pose shown. In
-//! water, in first person and while the engine holds the pose (dialogue, death,
-//! ragdoll), and in the air without the jump clips, the game's own pose and
-//! movement show; with a weapon drawn the hands go where the game's weapon clips
-//! hold them, the arms reaching by IK from the matched shoulders and the spine
-//! bending part way into the aim.
+//! locomotion graph (standing, crouched and prone), retargeted at run time
+//! onto whatever skeleton the engine reports, and the player's movement is
+//! driven by the mod through a character simulation (`motion_core::sim`): the
+//! capsule speeds up, slows down and turns with inertia, the visible body
+//! trails the heading and leans with the acceleration, and the stance blends
+//! through stand, crouch and prone. A prone key toggles the crawl (third
+//! person until the engine has a prone capsule), stealth speed caps keep a
+//! crouch and a crawl slower than a walk, and the movement profile reports its
+//! noise and visibility in the debug overlay. With motion matching, a jump
+//! plays its take-off, the fall loop and a landing fitted to the pace and the
+//! drop, each blended in from the pose shown. In water, in first person and
+//! while the engine holds the pose (dialogue, death, ragdoll), and in the air
+//! without the jump clips, the game's own pose and movement show; with a weapon
+//! drawn the hands go where the game's weapon clips hold them, the arms reaching
+//! by IK from the matched shoulders and the spine bending part way into the
+//! aim.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
@@ -34,11 +38,13 @@ use motion_core::mm::{self, Ahead, Database, Player, Style, AHEAD_SECONDS};
 use motion_core::react::{self, Reaction};
 use motion_core::retarget::{Adjust, AimSet, Rig, Skeleton};
 use motion_core::sim::{self, Sim};
+use motion_core::stance;
+use motion_core::stealth;
 use motion_core::stick::Curve;
 use motion_core::stumble::{self, Path};
 use motion_core::traverse::{self, Beyond, Crossing, Kind, Sight, Timing};
 use nvforever_codemod::config;
-use nvforever_codemod::v02::spatial_query;
+use nvforever_codemod::v02::{input_camera, spatial_query};
 use nvforever_codemod::{actors, events, refs, Event};
 use nvforever_codemod::export_codemod_v04;
 use nvforever_codemod::log::{self, Level};
@@ -336,6 +342,10 @@ const SLIDE_SOUND: &str = "assets/audio/slide.wav";
 const SLIDE_SOUND_VOLUME: f32 = 0.5;
 const SLIDE_SOUND_REACH: [f32; 2] = [150.0, 2500.0];
 const SLIDE_SOUND_FADE: f32 = 0.25;
+/// Stealth movement (M3): the crouched and prone speed caps, game units a
+/// second (a walk is about 80, a run about 300).
+const CROUCH_SPEED: f32 = 160.0;
+const PRONE_SPEED: f32 = 80.0;
 
 /// The player's slide sound: its volume (config `slide_sound_volume`, 0 for
 /// none), the sound playing and, once the slide is over, the seconds its fade
@@ -1208,6 +1218,48 @@ fn length(v: [f32; 2]) -> f32 {
     (v[0] * v[0] + v[1] * v[1]).sqrt()
 }
 
+/// One step of the fallback graphs at a continuous stance pose: the stance
+/// either side of the pose sampled at the same step phase and mixed, so a
+/// change from stand to crouch to prone passes weight from one graph to the
+/// next.
+#[allow(clippy::too_many_arguments)]
+fn stance_blend(
+    graphs: &mut [Locomotion; 3],
+    bank: &Bank,
+    state: &mut LocoState,
+    dt: f32,
+    right: f32,
+    forward: f32,
+    scale: f32,
+    pose: f32,
+) -> Blend {
+    let p = if pose.is_finite() {
+        pose.clamp(0.0, 2.0)
+    } else {
+        0.0
+    };
+    let (lo, hi, t) = if p <= 1.0 { (0, 1, p) } else { (1, 2, p - 1.0) };
+    // A bank may have no graph for a stance it passes through (standing up
+    // from prone goes through a crouch a bank without crouch clips cannot
+    // pose): the nearest stance that is posed carries the whole body.
+    if t <= 1e-4 || !graphs[hi].ready() {
+        return graphs[lo].update(bank, state, dt, right, forward, scale);
+    }
+    if t >= 1.0 - 1e-4 || !graphs[lo].ready() {
+        return graphs[hi].update(bank, state, dt, right, forward, scale);
+    }
+    let lead = if t >= 0.5 { hi } else { lo };
+    let other = if lead == lo { hi } else { lo };
+    let mut other_state = *state;
+    let led = graphs[lead].update(bank, state, dt, right, forward, scale);
+    let mixed = graphs[other].update(bank, &mut other_state, dt, right, forward, scale);
+    if lead == lo {
+        led.mix(&mixed, t)
+    } else {
+        mixed.mix(&led, t)
+    }
+}
+
 /// The actor's state blob: the locomotion state, the two foot offsets, then
 /// the character simulation.
 const SIM_AT: usize = LocoState::BYTES + 8;
@@ -1259,8 +1311,8 @@ struct Watch {
     turn: Option<(f32, f32, f32, f32)>,
     /// Speed change: (speed at the start, seconds, largest lean forward or back).
     speed: Option<(f32, f32, f32)>,
-    /// Stance change: (seconds, frames, towards crouched).
-    stance: Option<(f32, u32, bool)>,
+    /// Stance change: (seconds, frames).
+    stance: Option<(f32, u32)>,
     /// The capsule is being stopped by something (said once until it moves freely).
     blocked: bool,
     /// Sprint clips are playing (said when they start).
@@ -1325,20 +1377,20 @@ impl Watch {
             }
             None => {}
         }
-        let mid = sim.crouch > 0.0 && sim.crouch < 1.0;
+        let mid = stance::blending(sim.stance);
         match &mut self.stance {
-            None if mid => self.stance = Some((dt, 1, false)),
-            Some((secs, frames, _)) if mid => {
+            None if mid => self.stance = Some((dt, 1)),
+            Some((secs, frames)) if mid => {
                 *secs += dt;
                 *frames += 1;
             }
-            Some((secs, frames, _)) => {
+            Some((secs, frames)) => {
                 lines.push(format!(
                     "stance blended to {} over {} frames ({:.2} s)",
-                    if sim.crouch >= 1.0 {
-                        "crouched"
-                    } else {
-                        "standing"
+                    match sim.current_stance() {
+                        Stance::Stand => "standing",
+                        Stance::Crouch => "crouched",
+                        Stance::Prone => "prone",
                     },
                     frames,
                     secs
@@ -1384,6 +1436,17 @@ struct Motion {
     bank: Option<Bank>,
     /// Locomotion graphs: standing, crouched, prone.
     graphs: [Locomotion; 3],
+    /// The player's prone toggle (M3), whether the setting allows it, and the
+    /// stealth speed caps (config): crouched and prone, game units a second.
+    prone: bool,
+    prone_enabled: bool,
+    stealth_speeds: bool,
+    crouch_speed: f32,
+    prone_speed: f32,
+    /// Said once when prone is ignored in first person or a bank has no prone
+    /// clips.
+    prone_first_told: bool,
+    prone_missing_told: bool,
     bank_failed: bool,
     /// By skeleton id (`None`: the skeleton cannot be retargeted).
     targets: HashMap<u32, Option<Target>>,
@@ -2653,6 +2716,32 @@ impl Motion {
         }
         self.slide_on = slide_on;
         self.slide_first_person = slide_first_person;
+        let prone_enabled = config::get_bool("prone").unwrap_or(true);
+        let stealth_speeds = config::get_bool("stealth_speeds").unwrap_or(true);
+        let crouch_speed = get("crouch_speed", CROUCH_SPEED).clamp(0.0, 600.0);
+        let prone_speed = get("prone_speed", PRONE_SPEED).clamp(0.0, 600.0);
+        if self.curve_age.is_none()
+            || (prone_enabled, stealth_speeds, crouch_speed, prone_speed)
+                != (self.prone_enabled, self.stealth_speeds, self.crouch_speed, self.prone_speed)
+        {
+            say(&format!(
+                "motion-overhaul: {}; {}",
+                if prone_enabled {
+                    "prone stance on a key (third person): a crawl, slower and quieter than a crouch"
+                } else {
+                    "prone stance off: standing and crouching only"
+                },
+                if stealth_speeds {
+                    format!("stealth speeds: a crouch up to {crouch_speed:.0} units/s, a crawl up to {prone_speed:.0}")
+                } else {
+                    "no stance speed limits: the game's own paces".into()
+                }
+            ));
+        }
+        self.prone_enabled = prone_enabled;
+        self.stealth_speeds = stealth_speeds;
+        self.crouch_speed = crouch_speed;
+        self.prone_speed = prone_speed;
         let slide_volume = config::get_float("slide_sound_volume").map_or(SLIDE_SOUND_VOLUME, |v| v as f32).clamp(0.0, 1.0);
         if self.curve_age.is_none() || slide_volume != self.slide_sound.volume {
             say(&format!("motion-overhaul: the slide's sound at {:.0}%", slide_volume * 100.0));
@@ -3087,6 +3176,36 @@ impl Motion {
         self.targets.insert(sent.skeleton_id, target);
     }
 
+    /// Whether the bank can pose a stance: the fallback graph has it, or the
+    /// matching database has any clip in it (an aimed/ready stance may have no
+    /// plain loops for the graph but does have clips to match).
+    fn stance_ready(&self, stance: Stance) -> bool {
+        if self.graphs[stance as usize].ready() {
+            return true;
+        }
+        self.db.is_some()
+            && self
+                .bank
+                .as_ref()
+                .is_some_and(|b| b.clips.iter().any(|c| c.stance == stance))
+    }
+
+    /// The stance's stealth speed cap, applied to a wanted ground velocity.
+    fn cap_speed(&self, wanted: [f32; 2], stance: Stance) -> [f32; 2] {
+        if !self.stealth_speeds {
+            return wanted;
+        }
+        let Some(cap) = stealth::speed_cap(stance, self.crouch_speed, self.prone_speed) else {
+            return wanted;
+        };
+        let len = length(wanted);
+        if len <= cap || len <= 1e-4 {
+            wanted
+        } else {
+            [wanted[0] / len * cap, wanted[1] / len * cap]
+        }
+    }
+
     /// Writes a line when the leading clip changes, at most every few seconds.
     fn report(&mut self, actor: u32, dt: f32, speed: f32, used: &[(usize, f32)], notes: &str) {
         let Some(bank) = &self.bank else { return };
@@ -3280,6 +3399,15 @@ impl CodeModV04 for MotionOverhaul {
         movement_control::claim_movement(PLAYER, RootMotionMode::ModDisplacement)
             .map_err(|e| e.message)?;
         info("motion-overhaul: claimed the player's pose and movement");
+        match input_camera::register_action("prone", "KeyZ") {
+            Ok(_) => info(
+                "motion-overhaul: prone stance on KeyZ by default (rebindable in the game's controls)",
+            ),
+            Err(e) => warn(&format!(
+                "motion-overhaul: no prone key ({}): standing and crouching only",
+                e.message
+            )),
+        }
         make_rig(NPCS.lock().unwrap().get_or_insert_with(Npcs::default), PLAYER);
         // People near the player: looked for each second.
         if let Err(e) = events::subscribe(events::Filter {
@@ -3410,6 +3538,7 @@ impl CodeModV04 for MotionOverhaul {
         motion.locks.retain(|a, _| kept.contains(a));
         motion.flinch_rest.retain(|a, _| kept.contains(a));
         let mut searches = 0;
+        let prone_pressed = input_camera::just_pressed("prone");
         for mut frame in frames {
             if frame.actor == PLAYER {
                 motion.player_at = Some(V3 { x: frame.root.pos.x, y: frame.root.pos.y, z: frame.root.pos.z });
@@ -3443,7 +3572,69 @@ impl CodeModV04 for MotionOverhaul {
             let mut state = LocoState::from_bytes(&frame.state);
             let feet = read_feet(&frame.state);
             let mut sim = read_sim(&frame.state);
-            let sneaking = frame.intent.stance == GameStance::Sneak && motion.graphs[1].ready();
+            let first_person = frame.flags.contains(FrameFlags::FIRST_PERSON);
+            // The prone toggle (M3): third person only for now, and only in a
+            // bank that has prone clips. A dead or ragdolled player is on its
+            // feet again when it gets up.
+            if frame.actor == PLAYER {
+                // First person has no prone view until the engine has a prone
+                // capsule: the body stands rather than crawling at 80 units/s
+                // that the game's own view cannot show.
+                if first_person && motion.prone {
+                    motion.prone = false;
+                    if !motion.prone_first_told {
+                        motion.prone_first_told = true;
+                        info("motion-overhaul: the prone stance is third person only until the engine has a prone capsule");
+                    }
+                }
+                if !motion.prone_enabled
+                    || frame.flags.intersects(FrameFlags::DEAD | FrameFlags::RAGDOLLED | FrameFlags::SUSPENDED)
+                {
+                    motion.prone = false;
+                }
+                if prone_pressed && motion.prone_enabled {
+                    if first_person {
+                        if !motion.prone_first_told {
+                            motion.prone_first_told = true;
+                            info("motion-overhaul: the prone stance is third person only until the engine has a prone capsule");
+                        }
+                    } else if !motion.stance_ready(Stance::Prone) {
+                        if !motion.prone_missing_told {
+                            motion.prone_missing_told = true;
+                            info("motion-overhaul: this bank has no prone clips: the prone key stands and crouches only");
+                        }
+                    } else {
+                        motion.prone = !motion.prone;
+                        info(&format!(
+                            "motion-overhaul: prone stance {}: {}",
+                            if motion.prone { "on" } else { "off" },
+                            if motion.prone {
+                                format!("it crawls at up to {:.0} units/s (the prone key again stands it)", motion.prone_speed)
+                            } else if frame.intent.stance == GameStance::Sneak {
+                                "back to a crouch".to_string()
+                            } else {
+                                "back to its feet".to_string()
+                            }
+                        ));
+                    }
+                }
+            }
+            let support = stance::Support {
+                stand: motion.graphs[0].ready(),
+                crouch: motion.stance_ready(Stance::Crouch),
+                prone: motion.stance_ready(Stance::Prone),
+            };
+            let want = stance::want(
+                frame.actor == PLAYER && motion.prone && !first_person,
+                frame.intent.stance == GameStance::Sneak,
+                frame.intent.stance == GameStance::Airborne,
+                frame.intent.stance == GameStance::Swim,
+                support,
+            );
+            let prone = want == Stance::Prone;
+            let crouched = want == Stance::Crouch;
+            let low = crouched || prone;
+            wanted = motion.cap_speed(wanted, want);
             let target = motion
                 .targets
                 .get(&frame.skeleton_id)
@@ -3563,7 +3754,7 @@ impl CodeModV04 for MotionOverhaul {
                         }
                     }
                 } else if f.rise.is_none() {
-                    if let Some(line) = fall_down(f, frame.actor, bank, target, fall::rise_end(sneaking, length(wanted))) {
+                    if let Some(line) = fall_down(f, frame.actor, bank, target, fall::rise_end(low, length(wanted))) {
                         info(&format!("motion-overhaul: {:08X}: {line}", frame.actor));
                     }
                 }
@@ -3645,7 +3836,7 @@ impl CodeModV04 for MotionOverhaul {
                     posing.then_some(player),
                     bank,
                     &motion.slide_clips,
-                    sneaking,
+                    crouched,
                     sim.vel,
                     wanted,
                     !airborne,
@@ -3688,7 +3879,7 @@ impl CodeModV04 for MotionOverhaul {
                     && frame.actor == PLAYER
                     && (jumped || auto)
                     && !airborne
-                    && !sneaking
+                    && !low
                     && sliding.is_none()
                     && slide_idle
                     && motion.cross_clips.count() > 0
@@ -3867,7 +4058,7 @@ impl CodeModV04 for MotionOverhaul {
                 && crossing.is_none()
                 && !airborne
                 && sliding.is_none()
-                && !sneaking;
+                && !low;
             if posing && !down && rising.is_none() && frame.actor == PLAYER && motion.stumble > 0.0 && crossing.is_none() && !airborne && sliding.is_none() && !react_clip {
                 for hit in frame.events.iter().filter_map(|e| match e {
                     AnimEvent::HitTaken(hit) => Some(hit),
@@ -3919,7 +4110,7 @@ impl CodeModV04 for MotionOverhaul {
                     let v = [m[0] / dt.max(1e-4), m[1] / dt.max(1e-4)];
                     let (s, c) = (v[0], v[1]);
                     let yaw = if s.hypot(c) > 1.0 { s.atan2(c) } else { sim.yaw };
-                    sim.step(dt, v, yaw, false, scale);
+                    sim.step(dt, v, yaw, Stance::Stand, scale);
                     sim.vel = v;
                     sim.acc = [0.0, 0.0];
                     let fade = (FOOT_FOLLOW * dt).min(1.0);
@@ -3929,7 +4120,7 @@ impl CodeModV04 for MotionOverhaul {
                     // The game carries the capsule through the air; the body
                     // keeps its momentum and turns with the heading.
                     let flying = [frame.velocity.x, frame.velocity.y];
-                    sim.step(dt, flying, heading, false, scale);
+                    sim.step(dt, flying, heading, want, scale);
                     sim.vel = flying;
                     sim.acc = [0.0, 0.0];
                     let fade = (FOOT_FOLLOW * dt).min(1.0);
@@ -3937,19 +4128,19 @@ impl CodeModV04 for MotionOverhaul {
                     [flying[0] * dt, flying[1] * dt]
                 } else if let Some(v) = sliding {
                     // The body faces the way it slides.
-                    sim.step(dt, v, v[0].atan2(v[1]), true, scale);
+                    sim.step(dt, v, v[0].atan2(v[1]), Stance::Crouch, scale);
                     sim.vel = v;
                     sim.acc = [0.0, 0.0];
                     [v[0] * dt, v[1] * dt]
                 } else {
-                    sim.step(dt, wanted, heading, sneaking, scale)
+                    sim.step(dt, wanted, heading, want, scale)
                 }
             } else if let Some(v) = sliding {
                 // First person: the capsule slides, at the game's crouch.
-                sim.hold(v, heading, sneaking);
+                sim.hold(v, heading, Stance::Crouch);
                 [v[0] * dt, v[1] * dt]
             } else {
-                sim.hold(wanted, heading, sneaking);
+                sim.hold(wanted, heading, want);
                 [wanted[0] * dt, wanted[1] * dt]
             };
             match (&motion.bank, target) {
@@ -3957,15 +4148,14 @@ impl CodeModV04 for MotionOverhaul {
                     // The locomotion reads the simulated velocity in the
                     // visible body's frame.
                     let [right, forward] = sim.to_body(sim.vel);
-                    let crouch = sim.crouch_weight();
                     let scale = target.rig.scale;
                     let mut body_yaw = sim.yaw;
                     let mut lean_share = 1.0;
                     let blend = if let Some(db) = motion.db.as_ref().filter(|_| !reduced) {
                         // Motion matching: the wish ahead, from the simulation.
                         let mut ahead = Ahead {
-                            crouch: sneaking,
-                            prone: false,
+                            crouch: crouched,
+                            prone,
                             sprint: frame.intent.speed_class == SpeedClass::Sprint,
                             ..Ahead::default()
                         };
@@ -4010,7 +4200,7 @@ impl CodeModV04 for MotionOverhaul {
                         // GASP: at ease (standing, no weapon out, out of
                         // combat) the Relaxed set, else Neutral. MGSV banks use
                         // their own sets: aimed, weapon ready, unarmed.
-                        let at_ease = !sneaking
+                        let at_ease = !low
                             && !frame.intent.weapon_drawn
                             && !frame.flags.contains(FrameFlags::IN_COMBAT);
                         let style_on = if frame.actor == PLAYER { motion.relaxed && motion.relaxed_player } else { motion.relaxed };
@@ -4053,7 +4243,7 @@ impl CodeModV04 for MotionOverhaul {
                             && !airborne
                             && crossing.is_none()
                             && sliding.is_none()
-                            && !sneaking
+                            && !low
                             && !frame.intent.weapon_drawn
                             && rising.is_none()
                             && !hit;
@@ -4343,30 +4533,17 @@ impl CodeModV04 for MotionOverhaul {
                         }
                         watch.sprinting = sprint_clip;
                         blend
-                    } else if crouch <= 0.0 {
-                        motion.graphs[0].update(bank, &mut state, dt, right, forward, scale)
-                    } else if crouch >= 1.0 {
-                        motion.graphs[1].update(bank, &mut state, dt, right, forward, scale)
                     } else {
-                        // Both stances sampled at the same step phase, mixed.
-                        let lead = usize::from(crouch >= 0.5);
-                        let mut other_state = state;
-                        let led =
-                            motion.graphs[lead].update(bank, &mut state, dt, right, forward, scale);
-                        let other = motion.graphs[1 - lead].update(
+                        stance_blend(
+                            &mut motion.graphs,
                             bank,
-                            &mut other_state,
+                            &mut state,
                             dt,
                             right,
                             forward,
                             scale,
-                        );
-                        let (stand, crouched): (&Blend, &Blend) = if lead == 0 {
-                            (&led, &other)
-                        } else {
-                            (&other, &led)
-                        };
-                        stand.mix(crouched, crouch)
+                            sim.stance,
+                        )
                     };
                     // A change of level fades from the pose before it.
                     if motion.reduced.insert(frame.actor, reduced).is_some_and(|was| was != reduced) {
@@ -4480,7 +4657,7 @@ impl CodeModV04 for MotionOverhaul {
                             pelvis: blend.pelvis,
                             arms_to_game,
                             reacting: motion.hit_playing.contains_key(&frame.actor) || motion.stumbling.contains(&frame.actor),
-                            crouched: sneaking,
+                            crouched: low,
                             sprint: frame.intent.speed_class == SpeedClass::Sprint,
                             ground: feet,
                             lock_feet: frame.ground.grounded
@@ -4542,28 +4719,35 @@ impl CodeModV04 for MotionOverhaul {
                                 .collect(),
                         },
                     );
-                    let crouch_note = if motion.db.is_some() {
-                        if airborne {
-                            " (airborne)".to_string()
-                        } else if sneaking {
-                            " (crouched)".to_string()
-                        } else {
-                            String::new()
-                        }
-                    } else if crouch > 0.0 && crouch < 1.0 {
-                        format!(" (crouching {crouch:.2})")
-                    } else if crouch >= 1.0 {
+                    let stance_note = if airborne {
+                        " (airborne)".to_string()
+                    } else if prone {
+                        " (prone)".to_string()
+                    } else if crouched {
                         " (crouched)".to_string()
+                    } else if stance::blending(sim.stance) {
+                        format!(" (stance {:.2})", sim.stance)
                     } else {
                         String::new()
                     };
+                    let noise = stealth::noise(
+                        sim.stance,
+                        sim.speed(),
+                        scale,
+                        frame.intent.speed_class == SpeedClass::Sprint,
+                    );
+                    let stealth_note = format!(
+                        " (noise {:.0}%, seen {:.0}%)",
+                        noise * 100.0,
+                        stealth::visibility(sim.stance) * 100.0
+                    );
                     let rate_note = motion
                         .players
                         .get(&frame.actor)
                         .filter(|p| motion.db.is_some() && (p.rate - 1.0).abs() > 0.02)
                         .map_or(String::new(), |p| format!(" (played at {:.2})", p.rate));
                     let notes = format!(
-                        "{rate_note}{crouch_note}{}",
+                        "{rate_note}{stance_note}{stealth_note}{}",
                         if arms_to_game {
                             " (arms to the game)"
                         } else {

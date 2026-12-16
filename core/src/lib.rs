@@ -19,6 +19,8 @@ pub mod mm;
 pub mod react;
 pub mod retarget;
 pub mod sim;
+pub mod stance;
+pub mod stealth;
 pub mod stick;
 pub mod stumble;
 pub mod traverse;

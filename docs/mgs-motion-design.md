@@ -1,16 +1,19 @@
 # MGS_Motion — Metal Gear Solid V animation and gameplay overhaul (design, living document)
 
 > Branch: `MGS_Motion`, created from `main` on 2026-12-15.
-> Status: **M2 locomotion bank implemented locally** - M1 added
+> Status: **M3 stances and stealth movement implemented locally** - M1 added
 > `profiles/mgs5-snake.toml` and the 25-clip spike list; M2 adds bank v5
 > `Stance::Prone`, MGSV styles (`Unarmed` / `Ready` / `AimedAssault`) and prone
 > features in motion matching, three locomotion graphs and MGS style selection in the
 > mod, and the 380-clip names-only `clips-mgs-matching.toml` (baked and validated
-> locally; in-engine smoke/frame-budget checks and preview via a target skeleton JSON
-> are still open). This document is updated as work proceeds. Nothing on the NVForever
-> engine side has been drafted, committed on an engine branch, or submitted for a
-> pull request. Engine work stays blocked until the owner has manually tested the
-> completed mod in engine and approved it.
+> locally). M3 adds the continuous stand/crouch/prone stance machine
+> (`core/src/stance.rs`), the stealth movement profile (`core/src/stealth.rs`), a
+> third-person prone key, per-stance speed caps and noise/visibility debug notes, with
+> three-graph triangular blending in the mod. In-engine smoke/frame-budget checks and
+> preview via a target skeleton JSON are still open. This document is updated as work
+> proceeds. Nothing on the NVForever engine side has been drafted, committed on an
+> engine branch, or submitted for a pull request. Engine work stays blocked until the
+> owner has manually tested the completed mod in engine and approved it.
 
 Tags: **[observed]** read from files in this workspace or the directories listed in
 `Directory_Lookups.md`; **[documented]** stated by an existing doc in this repository;
@@ -421,10 +424,10 @@ with current API 0.4; **[engine-needed]** requires later engine work after appro
 
 | MGSV behaviour | Mod design | Clips | Status |
 |---|---|---|---|
-| Stand / crouch / prone stance cycle | Extend stance state machine in simulation + matching styles; transitions use MGSV clips; speed limits per stance; stay crouched when aiming/moving | `snapnon_s/q/p/c_*`, transitions/idles | prone needs engine stance/capsule support [engine-needed for true prone height/collision]; mod-only pose/stance logic first |
+| Stand / crouch / prone stance cycle | Extend stance state machine in simulation + matching styles; transitions use MGSV clips; speed limits per stance; stay crouched when aiming/moving | `snapnon_s/q/p/c_*`, transitions/idles | mod-side pose/stance machine, triangular blending and speed caps done (M3) [mod-only]; true prone capsule/height [engine-needed] |
 | Walk / run / sprint with weight | Existing simulation + motion matching over MGSV gait clips; tune spring half-lives, root motion mix, play-rate matching; MGSV pace classes | `snapnon`/`snaprdy` `wk/rn`, sprint clips (identify tokens) | [mod-only] |
-| Sneak/crouch-walk speed | MGSV crouched sneak speed lower than walk; noise reduction hook; movement pace by stance | `snapnon_q_*` / `snapnon_c_*` | [mod-only] speed; noise modifier may need engine [engine-needed] |
-| Prone crawl | Crawl loops/turns and stand↔prone transitions, slower speed, lower profile | `snapnon_p_*`, `snapnon_c_*` | engine stance/prone state [engine-needed], pose clips local |
+| Sneak/crouch-walk speed | MGSV crouched sneak speed lower than walk; noise reduction hook; movement pace by stance | `snapnon_q_*` / `snapnon_c_*` | [mod-only] speed cap done (M3); noise/AI still [engine-needed] |
+| Prone crawl | Crawl loops/turns and stand↔prone transitions, slower speed, lower profile | `snapnon_p_*`, `snapnon_c_*` | mod crawl clips, prone key and cap done (M3) [mod-only]; engine prone state/capsule [engine-needed] |
 | Stops/turns/pivots/strafes | Motion matching + inertialization; MGSV turn angle clips (`tn`, `l/r`, `blc`) | resident/unarmed/ready sets | [mod-only] |
 | Sprint feel / stamina | Tune acceleration, lean, play rates; optional AP/stamina drain via existing game stats if exposed | MGSV sprint clips | [mod-only] tuning; stamina engine-dependent |
 
@@ -432,7 +435,7 @@ with current API 0.4; **[engine-needed]** requires later engine work after appro
 
 | MGSV behaviour | Mod design | Clips | Status |
 |---|---|---|---|
-| Low-noise movement, enemy awareness states | Movement noise scaled by stance/speed; expose noise/visibility to AI; awareness meter/suspicion states (Clear/Caution/Alert) if engine exposes AI perception; otherwise gameplay hooks only | no special clips needed | mostly [engine-needed] for AI; mod can set movement stance/speed and optional hook events [mod-only] |
+| Low-noise movement, enemy awareness states | Movement noise scaled by stance/speed; expose noise/visibility to AI; awareness meter/suspicion states (Clear/Caution/Alert) if engine exposes AI perception; otherwise gameplay hooks only | no special clips needed | stance/speed caps and noise/visibility figures done (M3) [mod-only]; AI awareness/detection [engine-needed] |
 | Hold-up ("Freeze!") | At close range behind/beside enemy with weapon aimed: play hold-up arm pose, enemy surrender idle, disarm/interrogate interactions; needs actor interaction + AI state | `player2_cqc` (`chk`, `hld`?), `player2_behind`?, `snapdam` reactions | pose/clip [mod-only]; interaction/engine AI [engine-needed] |
 | CQC takedown / grab / throw / choke / knife | Trigger on interact while close; play paired/solo CQC clip on actors, suppress AI briefly, apply knockout/damage; existing physical rigs for reactions | `player2_cqc/snapcqc_*`, `player2_vram_resident` | [mod-only] animation/hit timing; interaction trigger & damage rules [engine-needed] unless existing events suffice |
 | Body carry / drag | Carry/drop downed actor; attach body pose/position; constrains player movement/aim | `player2_carry/snapcry_*` | [mod-only] pose; attachment/carry physics [engine-needed] |
@@ -474,6 +477,50 @@ with current API 0.4; **[engine-needed]** requires later engine work after appro
 - File naming: keep `config.toml` keys stable where possible; new keys with labels,
   categories, ranges, descriptions as existing.
 
+### 6.6 M3 implementation notes [observed]
+
+- **Stance machine (`core/src/stance.rs`).** A pose runs 0 (stand) through 1
+  (crouch) to 2 (prone), moving at most one stance per `STEP_SECONDS = 0.35 s`, so
+  standing up from prone passes through a crouch. `weights(pose)` gives the two
+  stances either side of the pose (sum 1); `want()` picks the target: the prone
+  toggle wins over the game's Sneak, in the air and water the game's stance wins (a
+  jump from prone lands back in it), and a stance the bank cannot pose falls back to
+  the next one down. `Support` is built from graph readiness plus matching clips
+  (an aimed/ready style can have no plain loops but still have stance clips).
+- **Simulation (`core/src/sim.rs`).** The old `crouch` float is now `stance` (same
+  blob slot and `BYTES = 48`, so old state blobs read back); `step`/`hold` take a
+  `bank::Stance` and `stance_weights()`/`current_stance()` read the pose. A get-up
+  now ends crouched when the actor was crouched or prone (`fall::rise_end`).
+- **Mod (`src/lib.rs`).** Three graphs blend triangulary at the pose
+  (`stance_blend`; a graph missing for a stance it passes through is skipped).
+  `Ahead { crouch, prone }` and the matching style come from the wanted stance.
+  The prone key is registered as the `prone` action (`KeyZ` by default; adds the
+  `input.bind` permission) and toggles a player-only prone state, third person only:
+  first person, death, ragdoll and suspension clear it, and a bank with no prone
+  clips ignores it with a one-time log. Slides, crossings, idle breaks and standing
+  reactions stay standing/crouch-only (`low` gates them); a slide's crouch and a
+  get-up's end use the target stance. `Pending.crouched` (the GASP look offsets) is
+  set for a crouch or a prone body until M4 adds prone look poses.
+- **Stealth profile (`core/src/stealth.rs`).** `speed_cap(stance, crouch, prone)`
+  caps the wanted velocity at `crouch_speed` (160 units/s) and `prone_speed` (80)
+  while `stealth_speeds` is on. `noise(pose, speed, scale, sprint)` and
+  `visibility(pose)` give 15 % / 35 % for prone and 45 % / 65 % for crouch of
+  standing, noise easing from a stance's at-rest value to all of it at `LOUD_PACE`
+  and a sprint a quarter louder. The debug line reports both; there is no AI
+  perception hook in API 0.4 yet, so they are informational until M6 (or engine
+  perception).
+- **Settings (`config.toml`).** New `[prone]` (default on), `[stealth_speeds]`
+  (default on), `[crouch_speed]` (160) and `[prone_speed]` (80) keys with labels,
+  categories and descriptions; the first settings read logs the stance key and the
+  caps.
+- **Known limits.** The engine capsule and view stay standing height while prone
+  (third person only, movement capped), so the body crawls under a standing capsule
+  until the engine has a prone state (M7). Aimed stand/crouch locomotion still
+  matches turning arcs (M2 note), and `Ready` (weapon drawn, not aiming) has only a
+  prone idle and rolls in MGSV, so a ready crawl falls back to those until M4 aim/arm
+  layers let the body use the unarmed crawl; no MGSV bank was committed. The stance
+  work is exercised by unit tests only until in-engine testing is allowed.
+
 ---
 
 ## 7. API and engine-side plan (deferred, no drafts until manual test)
@@ -481,10 +528,11 @@ with current API 0.4; **[engine-needed]** requires later engine work after appro
 ### 7.1 Mod-side changes allowed now
 
 - Extend bank format/profile/clip list, matching features and style/stance enums.
-- Add new `core` modules: `stance.rs` (stand/crouch/prone/crawl state), `stealth.rs`
-  (movement profile/noise/visibility intent), `combat.rs` (CQC/hold-up/melee intent and
-  clip selection), `layer.rs` (upper-body handling layers), extend `traverse.rs` for
-  dive/roll/ladders/pipes; extend `src/lib.rs` orchestration and `config.toml`.
+- Core modules: `stance.rs` (stand/crouch/prone pose and weights) and `stealth.rs`
+  (speed caps, noise/visibility) are in place (M3); `combat.rs` (CQC/hold-up/melee
+  intent and clip selection), `layer.rs` (upper-body handling layers) and extended
+  `traverse.rs` for dive/roll/ladders/pipes are still to come; `src/lib.rs`
+  orchestration and `config.toml` grow with them.
 - Use existing API 0.4 capabilities as far as possible and degrade gracefully when an
   engine primitive is absent (feature flags/capability checks, log once).
 
@@ -546,7 +594,7 @@ docs/mgs-motion-design.md this living design
 | **M0. Branch & design** | `MGS_Motion` branch, this document, lookup review | Done (this commit) |
 | **M1. Retarget spike** | `profiles/mgs5-snake.toml`; bake tool reads MGSV `archive/index_name.glb`; `clips-mgs-spike.toml` (25 clips: stand/crouch/prone idles, walk/run/crouch-run loops, crawl, turns/transitions, aimed prone loops, jump/landing, rolls, ladder, climb) | Bake report passes: 25 clips, 412 KiB, matching 527 frames from 14 clips; slide median 11.7 cm/s (worst 19.4), root speed error median 10.5% (worst 17.1%); crawl falls back to root speed 1.35 m/s. `preview`/contact sheet and target-skeleton check still pending a skeleton JSON |
 | **M2. Locomotion bank** | Curated `clips-mgs-matching.toml` (380 clips: stand/crouch/prone, unarmed/ready/aimed, starts/stops/turns/pivots/loops, jumps); bank v5 prone stance; 30-feature styles/prone matching; 3 mod graphs + MGS style selection | Bake report passes locally (4,609 KiB, 4,242 matching frames from 179 clips, no warnings; slide median 7.8 cm/s, root median 7.5 %; two noted worst-case spikes). Unit tests/clippy pass. In-engine smoke scenarios (inertia, wall, air, crowd), frame budget and bank load checks deferred until manual engine testing is allowed |
-| **M3. Stances & stealth movement** | Stand/crouch/prone state machine, transitions, speeds, stealth movement profile, settings | Unit tests for stance transitions; in-game movement and stance smoke; manual feel check |
+| **M3. Stances & stealth movement** | Continuous stand/crouch/prone pose machine (`core/src/stance.rs`), stealth profile (`core/src/stealth.rs`), third-person prone key (input action), triangular 3-graph blending, stance speed caps, noise/visibility debug notes and settings | Unit tests for pose weights/transitions, prone fallback and stealth noise/visibility/caps; workspace tests and clippy pass. In-game movement/stance smoke and manual feel check deferred until engine testing is allowed |
 | **M4. Combat clips** | MGSV hit reactions/deaths/get-ups; CQC melee clip playback; weapon-ready/aimed styles; optional MGSV upper-body layers | Existing flinch/stumble/fall/balance/death smokes pass with MGSV clips; CQC/aim tests; manual visual check |
 | **M5. Traversal** | MGSV jump/fall/land, dive/roll, hurdle/vault/mantle; ladder/pipe if engine primitive available (else staged behind capability flag) | Traverse/hard-landing/slide smokes adapted; raycast/geometry tests; manual in-game check |
 | **M6. Stealth gameplay hooks** | Noise/visibility intent, hold-up/CQC/carry state where possible with API 0.4; graceful fallbacks | Unit tests + in-game interaction tests; log assertions |
@@ -618,3 +666,16 @@ docs/mgs-motion-design.md this living design
   uncommitted); updated README bank version/stance notes. Workspace tests and clippy
   pass. Prone remains engine-side and `Ahead.prone = false` until M3; engine repo
   untouched, no PR/draft.
+- 2026-12-16 (M3): added `core/src/stance.rs` (continuous 0..2 pose, 0.35 s per
+  stance, triangular weights, target selection and bank fallback) and
+  `core/src/stealth.rs` (stance speed caps, noise/visibility profile); changed
+  `Sim::crouch` to a continuous `Sim::stance` with the same 48-byte blob, and
+  `step`/`hold` to take `bank::Stance`; wired three-graph triangular blending,
+  `Ahead.prone`/`crouch` from the wanted stance, the `prone` input action (KeyZ),
+  third-person prone toggling, stance speed caps, `low` gates for slides,
+  crossings, idle breaks and standing reactions, stance-aware get-up ends and
+  debug noise/visibility notes in `src/lib.rs`; added `input.bind` to
+  `codemod.toml`; added `[prone]`, `[stealth_speeds]`, `[crouch_speed]` and
+  `[prone_speed]` settings; updated README and this document (§6.6, §6.1/6.2,
+  §7.1, §9). Workspace tests (12 bake + 133 core) and clippy pass. No game
+  data/bank committed, no engine edits, no PR/draft.

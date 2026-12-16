@@ -97,7 +97,7 @@ allowed to use in a mod: see the doc's §3 for which sources are fine.
   - A better match starts playing from that frame. The difference from the old
     pose decays away (inertialization), so a switch does not pop.
   - So starts, stops, pivots, turns while moving and turns on the spot play
-    when the wish calls for them, standing and crouched.
+    when the wish calls for them, standing, crouched or prone.
   - The body turns as the playing clip's root turns, held near the simulation's
     yaw. The capsule follows the simulation, and at low speed partly the clip:
     under 220 units/s the clip's own root carries up to 80 % of the move, so the
@@ -137,8 +137,8 @@ allowed to use in a mod: see the doc's §3 for which sources are fine.
 - **Blend (the fallback, for clips without root motion).** One shared step phase
   keeps all loops in step. The loops in use are:
   - the idle;
-  - walk, run and sprint loops in up to 8 directions, or the crouched set while
-    sneaking.
+  - walk, run and sprint loops in up to 8 directions, or the crouched or prone
+    set while low.
   - The direction picks the two nearest loops, and the speed blends between
     gaits. A slow walk plays the walk loop slower rather than mixing in the
     idle.
@@ -159,8 +159,9 @@ allowed to use in a mod: see the doc's §3 for which sources are fine.
     back when braking, and into the inside of a turn. The lean is a share of the
     balancing angle, up to 11 degrees forward or back and 13 to the side. It
     grows up the spine: a quarter at the pelvis and all of it at the chest.
-  - Standing and crouching blend over 0.35 s. Both stances' loops are sampled at
-    the same step phase and mixed.
+  - Standing, crouching and prone blend over 0.35 s per stance: the two stances
+    either side of the pose are sampled at the same step phase and mixed, so
+    standing up from prone passes through a crouch.
   - When something stops the capsule (a wall, a rock), the pose step reports how
     far it really moved. The next frame's velocity drops to that, so the body
     stops or slides along the wall with the capsule instead of running in place
@@ -169,6 +170,15 @@ allowed to use in a mod: see the doc's §3 for which sources are fine.
     movement, so nothing lags there; in the air the game moves the capsule.
   - The log sums up each speed change, turn and stance change, for example
     `speed 1 to 338 units/s over 0.74 s, leaning up to 10.3 degrees forward`.
+- **Stances and stealth.** The game's Sneak control crouches the body, and a
+  prone key (`Z` by default, rebindable in the game's controls) toggles the
+  crawl in third person. The pose moves one stance at a time over 0.35 s, so a
+  get-up from prone rises through a crouch. While `stealth_speeds` is on, a
+  crouch moves no faster than `crouch_speed` (160 units/s) and a crawl no faster
+  than `prone_speed` (80); `prone` turns the key off. Each person's debug line
+  gives its movement noise and how easily it is seen: a crawl 15 % as loud and
+  35 % as visible as standing, a crouch 45 % and 65 %. Prone stays third person
+  until the engine has a prone capsule; first person and water stand.
 - **Foot IK.** Each frame, one ray goes down under each ankle from where the
   clip puts it, and finds the ground there.
   - Each ankle is moved by the height of that ground against the ground under
