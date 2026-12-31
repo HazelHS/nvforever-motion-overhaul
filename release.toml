@@ -1,0 +1,24 @@
+# Release metadata used by scripts/package_release.py to build
+# codemods-index.json and codemods-extras.json for NVForever Launcher.
+
+changelog = "Initial NVForever Launcher catalog release with license-free SOMA + CC0 UAL 2 motion-matching locomotion, parkour (vaults, mantles, slide, roll), and armed combat."
+
+# Up to 5 canonical launcher tags:
+# Visuals, Animation, Audio, Interface, Gameplay, Combat, Companions, Quests, World, Vehicles, Tools
+tags = ["Animation", "Visuals", "Gameplay"]
+
+# Optional preview image (PNG or JPEG, <= 512 KiB, <= 4096 px per side, <= 8 MP).
+# Uncomment and point to a repo-relative file to publish a card/detail image alongside the release ZIP.
+# picture = "docs/preview.png"
+
+# Optional per-permission explanations shown in Launcher Details and the Turn-on prompt (<= 200 chars each).
+[permission_reasons]
+"anim.pose" = "Applies motion-matched locomotion, parkour, recoil, flinch, and upper-body aim poses to the player and nearby NPCs."
+"anim.movement" = "Drives grounded root-motion velocity for smooth inertia and 3D pass-through displacement for vaults, hurdles, and mantles."
+"anim.assets" = "Loads the bundled locomotion.nvmb clip bank from the mod package."
+"game.read" = "Reads actor stance, weapon state, and terrain/obstacle raycasts for foot IK, slides, and traversal."
+"config" = "Reads user tuning options from config.toml and in-game Native MCM / Code Mods settings."
+"events" = "Listens for combat hits, weapon fire, and actor state changes to trigger recoil, flinch, stumbles, and falls."
+"audio.play" = "Plays optional movement sound effects such as the sprint slide sound."
+"physics.rig" = "Drives physical limb hit reactions and leg-cripple fall/get-up responses on living actors."
+"debug.draw" = "Draws optional development-only motion paths and clip labels when --codemod-dev and debug_overlay are enabled."

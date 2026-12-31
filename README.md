@@ -7,24 +7,30 @@ skeleton while the game runs. The design is in
 [docs/anim-overhaul-mod.md](docs/anim-overhaul-mod.md);
 this is its milestone A (§14).
 
-**Needs** NVForever with code-mod API 0.4, its physical rigs and its tooling
-(LootJunkieAzza/NVForever#7968, #7969 and #7970, merged into main on
-2026-12-14): a build of main from then on, or the first release after it. An
-older build cannot load this mod.
+**Needs** NVForever `v0.10.0`+ (`v0.10.2` or latest nightly) with code-mod
+API 0.4, its physical rigs and its tooling (`#7968`, `#7969`, `#7970`, merged
+2026-12-14). An older build cannot load this mod.
 
-**Left out while the upstream API is reviewed.** The camera's shoulder switch,
-lags, aiming zoom and dot crosshair (`movement-control.set-camera`), the
-controller's sprint toggle (`set-sprint`), the sling holster (`set-holster`)
-and the free camera turn (`set-turn`) were taken out of the API in review; they
-are to come back as the engine's own settings
-([docs/engine-features-proposal.md](docs/engine-features-proposal.md)). Until then use the engine's
-Settings › Gameplay › Camera rows (Detached third-person camera, 360 with the
-weapon out), and for the sprint toggle the Sprint mode row upstream's #7807
-adds. Batched rays (`spatial-batch`) went too: the mod casts its rays one
-at a time with `spatial-query.raycast` until 0.3.1's `raycast-batch` (#7510)
-lands. Co-op motion waits for the co-op feature negotiation (#7719). The
-settings' names and groups (`label`, `category` in `config.toml`) are not read
-upstream yet: the Code Mods tab lists the settings by key until they are.
+**Install via NVForever Launcher (once a GitHub Release is published).** Open
+**NVForever Launcher → Code Mods → Manage Sources → Add Source** and paste
+`HazelHS/nvforever-motion-overhaul`, then install **Motion Overhaul** from
+**Browse**. See [docs/RELEASING.md](docs/RELEASING.md) for the release
+packaging workflow (`scripts/package_release.py`) and an overview of the new
+NVForever `0.4` / `0.4.1` APIs and open PR `#9921`.
+
+**Upstream API status.** Several items originally left out during API 0.4 review
+have since landed upstream in `v0.10.2` and recent nightlies:
+- `config.toml` `label` and `category` metadata are now parsed upstream and
+  shown cleanly in Native MCM (`[UI] NativeMCM=1` in `NVForever.ini`, or
+  `NVF_PLAY_NATIVE_MCM=1`, then **Pause → Mods**).
+- Batched raycasts (`spatial-query-ext::raycast-batch`, up to 64 rays/call) and
+  host-side `motion-kernels` nearest-neighbor search are live in API `0.4`.
+- Camera/sprint/first-person body hooks and whole-player collided 3D movement
+  (`claim-full-movement`) are currently in review upstream in PR `#9921`
+  (picking up `#8642` + `#9760`); see [docs/RELEASING.md](docs/RELEASING.md#3-new-nvforever-apis-available-for-motion-overhaul)
+  and [docs/engine-features-proposal.md](docs/engine-features-proposal.md). Until
+  that merges, use Settings › Gameplay › Camera (Detached third-person camera,
+  360 with the weapon out) and Sprint mode.
 
 **No animation ships with this folder.** You bake a clip bank from glTF clips
 on your own machine, and the bank stays on that machine. `.gitignore` keeps
@@ -33,6 +39,10 @@ allowed to use in a mod: see the doc's §3 for which sources are fine.
 
 ## Design docs
 
+- [docs/RELEASING.md](docs/RELEASING.md): how to package and publish
+  NVForever Launcher catalog releases (`codemods-index.json` +
+  `codemods-extras.json` + `SHA256SUMS.txt`), plus a guide to new API `0.4` /
+  `0.4.1` and PR `#9921` capabilities.
 - [docs/anim-overhaul-mod.md](docs/anim-overhaul-mod.md): the mod's design, its
   milestones and what was built.
 - [docs/code-mods-0.4-animation.md](docs/code-mods-0.4-animation.md): the engine
@@ -57,6 +67,7 @@ allowed to use in a mod: see the doc's §3 for which sources are fine.
 | `profiles/` | Retarget profiles (`ue5-mannequin.toml` and the license-free `soma.toml` SOMA skeleton mapping). |
 | `clips-locomotion.toml`, `clips-mega-soma.toml` | Clip manifests (`clips-mega-soma.toml` lists the 958-clip SOMA + CC0 UAL 2 bank). |
 | `tools/soma/` | Reproducible Python scripts to generate, calibrate, validate, and export the SOMA `.glb` clip bank. |
+| `source.toml`, `release.toml`, `scripts/package_release.py` | NVForever Launcher Code Mod catalog metadata and deterministic release packager (`codemods-index.json`, `codemods-extras.json`, `SHA256SUMS.txt`). |
 | `LICENSES-AND-CREDITS.md` | Full source provenance and license attribution for the SOMA, Quaternius UAL 1/2, and 100STYLE assets. |
 
 ## How it works
