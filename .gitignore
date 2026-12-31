@@ -4,6 +4,7 @@
 /package/clips/
 /target/
 /bake/target/
+/dist/
 mod.wasm
 # Sounds (the slide's, assets/audio/slide.wav) are added on your own machine.
 /assets/audio/

@@ -29,6 +29,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Tests (motion-core, motion-bake)
         run: cargo test --workspace --locked
+      - name: Tests (release catalog packager)
+        run: python3 -m unittest discover -s scripts -p 'test_*.py'
       - name: Clippy (native, all targets)
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Clippy (the mod, wasm32-wasip2)
