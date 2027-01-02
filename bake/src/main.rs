@@ -314,7 +314,7 @@ fn foot_slide(low: &[Vec<(V3, bool)>; 2], contact: &[Vec<bool>], root: &[[f32; 3
             }
         }
     }
-    (frames > 0).then(|| moved / (frames as f32 / RATE) * 100.0)
+    (frames > 0).then_some(moved / (frames as f32 / RATE) * 100.0)
 }
 
 fn bake_clip(

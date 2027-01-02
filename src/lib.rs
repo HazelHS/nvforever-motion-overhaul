@@ -42,7 +42,7 @@ use nvforever_codemod::v02::spatial_query;
 use nvforever_codemod::{actors, events, refs, Event};
 use nvforever_codemod::export_codemod_v04;
 use nvforever_codemod::log::{self, Level};
-use nvforever_codemod::types::{Quat, Vec3};
+use nvforever_codemod::types::{ErrorCode, Quat, Vec3};
 use nvforever_codemod::v04::{
     anim_assets, motion_debug, motion_types, movement_control, physical_rig, pose_control, ActionFlags, BodyMode,
     MotorTarget, Rgba, ActorFrameIn, ActorPost, AnimEvent, BonePose, ClaimBones, ClaimSpec, CodeModV04, FrameFlags,
@@ -2068,7 +2068,7 @@ fn react_step(
                 let way = way.normalized().unwrap_or(V3 { x: 0.0, y: 0.0, z: 0.0 });
                 let push = push * share;
                 let modes: Vec<(u16, BodyMode)> = bodies.iter().map(|&b| (b, BodyMode::Powered)).collect();
-                let _ = physical_rig::set_modes(actor, &modes);
+                set_modes(actor, &modes);
                 let _ = physical_rig::impulse_at(
                     actor,
                     near,
@@ -2114,7 +2114,7 @@ fn react_step(
                     max_torque: 1.0e9,
                 })
                 .collect();
-            let _ = physical_rig::set_targets(actor, &targets);
+            set_targets(actor, &targets);
             if let (Some((body, root, from)), Ok(states)) = (r.watch, physical_rig::body_states(actor)) {
                 let at = |i: u16| states.iter().find(|s| s.body == i).map(|s| V3 { x: s.pos.x, y: s.pos.y, z: s.pos.z });
                 if let (Some(b), Some(o)) = (at(body), at(root)) {
@@ -2141,7 +2141,7 @@ fn react_step(
                 ));
             }
             let modes: Vec<(u16, BodyMode)> = r.bodies.iter().map(|&b| (b, BodyMode::Kinematic)).collect();
-            let _ = physical_rig::set_modes(actor, &modes);
+            set_modes(actor, &modes);
             reacts.remove(&actor);
         }
     }
@@ -2210,10 +2210,44 @@ fn body_named(map: &RigMap, names: &[&str]) -> Option<u16> {
     names.iter().find_map(|n| map.names.iter().position(|b| b == n)).and_then(|i| u16::try_from(i).ok())
 }
 
+/// The commands whose body the engine has built (`built`, its bodies' states).
+fn on_built<T: Clone>(commands: &[T], body: impl Fn(&T) -> u16, built: &[u16]) -> Vec<T> {
+    commands.iter().filter(|c| built.contains(&body(c))).cloned().collect()
+}
+
+/// Sends a list of rig commands. NVForever refuses a whole list naming a body it
+/// has not built (#10918: a shape that failed leaves a hole), so on that
+/// answer the rest of the list is sent again without it.
+fn send_built<T: Clone>(
+    actor: u32,
+    commands: &[T],
+    body: impl Fn(&T) -> u16,
+    send: impl Fn(&[T]) -> Result<(), nvforever_codemod::types::Error>,
+) {
+    let Err(e) = send(commands) else { return };
+    if e.code != ErrorCode::NotFound {
+        return;
+    }
+    let Ok(states) = physical_rig::body_states(actor) else { return };
+    let built: Vec<u16> = states.iter().map(|s| s.body).collect();
+    let rest = on_built(commands, body, &built);
+    if !rest.is_empty() && rest.len() < commands.len() {
+        let _ = send(&rest);
+    }
+}
+
+fn set_modes(actor: u32, modes: &[(u16, BodyMode)]) {
+    send_built(actor, modes, |m| m.0, |m| physical_rig::set_modes(actor, m));
+}
+
+fn set_targets(actor: u32, targets: &[MotorTarget]) {
+    send_built(actor, targets, |t| t.body, |t| physical_rig::set_targets(actor, t));
+}
+
 /// Every body of a rig in one mode.
 fn set_all(actor: u32, bodies: u16, mode: BodyMode) {
     let modes: Vec<(u16, BodyMode)> = (0..bodies).map(|b| (b, mode)).collect();
-    let _ = physical_rig::set_modes(actor, &modes);
+    set_modes(actor, &modes);
 }
 
 /// Fells an actor: its whole rig goes limp, pushed at the struck body the
@@ -2355,7 +2389,7 @@ fn fall_reach(f: &mut Fall, actor: u32, bank: &Bank, target: &Target, map: &RigM
             Some(MotorTarget { body: u16::try_from(b).ok()?, rot: quat(rel), stiffness: k, damping: react::damping(k), max_torque: 1.0e9 })
         })
         .collect();
-    let _ = physical_rig::set_targets(actor, &targets);
+    set_targets(actor, &targets);
     let most = if ways[0].1 >= ways[1].1 { ways[0].0 } else { ways[1].0 };
     (f.reached != Some(most)).then(|| {
         f.reached = Some(most);
@@ -2385,7 +2419,7 @@ fn fall_rest(actor: u32, bank: &Bank, target: &Target, map: &RigMap, clip: u32) 
         })
         .collect();
     let n = targets.len();
-    let _ = physical_rig::set_targets(actor, &targets);
+    set_targets(actor, &targets);
     n
 }
 
@@ -2438,7 +2472,7 @@ fn death_step(d: &Dying, actor: u32, bank: &Bank, target: &Target, map: &RigMap)
             Some(MotorTarget { body: u16::try_from(b).ok()?, rot: quat(rel), stiffness: k, damping: react::damping(k), max_torque: 1.0e9 })
         })
         .collect();
-    let _ = physical_rig::set_targets(actor, &targets);
+    set_targets(actor, &targets);
 }
 
 /// A fallen body's frame: once it lies still, the get-up clip for the way
@@ -5442,7 +5476,7 @@ impl CodeModV04 for MotionOverhaul {
             motion.react_missed.remove(&actor);
             if let Some(r) = motion.reacts.remove(&actor) {
                 let modes: Vec<(u16, BodyMode)> = r.bodies.iter().map(|&b| (b, BodyMode::Kinematic)).collect();
-                let _ = physical_rig::set_modes(actor, &modes);
+                set_modes(actor, &modes);
                 info(&format!("motion-overhaul: {actor:08X}: not posed now, its loosened bodies are held by the pose again"));
             }
         }
@@ -6231,4 +6265,17 @@ pub(crate) fn test_human() -> (Target, Vec<(Q, V3)>) {
         kick: None,
     };
     (target, rest)
+}
+
+#[cfg(test)]
+mod rig_tests {
+    use super::*;
+
+    #[test]
+    fn a_rig_command_list_keeps_only_the_bodies_the_engine_built() {
+        let modes: Vec<(u16, BodyMode)> = (0..4).map(|b| (b, BodyMode::Limp)).collect();
+        let sent = on_built(&modes, |m| m.0, &[0, 1, 3]);
+        assert_eq!(sent.iter().map(|m| m.0).collect::<Vec<_>>(), [0, 1, 3]);
+        assert!(on_built(&modes, |m| m.0, &[]).is_empty());
+    }
 }
