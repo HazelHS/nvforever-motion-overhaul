@@ -378,11 +378,14 @@ impl Rig {
                 continue;
             }
             let target = world_pose[c].1 + v3(0.0, 0.0, lift);
-            let (ga, gb) = two_bone(
+            let (fwd_3d, up_3d) = self.leg_anatomical_frame(&world_pose, a, c, right);
+            let (ga, gb) = two_bone_leg_oriented(
                 [world_pose[a].1, world_pose[b].1, world_pose[c].1],
                 target,
                 (world_pose[a].0, world_pose[b].0),
-                right,
+                fwd_3d,
+                up_3d,
+                12.0,
             );
             let parent = usize::try_from(self.parents[a]).ok().filter(|&p| p < n);
             let pr = parent.map_or(Q::IDENTITY, |p| world_pose[p].0);
@@ -431,25 +434,49 @@ impl Rig {
     /// (two-bone IK about the model's right, as [`Rig::pose_grounded`]).
     /// Whether any leg moved.
     pub fn place_ankles(&self, local: &mut [Pose], targets: [Option<V3>; 2], right: V3) -> bool {
+        self.place_ankles_follow(local, targets, right, 1.0)
+    }
+
+    /// Like [`Rig::place_ankles`], blending the ankle's local rotation between
+    /// preserving the clip's local ankle (`0.0`) and holding world foot orientation (`1.0`).
+    pub fn place_ankles_follow(
+        &self,
+        local: &mut [Pose],
+        targets: [Option<V3>; 2],
+        right: V3,
+        keep_world_foot: f32,
+    ) -> bool {
         let world_pose = self.world_pose(local);
         let n = self.rest.len();
+        let keep = keep_world_foot.clamp(0.0, 1.0);
         let mut changed = false;
         for (leg, target) in self.legs.iter().zip(targets) {
             let (Some([a, b, c]), Some(target)) = (*leg, target) else { continue };
-            if (world_pose[c].1 - target).length() < 0.01 {
+            let (fwd_3d, up_3d) = self.leg_anatomical_frame(&world_pose, a, c, right);
+            let at_target = (world_pose[c].1 - target).length() < 0.01;
+            if at_target && leg_pose_valid_oriented(
+                [world_pose[a].1, world_pose[b].1, world_pose[c].1],
+                fwd_3d,
+                up_3d,
+                12.0,
+            ) {
                 continue;
             }
-            let (ga, gb) = two_bone(
+            let (ga, gb) = two_bone_leg_oriented(
                 [world_pose[a].1, world_pose[b].1, world_pose[c].1],
                 target,
                 (world_pose[a].0, world_pose[b].0),
-                right,
+                fwd_3d,
+                up_3d,
+                12.0,
             );
             let parent = usize::try_from(self.parents[a]).ok().filter(|&p| p < n);
             let pr = parent.map_or(Q::IDENTITY, |p| world_pose[p].0);
+            let foot_local_before = local[c].0;
+            let foot_world_kept = (gb.conj() * world_pose[c].0).normalized();
             local[a].0 = (pr.conj() * ga).normalized();
             local[b].0 = (ga.conj() * gb).normalized();
-            local[c].0 = (gb.conj() * world_pose[c].0).normalized();
+            local[c].0 = foot_local_before.nlerp(foot_world_kept, keep).normalized();
             changed = true;
         }
         changed
@@ -457,6 +484,63 @@ impl Rig {
 
     /// The model's right for a pose turned by `yaw` (the simulation's lag,
     /// [`Adjust::yaw`]): the knees' bend hint.
+    /// Forward-anchored leg bend reference in model space: blends pelvis forward
+    /// and foot forward (falling back to `UP x right`), so leg IK never uses an
+    /// inverted bend plane during turn-in-place or vault sweeps.
+    /// 3D anatomical `(forward, up)` reference frame from the pelvis (blended
+    /// with flat foot forward when upright), so horizontal/inverted poses
+    /// (rolls, slides, vaults, mantles) and backward-lifted sprint heels never
+    /// fight world gravity.
+    pub fn leg_anatomical_frame(&self, world_pose: &[Pose], hip: usize, foot: usize, right: V3) -> (V3, V3) {
+        let world_up = v3(0.0, 0.0, 1.0);
+        let rest_fwd = self.frame.rotate(v3(0.0, 1.0, 0.0));
+        let body_fwd = world_up.cross(right).normalized().unwrap_or(rest_fwd);
+        let rot_vec = |b: usize, v: V3| -> Option<V3> {
+            let cur = world_pose.get(b)?.0;
+            let rw = self.rest_world.get(b)?.0;
+            (cur * rw.conj()).rotate(v).normalized()
+        };
+        let pel = self.hips.or_else(|| self.parent(hip));
+        let p_fwd = pel.and_then(|b| rot_vec(b, rest_fwd)).unwrap_or(body_fwd);
+        let p_up = pel.and_then(|b| rot_vec(b, world_up)).unwrap_or(world_up);
+        if p_up.z > 0.65 {
+            let p_flat = v3(p_fwd.x, p_fwd.y, 0.0).normalized().unwrap_or(body_fwd);
+            let f_flat = rot_vec(foot, rest_fwd)
+                .and_then(|mut v| {
+                    v.z = 0.0;
+                    v.normalized()
+                })
+                .unwrap_or(p_flat);
+            let blended = (p_fwd * 0.65 + f_flat * 0.35).normalized().unwrap_or(p_fwd);
+            if blended.dot(p_fwd) > 0.25 {
+                return (blended, p_up);
+            }
+        }
+        (p_fwd, p_up)
+    }
+
+    pub fn leg_forward_hint(&self, world_pose: &[Pose], hip: usize, foot: usize, right: V3) -> V3 {
+        let up = v3(0.0, 0.0, 1.0);
+        let rest_fwd = self.frame.rotate(v3(0.0, 1.0, 0.0));
+        let body_fwd = up.cross(right).normalized().unwrap_or(rest_fwd);
+        let flat_fwd = |b: usize| -> Option<V3> {
+            let cur = world_pose.get(b)?.0;
+            let rw = self.rest_world.get(b)?.0;
+            let mut v = (cur * rw.conj()).rotate(rest_fwd);
+            v.z = 0.0;
+            v.normalized()
+        };
+        let pel = self.hips.or_else(|| self.parent(hip));
+        let p_fwd = pel.and_then(flat_fwd).unwrap_or(body_fwd);
+        let f_fwd = flat_fwd(foot).unwrap_or(p_fwd);
+        let blended = (p_fwd * 0.6 + f_fwd * 0.4).normalized().unwrap_or(p_fwd);
+        if blended.dot(p_fwd) > 0.25 {
+            blended
+        } else {
+            p_fwd
+        }
+    }
+
     pub fn right(&self, yaw: f32) -> V3 {
         Q::from_axis_angle(v3(0.0, 0.0, 1.0), yaw).rotate(self.frame.rotate(v3(1.0, 0.0, 0.0)))
     }
@@ -489,6 +573,70 @@ impl Rig {
 
     pub fn rest_world(&self) -> &[(Q, V3)] {
         &self.rest_world
+    }
+
+    pub fn rest(&self) -> &[Pose] {
+        &self.rest
+    }
+
+    /// Correct pure axial femur twist (about hip->knee) after 3D knee/ankle
+    /// placement so the Thigh's anatomical hinge aligns with the actual shin bend
+    /// plane (`valgus <= 14 deg`), with zero change to hip/knee/ankle/foot positions
+    /// or world foot rotation. Only engages when the knee itself bends forward in
+    /// the pelvis anatomical frame (never masks a genuinely backward knee).
+    pub fn align_thigh_hinges(&self, local: &mut [Pose]) {
+        let smooth = |x: f32| {
+            let u = x.clamp(0.0, 1.0);
+            u * u * (3.0 - 2.0 * u)
+        };
+        let n = self.rest.len();
+        let body_right = self.right(0.0);
+        for leg in self.legs.into_iter().flatten() {
+            let [a, b, c] = leg;
+            let w = self.world_pose(local);
+            let (Some(u), Some(v)) = (
+                (w[b].1 - w[a].1).normalized(),
+                (w[c].1 - w[b].1).normalized(),
+            ) else {
+                continue;
+            };
+            let flex_deg = u.dot(v).clamp(-1.0, 1.0).acos().to_degrees();
+            if flex_deg < 10.0 {
+                continue;
+            }
+            let vp = v - u * u.dot(v);
+            let vp_len = vp.length();
+            if vp_len < 0.04 {
+                continue;
+            }
+            let want_fwd = -(vp * (1.0 / vp_len));
+            let (pel_fwd, _) = self.leg_anatomical_frame(&w, a, c, body_right);
+            if want_fwd.dot(pel_fwd) < -0.15 {
+                continue;
+            }
+            let w_flex = smooth((flex_deg - 10.0) / 8.0);
+            if w_flex <= 0.001 {
+                continue;
+            }
+            let cur_fwd = w[a].0.rotate(v3(0.0, 1.0, 0.0));
+            let Some(cur_p) = (cur_fwd - u * cur_fwd.dot(u)).normalized() else {
+                continue;
+            };
+            let sin_a = cur_p.cross(want_fwd).dot(u);
+            let cos_a = cur_p.dot(want_fwd).clamp(-1.0, 1.0);
+            let ang = sin_a.atan2(cos_a);
+            let tol = 14.0_f32.to_radians();
+            if ang.abs() <= tol {
+                continue;
+            }
+            let excess = (ang - ang.signum() * tol) * w_flex;
+            let Some(parent) = usize::try_from(self.parents[a]).ok().filter(|&p| p < n) else {
+                continue;
+            };
+            let new_th = (Q::from_axis_angle(u, excess) * w[a].0).normalized();
+            local[a].0 = (w[parent].0.conj() * new_th).normalized();
+            local[b].0 = (new_th.conj() * w[b].0).normalized();
+        }
     }
 
     /// `b` and every bone under it.
@@ -763,6 +911,157 @@ pub fn two_bone(chain: [V3; 3], target: V3, rots: (Q, Q), bend: V3) -> (Q, Q) {
     )
 }
 
+const LEG_MAX_REACH_RATIO: f32 = 0.992;
+
+fn leg_max_span(lab: f32, lcb: f32, min_flex_deg: f32) -> (f32, f32) {
+    let min_span = (lab - lcb).abs() + 0.01_f32.min((lab + lcb) * 0.25);
+    let flex_span =
+        (lab * lab + lcb * lcb + 2.0 * lab * lcb * min_flex_deg.to_radians().cos()).sqrt();
+    let ratio_span = (lab + lcb) * LEG_MAX_REACH_RATIO;
+    let max_span = flex_span.min(ratio_span).max(min_span);
+    (min_span, max_span)
+}
+
+fn anatomical_leg_pole(ac: V3, fwd_3d: V3, up_3d: V3) -> (V3, V3) {
+    let fwd = fwd_3d.normalized().unwrap_or(v3(0.0, 1.0, 0.0));
+    let up = up_3d.normalized().unwrap_or(v3(0.0, 0.0, 1.0));
+    // Smooth anatomical bias: forward-up when kicking/tucking forward,
+    // forward-down when trailing heel lifts behind hip (never flips up).
+    let s = ac.dot(fwd);
+    let lift_bias = if s >= 0.0 {
+        let u = (s / 0.35).clamp(0.0, 1.0);
+        0.55 * u * u * (3.0 - 2.0 * u)
+    } else {
+        let u = ((-s - 0.10) / 0.35).clamp(0.0, 1.0);
+        -0.65 * u * u * (3.0 - 2.0 * u)
+    };
+    let base = (fwd + up * lift_bias).normalized().unwrap_or(fwd);
+    let fwd_perp = (fwd - ac * fwd.dot(ac))
+        .normalized()
+        .or_else(|| up.cross(ac).normalized())
+        .unwrap_or(fwd);
+    let mut ortho = (base - ac * base.dot(ac))
+        .normalized()
+        .unwrap_or(fwd_perp);
+    // Guard against `+up * lift_bias` tilting ortho behind pelvis forward on high forward-up legs.
+    if ortho.dot(fwd) < fwd_perp.dot(fwd) * 0.55 {
+        ortho = (fwd_perp * 0.78 + ortho * 0.22)
+            .normalized()
+            .unwrap_or(fwd_perp);
+    }
+    (fwd, ortho)
+}
+
+fn leg_pose_valid_oriented(chain: [V3; 3], fwd_3d: V3, up_3d: V3, min_flex_deg: f32) -> bool {
+    let [a, b, c] = chain;
+    let lab = (b - a).length();
+    let lcb = (c - b).length();
+    if lab < 1e-4 || lcb < 1e-4 {
+        return true;
+    }
+    let (_, max_span) = leg_max_span(lab, lcb, min_flex_deg);
+    let ac_vec = c - a;
+    if ac_vec.length() > max_span + 1e-3 {
+        return false;
+    }
+    let (Some(ac), Some(ab)) = (ac_vec.normalized(), (b - a).normalized()) else {
+        return true;
+    };
+    let (fwd, ortho) = anatomical_leg_pole(ac, fwd_3d, up_3d);
+    let Some(raw_pole) = (ab - ac * ab.dot(ac)).normalized() else {
+        return false;
+    };
+    let upright = ac.dot(up_3d) < -0.45;
+    let min_dot = if upright { 0.45 } else { 0.30 };
+    raw_pole.dot(ortho) > min_dot && (ac.dot(fwd) >= -0.2 || raw_pole.dot(ortho) > 0.30)
+}
+
+
+
+/// Leg-safe two-bone solver: enforces `reach <= 0.992 * (upper + lower)` and
+/// `>= min_flex_deg` knee flexion, keeps the knee bend pole anatomically
+/// forward in the pelvis frame, and swivels the chain into the solved plane
+/// before bending so the target is always reached cleanly.
+pub fn two_bone_leg_oriented(
+    chain: [V3; 3],
+    target: V3,
+    rots: (Q, Q),
+    fwd_3d: V3,
+    up_3d: V3,
+    min_flex_deg: f32,
+) -> (Q, Q) {
+    let [a, b, c] = chain;
+    let (ga, gb) = rots;
+    let acos = |x: f32| x.clamp(-1.0, 1.0).acos();
+    let lab = (b - a).length();
+    let lcb = (c - b).length();
+    if lab < 1e-4 || lcb < 1e-4 {
+        return rots;
+    }
+    let (min_span, max_span) = leg_max_span(lab, lcb, min_flex_deg);
+    let diff = target - a;
+    let lat = diff.length().clamp(min_span, max_span);
+    let clamped = match diff.normalized() {
+        Some(dir) => a + dir * lat,
+        None => target,
+    };
+    let (Some(ac), Some(ab), Some(bc)) = (
+        (c - a).normalized(),
+        (b - a).normalized(),
+        (c - b).normalized(),
+    ) else {
+        return rots;
+    };
+    let (_fwd, ortho) = anatomical_leg_pole(ac, fwd_3d, up_3d);
+    let raw_pole = (ab - ac * ab.dot(ac)).normalized();
+    let upright = ac.dot(up_3d) < -0.45;
+    let knee_pole = match raw_pole {
+        Some(kp) if kp.dot(ortho) > if upright { 0.65 } else { 0.45 } => kp,
+        Some(kp) if kp.dot(ortho) > 0.0 => kp.lerp(ortho, 0.72).normalized().unwrap_or(ortho),
+        _ => ortho,
+    };
+    let at = (clamped - a).normalized().unwrap_or(ac);
+    let pole_at = (knee_pole - at * knee_pole.dot(at))
+        .normalized()
+        .or_else(|| (ortho - at * ortho.dot(at)).normalized())
+        .unwrap_or(knee_pole);
+    let f = (lat * lat + lab * lab - lcb * lcb) / (2.0 * lat);
+    let h = (lab * lab - f * f).max(0.0).sqrt();
+    let ab_solved = (at * f + pole_at * h).normalized().unwrap_or(at);
+    let bc_solved = (clamped - (a + ab_solved * lab)).normalized().unwrap_or(at);
+    let swing = |from: V3, to: V3| -> Q {
+        if from.dot(to) < -0.999 {
+            let ax = from
+                .cross(pole_at)
+                .normalized()
+                .or_else(|| from.cross(v3(1.0, 0.0, 0.0)).normalized())
+                .unwrap_or(v3(0.0, 0.0, 1.0));
+            Q::from_axis_angle(ax, std::f32::consts::PI)
+        } else {
+            Q::between(from, to)
+        }
+    };
+    let _ = acos;
+    (
+        (swing(ab, ab_solved) * ga).normalized(),
+        (swing(bc, bc_solved) * gb).normalized(),
+    )
+}
+
+pub fn two_bone_leg(
+    chain: [V3; 3],
+    target: V3,
+    rots: (Q, Q),
+    forward: V3,
+    min_flex_deg: f32,
+) -> (Q, Q) {
+    let fwd_flat = v3(forward.x, forward.y, 0.0)
+        .normalized()
+        .or_else(|| forward.normalized())
+        .unwrap_or(v3(0.0, 1.0, 0.0));
+    two_bone_leg_oriented(chain, target, rots, fwd_flat, v3(0.0, 0.0, 1.0), min_flex_deg)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -845,6 +1144,83 @@ mod tests {
             let end = solved_end(chain, target, v3(1.0, 0.0, 0.0));
             assert!(close(end, target), "{end:?} vs {target:?}");
         }
+    }
+
+    #[test]
+    fn two_bone_leg_never_hyperextends_or_inverts_pole() {
+        let check_leg = |chain: [V3; 3], target: V3, fwd: V3, min_deg: f32, label: &str| {
+            let (ga, gb) = two_bone_leg(chain, target, (Q::IDENTITY, Q::IDENTITY), fwd, min_deg);
+            let thigh = ga.rotate(chain[1] - chain[0]);
+            let shin = gb.rotate(chain[2] - chain[1]);
+            let knee = chain[0] + thigh;
+            let ankle = knee + shin;
+            let reach = (ankle - chain[0]).length() / 80.0;
+            let cos_ext = thigh.normalized().unwrap().dot(shin.normalized().unwrap());
+            let flex_deg = cos_ext.clamp(-1.0, 1.0).acos().to_degrees();
+            let mid = (chain[0] + ankle) * 0.5;
+            let fwd_flat = v3(fwd.x, fwd.y, 0.0).normalized().unwrap();
+            assert!(reach <= 0.9921, "{label}: reach={reach}");
+            assert!(flex_deg >= min_deg.max(14.4) - 1e-3, "{label}: flex_deg={flex_deg}");
+            assert!((knee - mid).dot(fwd_flat) > 0.5, "{label}: knee={knee:?} mid={mid:?} fwd={fwd_flat:?}");
+            (knee, ankle)
+        };
+
+        // 1. Straight leg + jump-landing over-extension target: preserves >= 14.5 deg & <= 0.992 reach.
+        check_leg(
+            [v3(0.0, 0.0, 80.0), v3(0.0, 0.0, 40.0), v3(0.0, 0.0, 0.0)],
+            v3(0.0, 0.0, -10.0),
+            v3(0.0, 1.0, 0.0),
+            15.0,
+            "jump_overextend",
+        );
+
+        // 2. Inverted / backward input knee (-Y) recovers strictly forward pole.
+        let (_, ankle2) = check_leg(
+            [v3(0.0, 0.0, 80.0), v3(0.0, -2.0, 40.0), v3(0.0, 0.0, 0.0)],
+            v3(0.0, 0.0, 2.0),
+            v3(0.0, 1.0, 0.0),
+            12.0,
+            "inverted_input",
+        );
+        assert!((ankle2 - v3(0.0, 0.0, 2.0)).length() < 0.05);
+
+        // 3. Rotated-hip Turn-in-Place (TIP) at 75 deg and 165 deg turns: knee stays strictly forward of turned hips.
+        for deg in [75.0_f32, 165.0_f32, -110.0_f32] {
+            let q = Q::from_axis_angle(v3(0.0, 0.0, 1.0), deg.to_radians());
+            let fwd = q.rotate(v3(0.0, 1.0, 0.0));
+            check_leg(
+                [v3(0.0, 0.0, 80.0), v3(0.0, 0.1, 40.0), v3(0.0, 0.0, 0.0)],
+                v3(0.0, 0.0, 0.5),
+                fwd,
+                12.0,
+                &format!("tip_{deg}"),
+            );
+        }
+
+        // 4. Fence-vault sideways-and-up foot tuck (never flips knee backward behind forward line).
+        check_leg(
+            [v3(-20.0, -35.0, 15.0), v3(-10.0, -10.0, 28.0), v3(-16.0, -34.0, 22.0)],
+            v3(-16.0, -34.0, 25.0),
+            v3(0.0, 1.0, 0.0),
+            12.0,
+            "vault_sideways_tuck",
+        );
+
+        // 5. Sprint back-kick with trailing heel lifted behind hip (axis.z >= -0.25 and axis.dot(fwd) < -0.2):
+        // knee must point forward-downward, NEVER flip upward (+Z) behind the hip!
+        let (ga5, gb5) = two_bone_leg_oriented(
+            [v3(0.0, 0.0, 80.0), v3(0.0, -5.0, 42.0), v3(0.0, -58.0, 66.0)],
+            v3(0.0, -58.0, 68.0),
+            (Q::IDENTITY, Q::IDENTITY),
+            v3(0.0, 1.0, 0.0),
+            v3(0.0, 0.0, 1.0),
+            14.5,
+        );
+        let k5 = v3(0.0, 0.0, 80.0) + ga5.rotate(v3(0.0, -5.0, -38.0));
+        let a5 = k5 + gb5.rotate(v3(0.0, -53.0, 24.0));
+        let mid5 = (v3(0.0, 0.0, 80.0) + a5) * 0.5;
+        assert!(k5.z < mid5.z && k5.y > mid5.y, "backward heel flip: k5={k5:?} mid5={mid5:?}");
+        assert!((a5 - v3(0.0, -58.0, 68.0)).length() < 1.0, "a5={a5:?}");
     }
 
     #[test]

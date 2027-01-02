@@ -743,3 +743,12 @@ docs/mgs-motion-design.md this living design
   clippy on native and wasm32-wasip2 pass. MGSV death clip length may exceed the
   engine's 3 s hold; in-engine smoke/manual checks deferred. No game data/bank
   committed, no engine edits, no PR/draft.
+- 2027-01-02: merged `main` (jojokengly's #1 and #10: parkour, directional jumps,
+  sprint drive, pose layers, split banks; NVForever's SDK of 2027-01-02). The
+  player's new upright layers (`src/speed.rs`, `src/layers.rs`) know standing and
+  crouching only, so they ease out by the share of prone and start afresh after a
+  crawl; the sprint and strafe matching skip prone; a CQC clip leaves out the
+  layered melee swing and does not start in a roll. Workspace tests and clippy
+  (native and wasm32-wasip2) pass; the local MGSV bake is unchanged (404 clips,
+  4,242 matching frames from 179). Not run in the game: the layers were tuned on the
+  SOMA bank, so check MGSV's crouch height, arms and stops with them.

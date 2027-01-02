@@ -54,8 +54,10 @@ allowed to use in a mod: see the doc's §3 for which sources are fine.
 | `core/` | `motion-core`: the math, the clip-bank format, the run-time retarget, the locomotion blend and the character simulation. It has no dependencies, and both the mod and the bake tool use it. |
 | `bake/` | `motion-bake`: reads glTF 2.0 clips through a profile and writes the bank. It also reports on a bank and previews it on a skeleton. |
 | `src/` | The mod itself. |
-| `profiles/` | Retarget profiles. `ue5-mannequin.toml` maps the Unreal Engine 5 mannequin skeleton onto the New Vegas human skeleton; `mgs5-snake.toml` maps Metal Gear Solid V's Snake skeleton. |
-| `clips-locomotion.toml` | Which clips go in the bank and what each one is for. It holds names only; the clips themselves are not here. `clips-mgs-spike.toml` and `clips-mgs-matching.toml` are the MGSV lists. |
+| `profiles/` | Retarget profiles. `ue5-mannequin.toml` maps the Unreal Engine 5 mannequin skeleton onto the New Vegas human skeleton; `soma.toml` maps the license-free SOMA skeleton; `mgs5-snake.toml` maps Metal Gear Solid V's Snake skeleton. |
+| `clips-locomotion.toml`, `clips-mega-soma.toml` | Which clips go in the bank and what each one is for. They hold names only; the clips themselves are not here. `clips-mega-soma.toml` lists the 958-clip SOMA + CC0 UAL 2 bank; `clips-mgs-spike.toml` and `clips-mgs-matching.toml` are the MGSV lists. |
+| `tools/soma/` | Reproducible Python scripts to generate, calibrate, validate, and export the SOMA `.glb` clip bank. |
+| `LICENSES-AND-CREDITS.md` | Full source provenance and license attribution for the SOMA, Quaternius UAL 1/2, and 100STYLE assets. |
 
 ## How it works
 
@@ -336,6 +338,45 @@ cargo build --release -p motion-bake
 - **FBX clips.** Convert them to glTF first (`tools/fbx2gltf.py` above).
 - **Other skeletons.** A skeleton other than the UE5 mannequin needs its own
   profile; copy `ue5-mannequin.toml` and change the bone names.
+
+### License-Free SOMA Bank (`profiles/soma.toml`, `clips-mega-soma.toml`)
+
+You can bake the full 958-clip M1–M4 bank (32,514 motion-matching frames across
+773 indexed clips) from license-free sources with zero Epic/GASP or CMU assets.
+See [LICENSES-AND-CREDITS.md](LICENSES-AND-CREDITS.md) for full terms.
+
+- **Upstream sources and versions:**
+  - **NVlabs/motionbricks** (`v0.2.0`, commit `54fc563`, `MotionBricks-SOMA-RP-v1`
+    model under NVIDIA Open Model Agreement; Apache-2.0 code): strictly
+    `PlaybackSource.GENERATED` SOMA poses (never raw evaluation BVHs).
+  - **Quaternius Universal Animation Library 2 Standard** (CC0) supplies
+    the fall loop, mantles and high-fall poses. Phase 4 uses a SOMA roll.
+    The optional UAL 1 roll is outside this manifest.
+
+Run from this repository in the MotionBricks CUDA environment with Warp,
+NumPy and SciPy 1.11 or newer. Put the MotionBricks checkout on `PYTHONPATH`.
+Replace `MB` with that checkout, `UAL2.glb` with the root-motion GLB and
+`CLIPS` with a fresh writable clip directory. Keep the generated GLBs
+for exact rebuilds because fresh model inference can vary.
+
+```sh
+python tools/soma/generate_mega_bank.py --motionbricks-root MB --ual2-glb UAL2.glb --out-dir CLIPS/motionbricks/mega_bank_glbs
+python tools/soma/validate_mega_bank.py --profile profiles/soma.toml --manifest CLIPS/motionbricks/mega-bank-manifest.json --glb-dir CLIPS/motionbricks/mega_bank_glbs
+python tools/soma/calibrate_soma.py --motionbricks-root MB --clip-root CLIPS
+python tools/soma/build_parkour.py --motionbricks-root MB --clip-root CLIPS
+```
+
+The parkour builder exports paired step-overs, running and standard vaults,
+slides and shoulder rolls to `CLIPS/motionbricks/phase4_parkour_glbs`.
+Create `package/clips` and run the following commands. The finishing pass
+expects a fresh, single-file NVMB v4 import. It refines the slide and roll
+recovery curves and separates the right vault legs. Always start from
+`base.nvmb` so the corrections are applied only once.
+
+```sh
+cargo run --release --locked -p motion-bake -- import --profile profiles/soma.toml --clips clips-mega-soma.toml --source CLIPS --out CLIPS/base.nvmb --max-slide 9.99 --max-root-off 4.99
+python tools/soma/finish_parkour.py CLIPS/base.nvmb package/clips/locomotion.nvmb
+```
 
 ### Checking a bank
 
