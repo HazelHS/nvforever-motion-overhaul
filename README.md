@@ -179,6 +179,13 @@ allowed to use in a mod: see the doc's §3 for which sources are fine.
   gives its movement noise and how easily it is seen: a crawl 15 % as loud and
   35 % as visible as standing, a crouch 45 % and 65 %. Prone stays third person
   until the engine has a prone capsule; first person and water stand.
+- **Combat clips.** A hit plays an MGSV damage reaction for the way it came from
+  and the actor's stance (`snapdam_{s,q}_big_idl_*`; short `shock` flinches for
+  light hits), so a crouched body reacts with its crouched clip. A death on the
+  physical rig follows an MGSV death for the stance the body was in, and a
+  fall's get-up uses `snapdam_*_standup`: standing up from a stand, rising into
+  a crouch from a crouch, crawl or prone. `cqc_clips` (off by default) plays
+  MGSV's CQC throw when a melee starts; damage and timing stay the game's.
 - **Foot IK.** Each frame, one ray goes down under each ankle from where the
   clip puts it, and finds the ground there.
   - Each ankle is moved by the height of that ground against the ground under

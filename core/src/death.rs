@@ -51,6 +51,27 @@ pub fn pick(clips: &[Vec<u32>; 4], side: usize, n: usize) -> Option<u32> {
     })
 }
 
+/// Whether `name` is an MGSV death the physical rig can follow: the standing
+/// fall's start (its landing and dying idle are too late to start from) and
+/// the crouched, crawling or prone dying idle. MGSV has one per stance and
+/// none by side, so the caller files it under every side.
+pub fn mgs(name: &str) -> bool {
+    let Some(n) = name.strip_prefix("snapdam_") else { return false };
+    n.ends_with("_die_fall_st") || (n.contains("_die_idl") && !n.starts_with("s_"))
+}
+
+/// A death clip by stance: the row for `stance`, else standing, else any row
+/// with one, and within the row [`pick`]'s side fallback.
+pub fn pick_stance(clips: &[[Vec<u32>; 4]; 3], stance: usize, side: usize, n: usize) -> Option<u32> {
+    let mut rows = vec![stance.min(2)];
+    for s in 0..3 {
+        if !rows.contains(&s) {
+            rows.push(s);
+        }
+    }
+    rows.iter().find_map(|&s| pick(&clips[s], side, n))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -76,5 +97,31 @@ mod tests {
         assert_eq!(pick(&clips, 1, 7), Some(4));
         assert_eq!(pick(&clips, 2, 0), Some(1), "no left death: the front's");
         assert_eq!(pick(&[vec![], vec![], vec![], vec![]], 3, 0), None);
+    }
+
+    #[test]
+    fn mgsv_deaths_are_the_fall_start_and_the_down_stances_dying_idle() {
+        assert!(mgs("snapdam_s_die_fall_st"));
+        assert!(!mgs("snapdam_s_die_fall_lnd"), "the landing alone is no fall");
+        assert!(mgs("snapdam_q_die_idl_l"));
+        assert!(mgs("snapdam_p_die_idl"));
+        assert!(mgs("snapdam_c_die_idl_l"));
+        assert!(!mgs("snapdam_s_die_idl_l"), "a standing body falls first");
+        assert!(!mgs("snapdam_s_down"));
+        assert!(!mgs("MM_Death_Front_02"));
+        assert!(!mgs("snapdam_q_standup"));
+    }
+
+    #[test]
+    fn a_death_clip_is_picked_by_stance_then_from_the_standing_row() {
+        let mut clips: [[Vec<u32>; 4]; 3] = Default::default();
+        clips[1][0] = vec![7];
+        assert_eq!(pick_stance(&clips, 1, 0, 0), Some(7));
+        assert_eq!(pick_stance(&clips, 2, 0, 0), Some(7), "no prone death: the nearest row with one");
+        assert_eq!(pick_stance(&clips, 0, 0, 0), Some(7));
+        clips[0][3] = vec![9];
+        assert_eq!(pick_stance(&clips, 0, 3, 0), Some(9));
+        let empty: [[Vec<u32>; 4]; 3] = Default::default();
+        assert_eq!(pick_stance(&empty, 0, 0, 0), None);
     }
 }

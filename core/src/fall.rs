@@ -146,6 +146,17 @@ impl RiseEnd {
     /// get-up.
     pub fn of_name(name: &str) -> Option<RiseEnd> {
         let n = name.to_ascii_lowercase();
+        // MGSV's `snapdam_{s,q,p,c}_standup`: a standing body rises to stand,
+        // a crouched, crawling or prone one to a crouch.
+        if let Some(rest) = n.strip_prefix("snapdam_") {
+            return rest.ends_with("standup").then(|| {
+                if rest.starts_with("s_") {
+                    RiseEnd::Stand
+                } else {
+                    RiseEnd::Crouch
+                }
+            });
+        }
         if !n.contains("getup") {
             return None;
         }
@@ -369,6 +380,12 @@ mod tests {
         assert_eq!(RiseEnd::of_name("M_Neutral_GetUp_Back"), Some(RiseEnd::Stand));
         assert_eq!(RiseEnd::of_name("M_ragdoll_getup_roll_R"), Some(RiseEnd::Stand));
         assert_eq!(RiseEnd::of_name("M_ragdoll_reach_left"), None);
+        assert_eq!(RiseEnd::of_name("snapdam_s_standup"), Some(RiseEnd::Stand));
+        assert_eq!(RiseEnd::of_name("snapdam_q_standup"), Some(RiseEnd::Crouch));
+        assert_eq!(RiseEnd::of_name("snapdam_p_standup"), Some(RiseEnd::Crouch));
+        assert_eq!(RiseEnd::of_name("snapdam_c_standup"), Some(RiseEnd::Crouch));
+        assert_eq!(RiseEnd::of_name("snapdam_s_down"), None);
+        assert_eq!(RiseEnd::of_name("snapdam_s_slp_2c"), None);
     }
 
     #[test]

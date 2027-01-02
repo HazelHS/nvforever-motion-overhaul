@@ -446,13 +446,13 @@ with current API 0.4; **[engine-needed]** requires later engine work after appro
 
 | MGSV behaviour | Mod design | Clips | Status |
 |---|---|---|---|
-| Weapon-ready locomotion | Add `Ready`/`Aimed` styles to matching; body already holds gun as MGSV does instead of GASP relaxed; aiming turns body toward camera | `snaprdy_*`, `snapasr_*` | [mod-only] |
-| Aiming, strafing, crouched/prone aiming | Aim offset/look poses from MGSV aim clips or retargeted GASP look grid as fallback; strafe/step clips from `snapasr`/`snaprdy`; existing hand IK to game's weapon clips | `snapasr_*`, `snaprdy_*` | [mod-only] |
+| Weapon-ready locomotion | Add `Ready`/`Aimed` styles to matching; body already holds gun as MGSV does instead of GASP relaxed; aiming turns body toward camera | `snaprdy_*`, `snapasr_*` | style selection and clips done (M2) [mod-only] |
+| Aiming, strafing, crouched/prone aiming | Aim offset/look poses from MGSV aim clips or retargeted GASP look grid as fallback; strafe/step clips from `snapasr`/`snaprdy`; existing hand IK to game's weapon clips | `snapasr_*`, `snaprdy_*` | style matching done (M2); upper-body aim layers optional/deferred (M4 note) [mod-only] |
 | Reloads/equip/fire upper-body handling | Keep game's own weapon clips through `vanilla-as-input` + IK first; later add MGSV `pl_rcvr_*`/`pl_mgzn_*` upper-body layers with timing matched to engine reload events; weapon models/attachment differ so calibrate hands/grip | `pl_rcvr_*`, `pl_mgzn_*`, `pl_brrl_*` | layer pipeline + calibration [mod-only]; weapon attachment API maybe [engine-needed] |
-| Recoil / flinch / hit reactions | Reuse existing recoil/flinch; swap reaction/fall/death clips to MGSV `snapdam`/`snapcry`/`vram_resident` families; retune weights/springs | `snapdam_*`, `snapdam` knockdown/getup | [mod-only] |
-| CQC / knife / melee | Use MGSV CQC clips for unarmed/knife melee; pair with hit timing/damage events from game | `player2_cqc/*` | [mod-only] clip playback; damage triggers via existing melee hooks if available [engine-needed otherwise] |
-| Downed, stunned, dead | MGSV knockdown/getup/death clips in physical rig fall/get-up/death states; keep balance/stumble logic | `player2_vram_resident`, `player2_resident/snapdam*` | [mod-only] |
-| Weapon lowering at sprint / ready states | MGSV has lowered/ready poses; blend between Ready/Relaxed styles by speed/aim/combat; existing sling/holster settings adapt | `snaprdy` vs `snapnon` | [mod-only] |
+| Recoil / flinch / hit reactions | Reuse existing recoil/flinch; swap reaction/fall/death clips to MGSV `snapdam`/`snapcry`/`vram_resident` families; retune weights/springs | `snapdam_*`, `snapdam` knockdown/getup | MGSV reactions by stance/way/weight and shock done (M4) [mod-only] |
+| CQC / knife / melee | Use MGSV CQC clips for unarmed/knife melee; pair with hit timing/damage events from game | `player2_cqc/*` | CQC clip on `MeleeStart` behind `cqc_clips` (M4); damage stays the game's [mod-only] |
+| Downed, stunned, dead | MGSV knockdown/getup/death clips in physical rig fall/get-up/death states; keep balance/stumble logic | `player2_vram_resident`, `player2_resident/snapdam*` | deaths by stance and MGSV standup get-ups done (M4); downed/stunned state still M6 [mod-only] |
+| Weapon lowering at sprint / ready states | MGSV has lowered/ready poses; blend between Ready/Relaxed styles by speed/aim/combat; existing sling/holster settings adapt | `snaprdy` vs `snapnon` | style selection by weapon/aim done (M2) [mod-only] |
 
 ### 6.4 Traversal
 
@@ -500,7 +500,8 @@ with current API 0.4; **[engine-needed]** requires later engine work after appro
   clips ignores it with a one-time log. Slides, crossings, idle breaks and standing
   reactions stay standing/crouch-only (`low` gates them); a slide's crouch and a
   get-up's end use the target stance. `Pending.crouched` (the GASP look offsets) is
-  set for a crouch or a prone body until M4 adds prone look poses.
+  set for a crouch or a prone body until prone look poses are added (still
+  pending after M4).
 - **Stealth profile (`core/src/stealth.rs`).** `speed_cap(stance, crouch, prone)`
   caps the wanted velocity at `crouch_speed` (160 units/s) and `prone_speed` (80)
   while `stealth_speeds` is on. `noise(pose, speed, scale, sprint)` and
@@ -520,6 +521,54 @@ with current API 0.4; **[engine-needed]** requires later engine work after appro
   prone idle and rolls in MGSV, so a ready crawl falls back to those until M4 aim/arm
   layers let the body use the unarmed crawl; no MGSV bank was committed. The stance
   work is exercised by unit tests only until in-engine testing is allowed.
+
+### 6.7 M4 implementation notes [observed; clip meanings still hypothesis]
+
+- **Hit reactions (`core/src/react.rs`, `HitReacts` in `src/lib.rs`).** MGSV's
+  `snapdam_{s,q}_big_idl_{bl,br,fl,fr,l,r}_l` are read as the big (medium and heavy)
+  reactions for each way a hit came from (`bl`/`br` back, `fl`/`fr` front, `l`/`r`
+  left/right) and `snapdam_{s,q}_shock` as the short light-hit flinch; `blw_` (blown),
+  `fls_` (flash), `ele_` (electric), `slp_` (sleep), `down`/`dwn_idl`, `die_` and
+  `standup` are other states and are not reactions. Reactions are grouped by the
+  clip's baked stance: a crouched actor now plays a crouched reaction when the
+  bank has one (the old `!low` gate is now `!prone`, plus a crouched-reaction
+  check so GASP's standing-only set is unchanged), the wanted stance is tried
+  first, then standing, and GASP's `HitReact_*` clips remain the fallback. A short
+  reaction holds
+  `HIT_REACT_MIN` (0.35 s) so it shows before a move takes over.
+- **Deaths (`core/src/death.rs`, `death_clips`).** Death clips are filed by stance
+  and side. GASP's `MM_Death_*` clips are per side and work in every stance; MGSV's
+  are per stance and have no side, so they fill every side of their stance row:
+  `snapdam_s_die_fall_st` (standing), `snapdam_{q,c,p}_die_idl*`. The doomed actor's
+  current simulated stance picks the row, falling back to standing. The standing
+  `die_fall_lnd`/`s_die_idl` and the downed idles are not used as one-clip deaths.
+- **Get-ups (`core/src/fall.rs`).** `RiseEnd::of_name` reads MGSV's
+  `snapdam_{s,q,p,c}_standup`: standing rises to stand; crouched, prone and crawling
+  rise to a crouch. The existing chest-roll measurement picks the standup that
+  starts nearest the way the body lies, so a fall's get-up uses MGSV's clip with no
+  other change.
+- **CQC (`cqc_clips`, default off).** On the engine's `MeleeStart` event the player's
+  or NPC's body plays `snapcqc_s_thw_f` (standing) or `snapcqc_q_lbh_l_thw`
+  (crouched), then matching takes over at the clip's end. It changes animation only:
+  damage, reach and hit timing stay the game's. The bake reports the two clips'
+  root travel at -119° and 177°, so their root motion may pull the body around;
+  that is why it is opt-in and needs in-engine checking before a default.
+- **Clip list and bake.** `clips-mgs-matching.toml` grows by the 24 combat clips
+  (six standing and six crouched reactions, two shocks, four deaths, four standups,
+  two CQC), all `gait = "air"` so the matching database is unchanged. Local bake:
+  404 clips, 5,086 KiB, still 4,242 matching frames from 179 clips, no warnings.
+- **Styles and aim.** The `Ready`/`AimedAssault` style selection and aimed clips were
+  already in M2; M4 adds no upper-body aim/reload layer. Those layers remain optional
+  (they need weapon-grip calibration and a layer mask), and the M2 aimed
+  stand/crouch turning-arc limit still stands.
+- **Known limits.** The `snapdam` meanings above are read from the names and frame
+  counts, not previewed; `big_idl` may be a held damage idle rather than a quick
+  stagger, so the first in-engine pass should check the reaction length. Heavy hits
+  still try GASP's shove stumbles (MGSV has no equivalent in this list), then play
+  the reaction. The death hold is still at most 3 s, while MGSV's dying clips run
+  3.25–4.44 s, so a death may be cut by the hold. CQC clip playback is opt-in until
+  its timing and root travel are checked. Nothing was tested in engine; unit tests,
+  clippy and a local temp bake only.
 
 ---
 
@@ -595,7 +644,7 @@ docs/mgs-motion-design.md this living design
 | **M1. Retarget spike** | `profiles/mgs5-snake.toml`; bake tool reads MGSV `archive/index_name.glb`; `clips-mgs-spike.toml` (25 clips: stand/crouch/prone idles, walk/run/crouch-run loops, crawl, turns/transitions, aimed prone loops, jump/landing, rolls, ladder, climb) | Bake report passes: 25 clips, 412 KiB, matching 527 frames from 14 clips; slide median 11.7 cm/s (worst 19.4), root speed error median 10.5% (worst 17.1%); crawl falls back to root speed 1.35 m/s. `preview`/contact sheet and target-skeleton check still pending a skeleton JSON |
 | **M2. Locomotion bank** | Curated `clips-mgs-matching.toml` (380 clips: stand/crouch/prone, unarmed/ready/aimed, starts/stops/turns/pivots/loops, jumps); bank v5 prone stance; 30-feature styles/prone matching; 3 mod graphs + MGS style selection | Bake report passes locally (4,609 KiB, 4,242 matching frames from 179 clips, no warnings; slide median 7.8 cm/s, root median 7.5 %; two noted worst-case spikes). Unit tests/clippy pass. In-engine smoke scenarios (inertia, wall, air, crowd), frame budget and bank load checks deferred until manual engine testing is allowed |
 | **M3. Stances & stealth movement** | Continuous stand/crouch/prone pose machine (`core/src/stance.rs`), stealth profile (`core/src/stealth.rs`), third-person prone key (input action), triangular 3-graph blending, stance speed caps, noise/visibility debug notes and settings | Unit tests for pose weights/transitions, prone fallback and stealth noise/visibility/caps; workspace tests and clippy pass. In-game movement/stance smoke and manual feel check deferred until engine testing is allowed |
-| **M4. Combat clips** | MGSV hit reactions/deaths/get-ups; CQC melee clip playback; weapon-ready/aimed styles; optional MGSV upper-body layers | Existing flinch/stumble/fall/balance/death smokes pass with MGSV clips; CQC/aim tests; manual visual check |
+| **M4. Combat clips** | MGSV hit reactions by stance/way/weight (`snapdam big_idl`, `shock`), deaths by stance (`die_fall_st`, `die_idl`), standup get-ups, CQC clip playback behind `cqc_clips`; ready/aimed styles were M2; upper-body aim layers deferred as optional | Unit tests for damage-name parsing, death-by-stance and MGSV standup ends; 404-clip temp bake with unchanged 4,242 matching frames and no warnings; workspace tests and clippy on native + wasm32-wasip2 pass. In-engine flinch/stumble/fall/death smokes, CQC timing and visual check deferred until engine testing is allowed |
 | **M5. Traversal** | MGSV jump/fall/land, dive/roll, hurdle/vault/mantle; ladder/pipe if engine primitive available (else staged behind capability flag) | Traverse/hard-landing/slide smokes adapted; raycast/geometry tests; manual in-game check |
 | **M6. Stealth gameplay hooks** | Noise/visibility intent, hold-up/CQC/carry state where possible with API 0.4; graceful fallbacks | Unit tests + in-game interaction tests; log assertions |
 | **M7. Engine branch (only if needed)** | Minimal engine-side changes on local `NVForever_main` branch for prone/modes/perception/interactions | Manual in-engine testing by owner; no PR/draft until owner approves |
@@ -679,3 +728,18 @@ docs/mgs-motion-design.md this living design
   `[prone_speed]` settings; updated README and this document (§6.6, §6.1/6.2,
   §7.1, §9). Workspace tests (12 bake + 133 core) and clippy pass. No game
   data/bank committed, no engine edits, no PR/draft.
+- 2026-12-16 (M4): added MGSV damage-name parsing (`react::mgs_hit`) for
+  `snapdam_{s,q}_big_idl_*` reactions by way and weight and `shock`; grouped hit
+  reactions by baked stance, allowed crouched reactions (prone still excluded) and
+  gave short reactions a minimum hold; made deaths stance-aware
+  (`death_clips[stance][side]`, GASP filed in every stance, MGSV `die_fall_st` /
+  `die_idl` in their own) and added `death::pick_stance`; extended
+  `fall::RiseEnd::of_name` for `snapdam_{s,q,p,c}_standup` (standing to stand, the
+  rest to a crouch); added opt-in CQC playback on `MeleeStart` (`cqc_clips`, off by
+  default) with `snapcqc_s_thw_f` / `snapcqc_q_lbh_l_thw`; added 24 combat clips to
+  `clips-mgs-matching.toml` as `gait = "air"`; updated README and this document
+  (§6.3, §6.7, §9). Local temp bake: 404 clips, 5,086 KiB, 4,242 matching
+  frames from 179 clips, no warnings. Workspace tests (12 bake + 136 core) and
+  clippy on native and wasm32-wasip2 pass. MGSV death clip length may exceed the
+  engine's 3 s hold; in-engine smoke/manual checks deferred. No game data/bank
+  committed, no engine edits, no PR/draft.

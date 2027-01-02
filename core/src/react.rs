@@ -35,6 +35,31 @@ pub fn damping(stiffness: f32) -> f32 {
     0.7 * stiffness.max(0.0).sqrt()
 }
 
+/// The side (the hit reaction's order, front/back/left/right) and weight
+/// (light/medium/heavy) an MGSV damage clip plays as, or none for a clip that
+/// is no hit reaction.
+///
+/// MGSV's `snapdam_{s,q}_big_idl_{bl,br,fl,fr,l,r}_l` are its big (medium, and
+/// the nearest for a heavy) reactions, one for each way the hit came from, and
+/// its `shock` is the short flinch a light hit plays. Its `blw_` (blown), `fls_` (flash), `ele_`
+/// (electric), `slp_` (sleep), `down`/`dwn_idl`, `die_` and `standup` clips are
+/// other states, not hit reactions [hypothesis: names read from the MGSV clip
+/// list; previewing them is pending].
+pub fn mgs_hit(name: &str) -> Option<(usize, usize)> {
+    let body = name.strip_prefix("snapdam_")?.split_once('_')?.1;
+    if let Some(dir) = body.strip_prefix("big_idl_") {
+        let side = match dir.trim_end_matches("_l") {
+            "bl" | "br" => 1,
+            "fl" | "fr" => 0,
+            "l" => 2,
+            "r" => 3,
+            _ => return None,
+        };
+        return Some((side, 1));
+    }
+    (body == "shock").then_some((0, 0))
+}
+
 /// The body nearest `point` (`pos` each body's place, in the same frame).
 pub fn nearest(pos: &[V3], point: V3) -> Option<usize> {
     (0..pos.len()).min_by(|&a, &b| (pos[a] - point).length().total_cmp(&(pos[b] - point).length()))
@@ -277,6 +302,32 @@ mod tests {
         assert_eq!((r.bodies.as_slice(), r.stiffness()), ([4, 5, 6].as_slice(), Some(STIFF_LOOSE)));
         r.step(LOOSE + RECOVER);
         assert_eq!(r.stiffness(), None);
+    }
+
+    #[test]
+    fn mgsv_damage_clips_are_hit_reactions_by_way_and_weight() {
+        for (name, want) in [
+            ("snapdam_s_big_idl_fl_l", (0, 1)),
+            ("snapdam_q_big_idl_br_l", (1, 1)),
+            ("snapdam_s_big_idl_l_l", (2, 1)),
+            ("snapdam_q_big_idl_r_l", (3, 1)),
+            ("snapdam_s_shock", (0, 0)),
+            ("snapdam_q_shock", (0, 0)),
+        ] {
+            assert_eq!(mgs_hit(name), Some(want), "{name}");
+        }
+        // Other MGSV damage states are no hit reaction.
+        for name in [
+            "snapdam_s_die_fall_st",
+            "snapdam_q_down",
+            "snapdam_s_blw_idl_bd_l",
+            "snapdam_q_fls_st",
+            "snapdam_s_standup",
+            "snapdam_q_big_idl_xx_l",
+            "M_MM_HitReact_Front_Lgt_01",
+        ] {
+            assert_eq!(mgs_hit(name), None, "{name}");
+        }
     }
 
     #[test]

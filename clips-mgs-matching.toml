@@ -2133,3 +2133,143 @@ loop = false
 file = "player2_jump/snapnon_s_wk_jmp_wk_450_l"
 gait = "air"
 loop = false
+
+# --- Combat (M4): MGSV damage reactions, deaths, get-ups and CQC ---
+# These are not searched by motion matching (gait "air", as GASPALS' deaths and
+# get-ups are): a hit plays the reaction for its stance and way, a corpse
+# follows its death clip and a fall's get-up picks the standup that matches the
+# way it lies. CQC clips are played on a melee only when `cqc_clips` is on.
+
+[[clip]]
+file = "player2_resident/snapdam_s_big_idl_bl_l"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapdam_s_big_idl_br_l"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapdam_s_big_idl_fl_l"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapdam_s_big_idl_fr_l"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapdam_s_big_idl_l_l"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapdam_s_big_idl_r_l"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapdam_s_shock"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapdam_q_big_idl_bl_l"
+gait = "air"
+loop = false
+stance = "crouch"
+
+[[clip]]
+file = "player2_resident/snapdam_q_big_idl_br_l"
+gait = "air"
+loop = false
+stance = "crouch"
+
+[[clip]]
+file = "player2_resident/snapdam_q_big_idl_fl_l"
+gait = "air"
+loop = false
+stance = "crouch"
+
+[[clip]]
+file = "player2_resident/snapdam_q_big_idl_fr_l"
+gait = "air"
+loop = false
+stance = "crouch"
+
+[[clip]]
+file = "player2_resident/snapdam_q_big_idl_l_l"
+gait = "air"
+loop = false
+stance = "crouch"
+
+[[clip]]
+file = "player2_resident/snapdam_q_big_idl_r_l"
+gait = "air"
+loop = false
+stance = "crouch"
+
+[[clip]]
+file = "player2_resident/snapdam_q_shock"
+gait = "air"
+loop = false
+stance = "crouch"
+
+[[clip]]
+file = "player2_resident/snapdam_s_die_fall_st"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapdam_q_die_idl_l"
+gait = "air"
+loop = false
+stance = "crouch"
+
+[[clip]]
+file = "player2_resident/snapdam_c_die_idl_l"
+gait = "air"
+loop = false
+stance = "prone"
+
+[[clip]]
+file = "player2_resident/snapdam_p_die_idl"
+gait = "air"
+loop = false
+stance = "prone"
+
+[[clip]]
+file = "player2_resident/snapdam_s_standup"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "player2_resident/snapdam_q_standup"
+gait = "air"
+loop = false
+stance = "crouch"
+
+[[clip]]
+file = "player2_resident/snapdam_c_standup"
+gait = "air"
+loop = false
+stance = "prone"
+
+[[clip]]
+file = "player2_resident/snapdam_p_standup"
+gait = "air"
+loop = false
+stance = "prone"
+
+[[clip]]
+file = "player2_cqc/snapcqc_s_thw_f"
+gait = "air"
+loop = false
+
+[[clip]]
+file = "player2_vram_resident/snapcqc_q_lbh_l_thw"
+gait = "air"
+loop = false
+stance = "crouch"

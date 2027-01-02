@@ -602,6 +602,9 @@ const KINDS: [Kind; 3] = [Kind::Hurdle, Kind::Vault, Kind::Mantle];
 #[derive(Default)]
 struct HitReacts {
     clips: [[Vec<u32>; 3]; 4],
+    /// MGSV's damage reactions by the stance they were baked in, then the
+    /// side and weight (its standing and crouched big hits, and `shock`).
+    mgs: [[[Vec<u32>; 3]; 4]; 3],
     /// The stumbles by the side the hit comes from (GASPALS'
     /// `M_relaxed_ragdoll_shove_stand_{F,B,L,R}_V`, the one shoved): a heavy
     /// hit on someone standing staggers them a step or two.
@@ -653,7 +656,21 @@ impl HitReacts {
                 }
                 continue;
             }
-            if c.gait != Gait::Air || !c.name.contains("HitReact_") {
+            if c.gait != Gait::Air {
+                continue;
+            }
+            if let Some((side, weight)) = react::mgs_hit(&c.name) {
+                if weight == 0 {
+                    // A shock has no way: it flinches whatever side was hit.
+                    for v in &mut r.mgs[c.stance as usize] {
+                        v[0].push(i as u32);
+                    }
+                } else {
+                    r.mgs[c.stance as usize][side][weight].push(i as u32);
+                }
+                continue;
+            }
+            if !c.name.contains("HitReact_") {
                 continue;
             }
             let side = HIT_SIDES.iter().position(|s| c.name.contains(&format!("_{s}_")));
@@ -666,12 +683,33 @@ impl HitReacts {
     }
 
     fn count(&self) -> usize {
-        self.clips.iter().flatten().map(Vec::len).sum()
+        let mgs = self.mgs.iter().flatten().flatten().map(Vec::len).sum::<usize>();
+        self.clips.iter().flatten().map(Vec::len).sum::<usize>() + mgs
     }
 
-    /// A clip for a hit from `side` of `weight`, the nearest lighter weight
-    /// when the side has none of it, the `n`th variant.
-    fn pick(&self, side: usize, weight: usize, n: usize) -> Option<u32> {
+    /// A clip for a hit from `side` of `weight` on a body in `stance`, the
+    /// nearest lighter weight when the side has none of it, the stance's
+    /// clips before another's, the GASP ones last; the `n`th variant.
+    fn pick(&self, stance: Stance, side: usize, weight: usize, n: usize) -> Option<u32> {
+        let row = stance as usize;
+        // Try the body's own stance first, then standing, crouch, prone (skipping
+        // the stance again when iterating).
+        let try_one = |s: usize| {
+            (0..=weight).rev().find_map(|w| {
+                let v = &self.mgs[s][side][w];
+                (!v.is_empty()).then(|| v[n % v.len()])
+            })
+        };
+        if let Some(c) = try_one(row) {
+            return Some(c);
+        }
+        for s in 0..3 {
+            if s != row {
+                if let Some(c) = try_one(s) {
+                    return Some(c);
+                }
+            }
+        }
         (0..=weight).rev().find_map(|w| {
             let v = &self.clips[side][w];
             (!v.is_empty()).then(|| v[n % v.len()])
@@ -1443,6 +1481,10 @@ struct Motion {
     stealth_speeds: bool,
     crouch_speed: f32,
     prone_speed: f32,
+    /// Play an MGSV CQC clip when a melee starts (config `cqc_clips`), and the
+    /// clips for a standing and a crouched body.
+    cqc: bool,
+    cqc_clips: [Option<u32>; 2],
     /// Said once when prone is ignored in first person or a bank has no prone
     /// clips.
     prone_first_told: bool,
@@ -1494,7 +1536,9 @@ struct Motion {
     /// `death_hold`): the bank's death clips by [`death::SIDES`], the hold
     /// asked of the engine (0 off), the hold each rig was last sent, the
     /// deaths under way and the count played (the next variant).
-    death_clips: [Vec<u32>; 4],
+    /// Death clips: by stance (standing, crouched, prone), then the side the
+    /// killing hit came from.
+    death_clips: [[Vec<u32>; 4]; 3],
     death_hold: f32,
     death_sent: HashMap<u32, (f32, f32)>,
     deaths: HashMap<u32, Dying>,
@@ -2720,6 +2764,7 @@ impl Motion {
         let stealth_speeds = config::get_bool("stealth_speeds").unwrap_or(true);
         let crouch_speed = get("crouch_speed", CROUCH_SPEED).clamp(0.0, 600.0);
         let prone_speed = get("prone_speed", PRONE_SPEED).clamp(0.0, 600.0);
+        let cqc = config::get_bool("cqc_clips").unwrap_or(false);
         if self.curve_age.is_none()
             || (prone_enabled, stealth_speeds, crouch_speed, prone_speed)
                 != (self.prone_enabled, self.stealth_speeds, self.crouch_speed, self.prone_speed)
@@ -2742,6 +2787,13 @@ impl Motion {
         self.stealth_speeds = stealth_speeds;
         self.crouch_speed = crouch_speed;
         self.prone_speed = prone_speed;
+        if self.curve_age.is_none() || cqc != self.cqc {
+            say(&format!(
+                "motion-overhaul: MGSV CQC clips on a melee {}",
+                if cqc { "on" } else { "off" }
+            ));
+        }
+        self.cqc = cqc;
         let slide_volume = config::get_float("slide_sound_volume").map_or(SLIDE_SOUND_VOLUME, |v| v as f32).clamp(0.0, 1.0);
         if self.curve_age.is_none() || slide_volume != self.slide_sound.volume {
             say(&format!("motion-overhaul: the slide's sound at {:.0}%", slide_volume * 100.0));
@@ -2960,6 +3012,18 @@ impl Motion {
                             self.cross_clips = CrossClips::new(&bank);
                             self.idle_breaks = IdleBreaks::new(&bank);
                             self.hit_reacts = HitReacts::new(&bank);
+                            let cqc = |name: &str| bank.clips.iter().position(|c| c.gait == Gait::Air && c.name == name).map(|i| i as u32);
+                            self.cqc_clips = [
+                                cqc("snapcqc_s_thw_f"),
+                                cqc("snapcqc_q_lbh_l_thw"),
+                            ];
+                            if self.cqc_clips.iter().any(Option::is_some) {
+                                info(&format!(
+                                    "motion-overhaul: CQC melee clips: standing {}, crouched {}",
+                                    self.cqc_clips[0].map_or_else(|| "none".to_string(), |c| bank.clips[c as usize].name.clone()),
+                                    self.cqc_clips[1].map_or_else(|| "none".to_string(), |c| bank.clips[c as usize].name.clone())
+                                ));
+                            }
                             self.getups = (0..bank.clips.len() as u32)
                                 .filter(|&i| {
                                     let c = &bank.clips[i as usize];
@@ -2984,15 +3048,37 @@ impl Motion {
                                 ));
                             }
                             for (i, c) in bank.clips.iter().enumerate() {
-                                if let Some(s) = death::side_of(&c.name).filter(|_| c.gait == Gait::Air) {
-                                    self.death_clips[s].push(i as u32);
+                                if c.gait != Gait::Air {
+                                    continue;
+                                }
+                                // GASP's deaths are per side; MGSV's are per
+                                // stance (filed under every side).
+                                if let Some(s) = death::side_of(&c.name) {
+                                    for row in &mut self.death_clips {
+                                        row[s].push(i as u32);
+                                    }
+                                } else if death::mgs(&c.name) {
+                                    for side in &mut self.death_clips[c.stance as usize] {
+                                        side.push(i as u32);
+                                    }
                                 }
                             }
-                            if self.death_clips.iter().any(|v| !v.is_empty()) {
+                            let deaths = bank
+                                .clips
+                                .iter()
+                                .filter(|c| c.gait == Gait::Air && (death::side_of(&c.name).is_some() || death::mgs(&c.name)))
+                                .count();
+                            if deaths > 0 {
+                                let per = |s: Stance| self.death_clips[s as usize].iter().map(Vec::len).sum::<usize>();
                                 info(&format!(
-                                    "motion-overhaul: deaths: {} clips ({})",
-                                    self.death_clips.iter().map(Vec::len).sum::<usize>(),
-                                    death::SIDES.iter().zip(&self.death_clips).map(|(s, v)| format!("{} {s}", v.len())).collect::<Vec<_>>().join(", ")
+                                    "motion-overhaul: deaths: {deaths} clips ({} standing, {} crouched, {} prone; {})",
+                                    per(Stance::Stand),
+                                    per(Stance::Crouch),
+                                    per(Stance::Prone),
+                                    death::SIDES.iter().enumerate().map(|(s, name)| {
+                                        let by_side = self.death_clips.iter().map(|row| row[s].len()).sum::<usize>();
+                                        format!("{by_side} {name}")
+                                    }).collect::<Vec<_>>().join(", ")
                                 ));
                             }
                             if self.hit_reacts.count() > 0 {
@@ -3670,7 +3756,7 @@ impl CodeModV04 for MotionOverhaul {
             // and while the actor is sent dead but not suspended, the rig
             // following a death clip for the side the killing hit came from.
             if frame.actor != PLAYER && !frame.flags.contains(FrameFlags::DEAD) && motion.rigs.contains_key(&frame.actor) {
-                let want = if motion.death_clips.iter().any(|v| !v.is_empty()) { motion.death_hold } else { 0.0 };
+                let want = if motion.death_clips.iter().flatten().any(|v| !v.is_empty()) { motion.death_hold } else { 0.0 };
                 let sent = motion.death_sent.entry(frame.actor).or_insert((-1.0, 0.0));
                 sent.1 += dt;
                 if sent.0 != want || sent.1 >= DEATH_HOLD_AGAIN {
@@ -3692,7 +3778,7 @@ impl CodeModV04 for MotionOverhaul {
                 let (s, c) = facing.sin_cos();
                 let side = hit.map_or(0, |h| hit_side([h.direction.x * c - h.direction.y * s, h.direction.x * s + h.direction.y * c]));
                 let hold = motion.death_sent.get(&frame.actor).map_or(motion.death_hold, |s| s.0);
-                if let Some(clip) = death::pick(&motion.death_clips, side, motion.death_count) {
+                if let Some(clip) = death::pick_stance(&motion.death_clips, sim.current_stance() as usize, side, motion.death_count) {
                     if let Some(d) = start_death(frame.actor, target, &mut motion.rigs, clip, hold, hit, motion.hit_push) {
                         motion.death_count += 1;
                         motion.reacts.remove(&frame.actor);
@@ -4058,7 +4144,7 @@ impl CodeModV04 for MotionOverhaul {
                 && crossing.is_none()
                 && !airborne
                 && sliding.is_none()
-                && !low;
+                && !prone;
             if posing && !down && rising.is_none() && frame.actor == PLAYER && motion.stumble > 0.0 && crossing.is_none() && !airborne && sliding.is_none() && !react_clip {
                 for hit in frame.events.iter().filter_map(|e| match e {
                     AnimEvent::HitTaken(hit) => Some(hit),
@@ -4270,6 +4356,29 @@ impl CodeModV04 for MotionOverhaul {
                         if let Some(line) = idle_step(idle, player, bank, &motion.idle_breaks, frame.actor, still, dt) {
                             info(&format!("motion-overhaul: {:08X}: {line}", frame.actor));
                         }
+                        // A melee: MGSV's CQC strike over the body, when the
+                        // setting asks for it (config `cqc_clips`).
+                        let melee = frame.events.iter().any(|e| matches!(e, AnimEvent::MeleeStart));
+                        if melee
+                            && motion.cqc
+                            && !prone
+                            && !airborne
+                            && crossing.is_none()
+                            && rising.is_none()
+                            && sliding.is_none()
+                            && !down
+                        {
+                            let row = usize::from(crouched);
+                            if let Some(c) = motion.cqc_clips[row].or(motion.cqc_clips[0]) {
+                                let clip = &bank.clips[c as usize];
+                                player.play(bank, c, 0.0, (clip.length() - IDLE_BREAK_TAIL).max(0.0));
+                                player.pace = None;
+                                info(&format!(
+                                    "motion-overhaul: {:08X}: a melee plays {}",
+                                    frame.actor, clip.name
+                                ));
+                            }
+                        }
                         // A hit's reaction clip; a move takes over after a moment.
                         if react_clip {
                             let hit = hits[0];
@@ -4320,7 +4429,7 @@ impl CodeModV04 for MotionOverhaul {
                                     "motion-overhaul: {:08X}: {what} from the {side_name} ({part}) stumbles it: {line}",
                                     frame.actor
                                 ));
-                            } else if let Some(c) = motion.hit_reacts.pick(side, weight, motion.hit_count) {
+                            } else if let Some(c) = motion.hit_reacts.pick(sim.current_stance(), side, weight, motion.hit_count) {
                                 if let Some(Stumbled::Blocked) = tried {
                                     info(&format!(
                                         "motion-overhaul: {:08X}: {what} from the {side_name} ({part}) would stumble it, but a wall is there",
@@ -4330,7 +4439,11 @@ impl CodeModV04 for MotionOverhaul {
                                 motion.stumbling.remove(&frame.actor);
                                 motion.hit_count += 1;
                                 let clip = &bank.clips[c as usize];
-                                player.play(bank, c, 0.0, (clip.length() - IDLE_BREAK_TAIL).max(0.0));
+                                // A short reaction (`shock`) still holds a
+                                // moment, so the hit shows before a move takes
+                                // over.
+                                let hold = (clip.length() - IDLE_BREAK_TAIL).max(HIT_REACT_MIN);
+                                player.play(bank, c, 0.0, hold);
                                 player.pace = None;
                                 motion.hit_playing.insert(frame.actor, 0.0);
                                 info(&format!(

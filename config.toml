@@ -272,6 +272,13 @@ min = 0.0
 max = 600.0
 description = "The fastest a prone body crawls, game units a second. Needs Stealth speed limits on."
 
+[cqc_clips]
+type = "bool"
+label = "MGSV CQC melee clips"
+category = "Hits and falls"
+default = false
+description = "When a melee starts, play an MGSV CQC throw over the body (standing or crouched) instead of the game's swing. Off by default until the throw's length has been checked against the game's melee timing; damage and hit timing stay the game's."
+
 [stick_walk_at]
 type = "float"
 label = "Full walk at stick push"
